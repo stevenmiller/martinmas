@@ -122,6 +122,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rende
 .enemy{top:18px;background:linear-gradient(90deg,transparent,#1e1317eb 15%,#1e1317eb 85%,transparent);padding:6px 36px 7px;font:small-caps 19px Georgia;letter-spacing:.07em}
 .enemy .health{width:158px;border:1px solid #c69d67;background:#230f10;margin:4px auto;height:7px}
 .enemy i{display:block;height:100%;background:#cd5438;transition:width .12s}
+.enemy .timing{position:relative;margin:5px auto;height:7px;width:180px;background:linear-gradient(90deg,#41251b var(--limit),#e2a94c var(--limit));border:1px solid #ba9561}
+.enemy .timing i{position:absolute;top:-3px;width:3px;height:11px;background:#fff3d9;box-shadow:0 0 4px #241a13}
+.enemy .timing.now{box-shadow:0 0 8px #ffc557}
 .enemy span{font:16px Georgia;letter-spacing:.03em}
 .warning{color:#ff9568}.opening,.contact{color:#ffdf84}
 .contact{font:600 18px Georgia;transform:translate(-50%,-100%)}
@@ -257,6 +260,7 @@ const IT={
  cloak:{n:'Wool cloak',c:[.25,.3,.4],s:'<path d="M12 5h8l7 23H5z" fill="#4d5f7d"/>'},
  sword:{n:'Arming sword',long:1,wep:{d:31,r:1.78,cost:14},c:[.71,.74,.79],s:'<path d="M14 19V6l2-4 2 4v13" fill="#d2d7df"/><path d="M9 19h14M16 19v9" stroke="#d89a52" stroke-width="3"/>'},
  shield:{n:'Shield',c:[.24,.37,.39],s:'<path d="M5 5h22v11q-1 8-11 14Q6 24 5 16Z" fill="#346062" stroke="#e6b66a" stroke-width="2"/><path d="M16 6v21M6 13h20" stroke="#e6b66a" stroke-width="3"/>'},
+ throwers:{n:'Throwing knives',gear:true,tip:'Aim and throw. Walk over knives to recover them.',s:'<path d="M6 23 2 9 4 3 9 9 12 22M13 22V6L16 1 19 6V22M21 21 24 8 30 3 30 11 26 23" fill="#ccd6da" stroke="#28272e"/><path d="M4 17 28 17 26 30H6Z" fill="#793b23" stroke="#edc17d"/><path d="M5 21H27" stroke="#e3a553" stroke-width="2"/>'},
  knife:{n:'Knife',wep:{d:19,r:1.45,cost:9},c:[.65,.67,.7],s:'<path d="M15 3q5 8 3 16h-3z" fill="#c8ccd0"/><path d="M14 19h5v9h-5z" fill="#6b4a25"/>'},
  torch:{n:'Torch',long:1,wep:{d:12,r:1.5,cost:12},c:[.4,.28,.16],s:'<path d="M14 13h4v16h-4z" fill="#7a552e"/><path d="M16 2q8 8 0 12q-8-4 0-12" fill="#ef9a3a"/>'},
  cudgel:{n:'Cudgel',long:1,wep:{d:25,r:1.65,cost:14},c:[.42,.3,.18],s:'<path d="M21 3l6 5L10 29l-4-3z" fill="#7a552e"/>'},
@@ -264,7 +268,7 @@ const IT={
  falchion:{n:'Falchion',long:1,wep:{d:38,r:1.8,cost:16},c:[.72,.74,.77],s:'<path d="M13 20L20 3q7 6 1 14l-4 5z" fill="#c8ccd0"/><path d="M9 19l9 4M12 22l-3 7" stroke="#6b4a25" stroke-width="3"/>'},
  seal:{n:'Bailiff’s seal',c:[.93,.59,.18],s:'<path fill="#9e3826" d="M9 12h14v18l-7-5-7 5z"/><circle cx="16" cy="12" r="10" fill="#e5ad48"/><path stroke="#654124" stroke-width="3" d="M16 5v14m-6-9h12"/>'}
 };
-const mk=k=>({k});
+const mk=k=>(k==='throwers'?{k,count:4}:{k});
 const ico=i=>i?`<svg viewBox="0 0 32 32">${IT[i.k].s}</svg>`:'';
 
 /* ---------- WebGL ---------- */
@@ -692,6 +696,10 @@ function build(){
  pile={x:hm.x+hm.w-1.1,z:hm.z+1,n:1,t:'pile'};setg(pile.x-.6,pile.z-.4,1,.5,2);
  bed={x:hm.x+1.3,z:hm.z+hm.d-1.2,t:'bed'};setg(bed.x-.8,bed.z-.4,1.6,1,2);sB.add(box(bed.x,.25,bed.z,1.7,.4,.95),[.36,.26,.16],2);sB.add(box(bed.x+.1,.5,bed.z,1.5,.14,.9),[.45,.32,.25],2);sB.add(box(bed.x-.6,.6,bed.z,.35,.14,.7),[.75,.7,.58],2);
  addCont(hm.x+1.4,hm.z+.85,'shelf',LOOT.home[0].map(mk),hm);
+ // A pivoting practice post off the path, clear of the cottage door.
+ trainer={t:'trainer',x:hm.x+6.25,z:hm.z-3.75,yaw:2.36,side:'L',wind:0,str:0,stag:0,
+  hits:0,parries:0,drill:false,recoil:0,twist:0};
+ setg(trainer.x-.25,trainer.z-.25,.5,.5,2);
  // outdoor props
  for(const[x,z,n]of[[43.6,40.6,2],[9.9,31,2],[52,27,2],[22,13.4,3],[45,18,3],[31.8,42,2]]){stacks.push({t:'stack',x,z,n});setg(x-.5,z-.5,1,1,2)}
  // The well
@@ -715,7 +723,7 @@ function build(){
  const fence=(x,z,l,hz)=>{for(let i=0;i<=l;i+=2)sB.add(box(hz?x+i:x,.5,hz?z:z+i,.12,1,.12),[.34,.25,.16]);for(const y of[.45,.8])sB.add(hz?box(x+l/2,y,z,l,.08,.06):box(x,y,z+l/2,.06,.08,l),[.4,.3,.19]);setg(hz?x:x-.25,hz?z-.25:z,hz?l:.5,hz?.5:l,2)};
  fence(20,47,12,true);fence(20,47,8,false);fence(35,47,10,true);fence(8,37,8,false);fence(54,26,8,false);
  for(let i=0,tr=0;tr<190&&i<3000;i++){const x=1+rnd()*62,z=1+rnd()*62,e=Math.min(x,z,64-x,64-z);
-  if(e>5&&rnd()>.08||houses.some(h=>inH(h,x,z,2.2))||hyp(x-32,z-29)<7||cell(x,z)||doors.some(d=>hyp(d.x-x,d.z-z)<4)||(e>5&&pathD(x,z)<2))continue;tr++;
+  if(e>5&&rnd()>.08||houses.some(h=>inH(h,x,z,2.2))||hyp(x-32,z-29)<7||hyp(x-trainer.x,z-trainer.z)<2.4||cell(x,z)||doors.some(d=>hyp(d.x-x,d.z-z)<4)||(e>5&&pathD(x,z)<2))continue;tr++;
   grid[(z*2|0)*N+(x*2|0)]=1;
   const size=.88+rnd()*.65,pine=rnd()<.48;
   sRound.add(box(x,1.22*size,z,.34,2.44*size,.34,rnd()*3),timber,WOOD|1);
@@ -736,7 +744,7 @@ function build(){
  }
  for(let i=0;i<3000;i++){
   const x=rnd()*64,z=rnd()*64;
-  if(cell(x,z)||houseAt(x,z)||pathD(x,z)<1.36)continue;
+  if(hyp(x-trainer.x,z-trainer.z)<1.38||cell(x,z)||houseAt(x,z)||pathD(x,z)<1.36)continue;
   const c=pick2([[.49,.51,.23],[.53,.42,.17],[.69,.52,.2],[.35,.4,.19]]);
   if(i%8===0)sGem.add(box(x,.06,z,.4,.32,.37,rnd()*5),rock,STONE);
   else for(let q=0;q<3;q++){
@@ -772,6 +780,10 @@ let gT;function paint(){const c=document.createElement('canvas');c.width=c.heigh
    g.fillStyle=i%2?'#a18b69':'#98805f';g.fillRect(X-(hor?10:3),Y-(hor?3:10),hor?20:6,hor?6:20);
   }
  }
+ // Worn turf around the foot of the post.
+ const px=trainer.x*16,pz=trainer.z*16,rut=g.createRadialGradient(px,pz,4,px,pz,29);
+ rut.addColorStop(0,'#503323d9');rut.addColorStop(.6,'#8a6440a8');rut.addColorStop(1,'#81592b00');
+ g.fillStyle=rut;g.fillRect(px-29,pz-29,58,58);
  for(let i=0;i<sRound.k;i+=20){
   const x=sRound.a[i+12]*16,z=sRound.a[i+14]*16;
   const t=g.createRadialGradient(x,z,0,x,z,24);
@@ -797,7 +809,7 @@ function rumble(a,ms){const p=padNow();if(I.dev=='pad'&&p?.vibrationActuator?.pl
 
 /* ---------- input ---------- */
 const BT=['a','b','x','y','lb','rb','lt','rt','back','start','l3','r3','up','down','left','right'];
-const KB={KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
+const KB={KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
 const GL={pad:{armor:'D-pad ↑',back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
  kb:{armor:'I',back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
 const I={dev:'kb',mx:0,my:0,ax:0,ay:0,aim:0,now:{},pre:{},t:{}};const K={},Mo={x:0,y:0,b:{}};
@@ -835,7 +847,7 @@ addEventListener('mousedown',e=>{
  if(e.target.closest('#when')){selfCheck();return}
  const slot=e.target.closest('#carry .cell');
  if(slot){
-  if(P.chan||P.sw)return;
+  if(P.chan||P.sw||P.throwing)return;
   const n=[...$('carry').querySelectorAll('.cell')].indexOf(slot);
   carryT=5;
   if(n===6){openArmor()}
@@ -845,11 +857,11 @@ addEventListener('mousedown',e=>{
   }else{
    const i=n-2,item=P.belt[i];P.sel=i;
    if(e.button===2){packSlot(i);return}
-   if(item&&e.button===0)useItem(item,()=>{if(P.belt[i]===item)P.belt[i]=null})
+   if(item&&e.button===0)useItem(item,()=>{if(P.belt[i]===item)P.belt[i]=null},true)
   }
   return
  }
- if(e.button===2){Mo.b[2]=1;return}
+ if(e.button===2){Mo.b[2]=1;Mo.raise=true;return}
  if(e.button!==0)return;
  if(e.target.closest('#prompt')){
 
@@ -859,27 +871,27 @@ addEventListener('mousedown',e=>{
  Mo.attack=true;Mo.b[0]=1;Mo.pressX=Mo.x;Mo.pressY=Mo.y;
 });
 addEventListener('mouseup',e=>{Mo.b[e.button]=0});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('blur',()=>{for(const k in K)K[k]=0;Mo.b={};Mo.attack=false;if(mode=='play')setMode('pause')});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;Mo.b={};Mo.attack=Mo.raise=false;if(mode=='play')setMode('pause')});
 addEventListener('gamepaddisconnected',()=>{if(mode=='play'&&I.dev=='pad')setMode('pause')});
 const padNow=()=>[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected);
 function readInput(dt){I.pre=I.now;const n={};const p=padNow();
  if(p){const dz=(x,y)=>{const l=hyp(x,y);if(l<.18)return[0,0];const k=Math.min(1,(l-.18)/.77)/l;return[x*k,y*k]};const[a,b]=dz(p.axes[0]||0,p.axes[1]||0),[c,d]=dz(p.axes[2]||0,p.axes[3]||0);
   if(p.buttons.some(b=>b.pressed||b.value>.5)||a||b||c||d){I.dev='pad';if(p.buttons.some(b=>b.pressed))audio()}
   if(I.dev=='pad'){BT.forEach((k,i)=>{const q=p.buttons[i];n[k]=!!q&&(q.pressed||q.value>.4)});I.mx=a;I.my=-b;I.ax=c;I.ay=-d;I.aim=hyp(c,d)>.3}}
- if(I.dev=='kb'){for(const k in KB)if(K[k])n[KB[k]]=true;if(Mo.attack||Mo.b[0]){n.rt=true;Mo.attack=false;}if(Mo.b[2])n.lt=true;let x=(K.KeyD?1:0)-(K.KeyA?1:0),y=(K.KeyW?1:0)-(K.KeyS?1:0),l=hyp(x,y)||1,s=K.ShiftLeft?.45:1;I.mx=x/l*s;I.my=y/l*s;
+ if(I.dev=='kb'){for(const k in KB)if(K[k])n[KB[k]]=true;if(Mo.attack||Mo.b[0]){n.rt=true;Mo.attack=false;}if(Mo.b[2]||Mo.raise)n.lt=true;Mo.raise=false;let x=(K.KeyD?1:0)-(K.KeyA?1:0),y=(K.KeyW?1:0)-(K.KeyS?1:0),l=hyp(x,y)||1,s=K.ShiftLeft?.45:1;I.mx=x/l*s;I.my=y/l*s;
   let ax=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay=(K.ArrowUp?1:0)-(K.ArrowDown?1:0);if(!ax&&!ay){const q=proj(P.x,1,P.z);ax=Mo.x-q[0];ay=(q[1]-Mo.y)/Math.sin(.607)}l=hyp(ax,ay)||1;I.ax=ax/l;I.ay=ay/l;I.aim=Mo.moved&&l>8||K.ArrowRight||K.ArrowLeft||K.ArrowUp||K.ArrowDown||n.lt||n.rt}
  I.now=n;for(const b in n)I.t[b]=n[b]?(I.pre[b]?(I.t[b]||0)+dt:0):I.t[b];
  I.flick=0;const f=Math.abs(I.mx)>.55?Math.sign(I.mx):0;if(f&&f!=I.lf)I.flick=f;I.lf=f;if(hit('left')&&I.dev=='pad')I.flick=-1;if(hit('right')&&I.dev=='pad')I.flick=1}
 
 /* ---------- state ---------- */
-let P,E,G,mode='title',cam={yaw:Math.PI/4,ty:Math.PI/4,x:26,z:36,s:9},parts=[],rings=[],says=[],decals=[],fast=1,toastT=0,carryT=0;
+let trainer,P,E,G,mode='title',cam={yaw:Math.PI/4,ty:Math.PI/4,x:26,z:36,s:9},parts=[],rings=[],says=[],decals=[],fast=1,toastT=0,carryT=0;
 const reeve={t:'reeve',x:33.26,z:30.68,yaw:1.8,spd:0};
 function reset(){
  document.body.classList.remove('inspecting');
- build();tgt=awheel=null;bwheel=0;Mo.attack=false;Mo.b={};
- $('check').style.opacity=0;$('toast').style.opacity=0;P={armor:[...kits.player],shield:true,x:26,z:40.6,yaw:1.78,hp:100,st:100,drawn:false,R:mk('sword'),L:null,arms:null,belt:[mk('apple'),mk('lantern'),null,null],sel:0,sack:[],cloak:0,crouch:0,listen:0,sw:0,rec:0,side:'H',combo:0,chain:0,buffer:0,parry:0,dodge:0,stag:0,shv:0,walk:0,spd:0,row:null,chan:null,lit:0,hurt:0,gT:0};
+ build();tgt=awheel=null;bwheel=0;Mo.attack=Mo.raise=false;Mo.b={};
+ $('check').style.opacity=0;$('toast').style.opacity=0;P={armor:[...kits.player],shield:true,x:26,z:40.6,yaw:1.78,hp:100,st:100,drawn:false,R:mk('sword'),L:null,arms:null,belt:[mk('apple'),mk('lantern'),mk('throwers'),null],sel:0,sack:[],cloak:0,crouch:0,listen:0,sw:0,rec:0,side:'H',combo:0,chain:0,buffer:0,parry:0,guardStart:1,parryCD:0,deflection:0,dodge:0,stag:0,shv:0,walk:0,spd:0,row:null,chan:null,lit:0,hurt:0,gT:0};
  for(const k of ['knife','bread','linen','herbs'])toSack(mk(k));
- G={h:15,day:1,time:0,killed:0,spared:0,looted:0,cause:'',quest:0,sleep:0};E=[];parts=[];rings=[];says=[];decals=[];fast=1;cam.ty=cam.yaw=3*Math.PI/4;cam.x=P.x;cam.z=P.z;cam.s=3.57*zoom;
+ G={knives:[],h:15,day:1,time:0,killed:0,spared:0,looted:0,cause:'',quest:0,sleep:0};E=[];parts=[];rings=[];says=[];decals=[];fast=1;cam.ty=cam.yaw=3*Math.PI/4;cam.x=P.x;cam.z=P.z;cam.s=3.57*zoom;
  spawn('looter',44,33);spawn('deserter',32,20);spawn('looter',17.9,24);carryT=6}
 function spawn(k,x,z){E.push({k,x,z,armor:[...kits[k]],yaw:R(0,6),hp:k=='looter'?60:100,st:'patrol',w:R(0,2),path:[],rp:0,al:0,walk:0,spd:0,side:'H',gs:'H',gt:1,wind:0,cd:.6,stag:0,last:{x,z},t:0,vis:0,step:0,bash:0})}
 const night=()=>G.h<6.5||G.h>=18.5;
@@ -899,7 +911,7 @@ function compareArmor(d){
  const old=IT[P.armor[d.slot]];
  return slots[d.slot]+' · '+d.def+'% protection · '+(!old?'Empty slot':old===d?'Already worn':'Wearing '+old.n+' ('+old.def+'%)')
 }
-const gearHint=i=>i?IT[i.k].def?compareArmor(IT[i.k]):IT[i.k].tip||(IT[i.k].heal?'Restores '+IT[i.k].heal+' health.':''):'';
+const gearHint=i=>i?i.k==='throwers'?i.count+'/4 · Walk over knives to recover them.':IT[i.k].def?compareArmor(IT[i.k]):IT[i.k].tip||(IT[i.k].heal?'Restores '+IT[i.k].heal+' health.':''):'';
 function lamp(){
  const item=worn('lantern');
  if(!item)return toast('Equip the lantern on your belt first.',2);
@@ -922,7 +934,7 @@ function footprint(k){
  if(d.def)return d.slot===1?[2,3]:d.slot===2?[1,2]:[2,2];
  if(k==='shield'||k==='cloak')return [2,3];
  if(d.long)return [1,3];
- if(k==='knife'||k==='lantern'||k==='picks')return [1,2];
+ if(k==='throwers'||k==='knife'||k==='lantern'||k==='picks')return [1,2];
  return [1,1]
 }
 function cellsAt(k,pos){
@@ -1000,14 +1012,15 @@ function take(i,bulk=false){carryT=5;const d=IT[i.k];
 function putDown(){const i=P.arms;if(!i)return;P.arms=null;drop(i,P.x+Math.cos(P.yaw)*.5,P.z+Math.sin(P.yaw)*.5);redraw();carryT=4;snd(180,.2,.3)}
 function redraw(){if(!P.prev)return;P.prev.forEach((q,n)=>{const b=P.belt.indexOf(q);if(q&&b>=0&&!(n?P.L:P.R)){P.belt[b]=null;n?P.L=q:P.R=q}});P.prev=null}
 function chan(label,dur,fn,o={}){P.chan={label,dur,fn,t:0,...o}}
-function useItem(i,rm){const d=IT[i.k];carryT=4;
+function useItem(i,rm,clicked=false){const d=IT[i.k];carryT=4;
  if(d.gear){
   if(!P.belt.includes(i)){
    if(worn(i.k))return toast('Already equipped.',1.3);
    if(!toBelt(i))return toast('Stow a belt item first.',2);
    rm();toast(d.n+' equipped. '+d.tip,3)
   }
-  if(i.k==='lantern')lamp();
+  if(i.k==='throwers')beginThrow(clicked);
+  else if(i.k==='lantern')lamp();
   else if(tgt?.lock)opts(tgt)[0][1]();
   else toast(d.tip,2.5);
   return
@@ -1047,6 +1060,7 @@ function toll(){
  }
 }
 function opts(o){const H=houseAt(P.x,P.z),o_=[];
+ if(o===trainer&&!P.arms&&!trainer.drill)o_.push(['Practice parries',startDrill]);
  if(o.t=='door'){const ins=H==o.h;
   if(o.open){o_.push(['Close door',()=>shut(o,0)]);if(ins)o_.push(['Close and bar',()=>shut(o,1)])}
   else if(o.lock){
@@ -1077,9 +1091,149 @@ function openRow(o){P.row={o,i:0};snd(350,.2,.2);noise(o.x,o.z,3,'P');carryT=9}
 function stow(o){const n=Math.max(0,Math.min(P.sack.length,14-o.items.length));o.items.push(...P.sack.splice(0,n));carryT=4;toast('Shelved.',1.5)}
 const useful=i=>!IT[i.k].bulky;
 function targets(){const l=[];const add=(o,x,z,r)=>{const d=hyp(x-P.x,z-P.z);if(d>r)return;if(o.t!='door'&&!los(P.x,P.z,x,z,.6))return;const c=((x-P.x)*Math.cos(P.yaw)+(z-P.z)*Math.sin(P.yaw))/(d||1);if(c<-.4&&d>.7)return;l.push([d-c*.6+(o.t=='item'?-.25:0),o])};
- doors.forEach(o=>add(o,o.x,o.z,1.5));cont.forEach(o=>add(o,o.x,o.z,1.45));ground.forEach(o=>add(o,o.x,o.z,1.2));add(reeve,reeve.x,reeve.z,2.12);add(bed,bed.x,bed.z,1.7);
+ doors.forEach(o=>add(o,o.x,o.z,1.5));cont.forEach(o=>add(o,o.x,o.z,1.45));ground.forEach(o=>add(o,o.x,o.z,1.2));add(reeve,reeve.x,reeve.z,2.12);add(bed,bed.x,bed.z,1.7);add(trainer,trainer.x,trainer.z,2.04);
  E.forEach(e=>e.st=='wary'&&add({t:'man',x:e.x,z:e.z,e},e.x,e.z,3.6));
  l.sort((a,b)=>a[0]-b[0]);for(const[,o]of l)if(opts(o).length)return o;return null}
+
+/* ---------- practice yard ---------- */
+// Keep the post out of the enemy list, quest counts, AI, and loot tables.
+function nearPost(range){
+ return hyp(P.x-trainer.x,P.z-trainer.z)<=range&&los(P.x,P.z,trainer.x,trainer.z)
+}
+function startDrill(){
+ if(!nearPost(2.08)||P.arms||P.sw||P.chan)return;
+ P.drawn=true;P.toggle=false;P.ty=Math.atan2(trainer.z-P.z,trainer.x-P.x);
+ Object.assign(trainer,{drill:true,delay:.86,wind:0,str:0,stag:0,parries:0,hits:0});
+ tgt=null;toast((I.dev==='kb'?'Right-click':'Tap LT')+' on gold. Step away to finish.',4)
+}
+function stopDrill(){
+ const d=trainer;
+ d.drill=false;d.wind=d.str=d.stag=0;
+ if(P.counter===d){P.counter=null;P.parry=0}
+}
+function stepTrainer(dt){
+ const d=trainer;
+ d.recoil=Math.max(0,d.recoil-dt);d.stag=Math.max(0,d.stag-dt);d.str=Math.max(0,d.str-dt);
+ const close=nearPost(2.72);
+ if(close&&!d.wind&&!d.str)d.yaw+=angd(d.yaw,Math.atan2(P.z-d.z,P.x-d.x))*Math.min(1,dt*7);
+ if(!d.drill)return;
+ if(!P.drawn||P.arms||!close){
+  stopDrill();return
+ }
+ if(!nearPost(2.08)){d.wind=0;d.delay=.54;return}
+ if(d.wind>0){
+  if(d.wind>.26)d.yaw+=angd(d.yaw,Math.atan2(P.z-d.z,P.x-d.x))*Math.min(1,dt*8);
+  d.wind=Math.max(0,d.wind-dt);
+  if(!d.wind){
+   d.str=.56;d.delay=1.56;snd(590,.18,.24);
+   if(P.dodge>0||Math.abs(angd(d.yaw,Math.atan2(P.z-d.z,P.x-d.x)))>.8)resultAt(d,'Evaded');
+   else hitP(d)
+  }
+ }else if((d.delay-=dt)<=0&&d.stag<=0){
+  d.wind=d.windSpan=1.04;snd(290,.14,.13)
+ }
+}
+function strikePost(c,damage){
+ const d=trainer;
+ d.hits++;d.recoil=.54;d.twist=c.dir==='L'?1:c.dir==='R'?-1:0;
+ const name=c.dir==='K'?'Knife':c.riposte?'Riposte':c.thrust?'Thrust':c.dir==='B'?'Bash':c.dir==='H'?'Overhead':c.dir==='L'?'Left cut':'Right cut';
+ resultAt(d,name+(damage?' · '+Math.round(damage):''),c.riposte);
+ snd(123,.25,.78);snd(550,.12,.36);rumble(.5,91);
+ for(let i=0;i<7;i++)parts.push({x:d.x,y:1.3,z:d.z,vx:R(-1.4,1.4),vy:R(.2,1.5),vz:R(-1.4,1.4),t:.31,s:.032,c:[.95,.66,.29],f:2})
+}
+
+/* ---------- throwing knives ---------- */
+const knifeSpeed=16,releaseAt=.273;
+function beginThrow(fromBelt=false){
+ if(P.throwing||P.chan||P.sw||P.dodge||P.stag>0||P.shv>0||P.rec>0||P.arms||P.row||awheel)return;
+ const pouch=worn('throwers');
+ carryT=4;
+ if(!pouch)return toast('Equip throwing knives on your belt.',2);
+ if(!pouch.count)return toast('Walk over your thrown knives to recover them.',2);
+ if(P.st<10)return toast('Catch your breath.',1);
+ // Measure aim in screen space as well as ground space so a click on
+ // the head of a distant moving target still selects the correct body.
+ const pointer=I.dev==='kb'&&Mo.moved&&!fromBelt;
+ const [x,z]=s2w(I.ax,I.ay);
+ let yaw=I.aim&&!fromBelt?Math.atan2(z,x):P.yaw;
+ let target=null,best=Infinity;
+ for(const e of [...E,trainer]){
+  const dx=e.x-P.x,dz=e.z-P.z,d=hyp(dx,dz);
+  if(d>11.5||e!==trainer&&(e.st==='dead'||e.vis<.25)||!los(P.x,P.z,e.x,e.z))continue;
+  const angle=Math.abs(angd(yaw,Math.atan2(dz,dx)));
+  const [px,py]=proj(e.x,.99,e.z),radius=Math.abs(py-proj(e.x,1.92,e.z)[1]);
+  const miss=pointer?hyp(px-Mo.x,Math.max(0,Math.abs(py-Mo.y)-radius)):Infinity;
+  const score=Math.min(miss/Math.max(23,radius*.75),angle/(pointer?.136:.33))+.007*d;
+  if(score<1&&score<best){target=e;best=score}
+ }
+ if(trainer.drill)target=trainer;
+ if(target)yaw=Math.atan2(target.z-P.z,target.x-P.x);
+ P.throwing={t:0,pouch,target,yaw};P.ty=yaw;P.st-=10;P.chain=P.buffer=0;
+ P.guard=false;P.guardStart=1;P.drawn=true;tgt=null
+}
+function releaseKnife(a){
+ const e=a.target;
+ let yaw=a.yaw,range=9;
+ if(e&&(e===trainer||E.includes(e))){
+  // Lead the runner using measured movement. Once released, the blade
+  // follows a fixed ballistic path, even if the target changes direction.
+  let dx=e.x-P.x,dz=e.z-P.z;
+  for(let i=0;i<3;i++){
+   const dt=Math.max(0,hyp(dx,dz)-.5)/knifeSpeed;
+   dx=e.x-P.x+(e.vx||0)*dt;dz=e.z-P.z+(e.vz||0)*dt
+  }
+  range=clamp(hyp(dx,dz),1.1,12);yaw=Math.atan2(dz,dx)
+ }
+ const time=range/knifeSpeed;
+ const q={x:P.x,z:P.z,y:1.51,yaw,vx:Math.cos(yaw)*knifeSpeed,vz:Math.sin(yaw)*knifeSpeed,
+  safeX:P.x,safeZ:P.z,vy:4.905*time-Math.min(2.8,.33/time),age:0,pouch:a.pouch};
+ a.pouch.count--;G.knives.push(q);snd(1650,.14,.28);
+ // Include the hand-to-body offset in collision checks at point blank.
+ flyKnife(q,.5/knifeSpeed+a.t-releaseAt);
+ return q
+}
+function flyKnife(q,dt){
+ const n=Math.ceil(dt*knifeSpeed/.105),h=dt/n;
+ for(let i=0;i<n&&!q.grounded;i++){
+  const x=q.x+h*q.vx,z=q.z+h*q.vz;
+  q.age+=h;
+  const wall=cell(x,z);
+  if(wall===1||wall===3||x<.6||x>63.4||z<.6||z>63.4||wall===2&&q.y<.85){
+   q.grounded=true;snd(712,.12,.24,x,z,4);break
+  }
+  if(free(x,z)){q.safeX=x;q.safeZ=z}
+  q.x=x;q.z=z;q.y+=q.vy*h-4.905*h*h;q.vy-=9.81*h;
+  if(q.y<.1||q.age>.87){q.grounded=true;break}
+  if(q.y<.44||q.y>1.97)continue;
+  const e=!trainer.drill&&E.find(e=>e.st!=='dead'&&hyp(x-e.x,z-e.z)<.385);
+  if(e){
+   hitE(e,{d:24,ranged:true,yaw:q.yaw});q.grounded=true
+  }else if(hyp(x-trainer.x,z-trainer.z)<.37){
+   strikePost({dir:'K'},24);q.grounded=true
+  }
+ }
+ if(q.grounded){
+  if(!free(q.x,q.z)){q.x=q.safeX;q.z=q.safeZ}
+  q.y=houseAt(q.x,q.z)?.165:.088;q.settled=G.time}
+}
+function stepKnives(dt){
+ const a=P.throwing;
+ let launched;
+ if(a){
+  const old=a.t;a.t+=dt;
+  if(a.t>=releaseAt&&old<releaseAt)launched=releaseKnife(a);
+  if(a.t>=.595)P.throwing=null
+ }
+ for(let i=G.knives.length-1;i>=0;i--){
+  const q=G.knives[i];
+  if(q===launched)continue;
+  if(!q.grounded){flyKnife(q,dt);continue}
+  if(G.time-q.settled<.31||hyp(P.x-q.x,P.z-q.z)>1.08||!los(P.x,P.z,q.x,q.z))continue;
+  if(!P.belt.includes(q.pouch)&&!P.sack.includes(q.pouch))continue;
+  G.knives.splice(i,1);q.pouch.count++;carryT=3;
+  snd(1800,.104,.2,null,null,5);toast('Knife recovered · '+q.pouch.count+'/4',1.25)
+ }
+}
 
 /* ---------- player step ---------- */
 const s2w=(x,y)=>{const a=cam.yaw;return[Math.sin(a)*x-Math.cos(a)*y,-Math.cos(a)*x-Math.sin(a)*y]};
@@ -1165,6 +1319,7 @@ function swordSound(c){
 // Test the swept edge against torso-sized targets. Subdivide fast cuts so
 // a slow frame cannot skip an enemy. Only the first clean contact counts.
 function contact(c,from,to){
+ const candidates=trainer.drill?[trainer]:nearPost(2.6)?[...E,trainer]:E;
  const n=c.sword?Math.max(1,Math.ceil((to-from)/.012)):1;
  const cos=Math.cos(P.yaw),sin=Math.sin(P.yaw);
  for(let i=1;i<=n;i++){
@@ -1173,7 +1328,7 @@ function contact(c,from,to){
   const [hx,hy,hz,yaw,pitch]=bladePose(c.dir,u);
   const bx=Math.cos(yaw)*Math.cos(pitch),bz=Math.sin(yaw)*Math.cos(pitch),by=Math.sin(pitch);
   let target=null,best=Infinity,leverage=1;
-  for(const e of E){
+  for(const e of candidates){
    const dx=e.x-P.x,dz=e.z-P.z,x=cos*dx+sin*dz,z=cos*dz-sin*dx;
    const d=hyp(x,z),angle=Math.abs(Math.atan2(z,x));
    if(e.st==='dead'||d>c.reach+(c.thrust?.34:.1)||angle>(c.thrust?.58:1.18))continue;
@@ -1191,10 +1346,11 @@ function contact(c,from,to){
    const drive=clamp((P.wx||0)*cos+(P.wz||0)*sin,-1,1);
    const power=c.damage*(c.riposte?1.85:c.thrust?1.34:c.dir==='H'?1.15:1);
    const weight=c.sword&&!c.riposte?leverage*(1+.12*drive+.17*ease(c.held/.35)):1;
-   hitE(target,{d:power*weight,pierce:c.riposte,thrust:c.thrust});
+   if(target===trainer)strikePost(c,power*weight);
+   else hitE(target,{d:power*weight,pierce:c.riposte,thrust:c.thrust});
    if(c.sword){
     c.contact=u;G.stop=c.blocked?.062:.073;
-    if(!c.blocked){snd(113,.29,.77);snd(1630,.106,.32,null,null,2)}
+    if(!c.blocked&&target!==trainer){snd(113,.29,.77);snd(1630,.106,.32,null,null,2)}
    }
    return true
   }
@@ -1216,13 +1372,13 @@ function advanceCut(dt){
  if(!P.tilt&&before<c.impact&&!c.blocked){
   const push=t=>ease((t-c.wind)/(c.impact-c.wind));
   const distance=(push(P.sw)-push(before))*(c.thrust?.305:c.sword?.19:.14);
-  if(!E.some(e=>hyp(e.x-P.x,e.z-P.z)<.93))move(P,Math.cos(P.yaw)*distance,Math.sin(P.yaw)*distance)
+  if(!nearPost(1.12)&&!E.some(e=>hyp(e.x-P.x,e.z-P.z)<.93))move(P,Math.cos(P.yaw)*distance,Math.sin(P.yaw)*distance)
  }
  const u=cutTime(c,P.sw);
  if(!P.done&&u>=.387){
   if(!c.audible){
    c.audible=true;if(!c.sword)snd(c.thrust?1420:880,.16,.19);
-   noise(P.x,P.z,4,'P')
+   if(!nearPost(2.6))noise(P.x,P.z,4,'P')
   }
   P.done=contact(c,cutTime(c,before),u)||u>=(c.sword?.611:.5)
  }
@@ -1263,6 +1419,13 @@ function control(dt){ // reads input once per frame
   else if(hit('y')&&P.sack.length)stow(r.o);
   return
  }
+ if(hit('throw')||I.dev==='pad'&&I.now.lb&&hit('rt')){
+  bwheel=0;P.ws=-1;beginThrow()
+ }
+ if(P.throwing){
+  [P.wx,P.wz]=s2w(I.mx,I.my);P.tilt=Math.min(1,hyp(I.mx,I.my));
+  P.ty=P.throwing.yaw;return
+ }
  // Drawing changes E from interaction to a bash. A on the gamepad
  // stays available for interaction because RB already handles the bash.
  if(hit('back')&&!P.chan&&!awheel)P.toggle=true;
@@ -1287,7 +1450,8 @@ function control(dt){ // reads input once per frame
   if(rel('a')&&!awheel){if(!aUsed&&can){if(P.chan)P.chan=null;else if(tgt)opts(tgt)[0][1]();else if(P.arms)putDown()}aUsed=0}}
  if(busy&&m>.3)P.chan=null;
  if(can&&!(P.chan&&!P.chan.mv)&&!awheel){P.wx=m?wx:0;P.wz=m?wz:0;P.tilt=Math.min(1,m)}
- const lock=I.now.lt&&!P.arms?E.filter(e=>e.st!='dead'&&e.vis>.3&&hyp(e.x-P.x,e.z-P.z)<6).sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]:null;P.lock=lock;
+ const raising=I.now.lt||P.guardStart<parryWindow;
+ const lock=trainer.drill&&raising?trainer:raising&&!P.arms?E.filter(e=>e.st!='dead'&&e.vis>.3&&hyp(e.x-P.x,e.z-P.z)<6).sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||(nearPost(2.52)?trainer:null):null;P.lock=lock;
  if(P.sw&&P.cut.sword&&P.sw<=P.cut.wind&&!P.cut.riposte){
   const c=P.cut;
   if(hit('lt')){
@@ -1299,13 +1463,19 @@ function control(dt){ // reads input once per frame
    if(!I.now.rt)c.released=true
   }
  }
- const gp=P.guard;P.guard=I.now.lt&&P.drawn&&!P.arms&&can&&!P.chan&&!P.sw&&P.shv<=0;if(P.guard&&!gp){P.gT=0;P.guardStart=0}
+ // Latch a tap through the parry window. Holding beyond it becomes a block.
+ const canGuard=P.drawn&&!P.arms&&can&&!P.chan&&!P.sw&&P.shv<=0;
+ if(hit('lt')&&canGuard&&P.parryCD<=0){
+  P.guardStart=0;P.parryCD=.46;P.gT=0
+ }
+ P.guard=canGuard&&raising;
  // Movement is always relative to the camera. Only combat decouples
  // mouse-facing from travel. Keep right-stick aiming available on gamepad.
  const [ax,az]=s2w(I.ax,I.ay);
  const aim=(P.drawn||I.dev==='pad')&&I.aim&&!bwheel&&hyp(I.ax,I.ay)>.2;
  if(can){if(P.sw&&P.cut?.riposte&&!P.done&&P.counter){
    P.ty=Math.atan2(P.counter.z-P.z,P.counter.x-P.x)
+  }else if(trainer.drill&&!lock){P.ty=Math.atan2(trainer.z-P.z,trainer.x-P.x)
   }else if(P.sw&&P.cut.sword&&(P.sw>P.cut.wind||P.cut.selected&&!lock)){
    P.ty=P.cut.aim
   }else if(lock){P.ty=Math.atan2(lock.z-P.z,lock.x-P.x);const c=aim?Math.cos(P.ty)*az-Math.sin(P.ty)*ax:0,s=c>.45?'R':c<-.45?'L':'H';if(s!=P.side&&!P.sw){P.side=s;P.gT=0}}
@@ -1317,7 +1487,7 @@ function control(dt){ // reads input once per frame
  }
  if(P.buffer>0&&can&&!P.sw&&P.rec<=0&&!P.chan&&P.drawn){
   startCut(lock);
-  if(P.sw&&P.cut.sword&&!P.cut.released){chooseCut(P.cut);if(P.cut.selected&&!lock)P.ty=P.cut.aim}
+  if(P.sw&&P.cut.sword&&!P.cut.released){chooseCut(P.cut);if(P.cut.selected&&!lock&&!trainer.drill)P.ty=P.cut.aim}
  }
  if(hit('b')&&can&&(!P.sw||P.done)){if(P.chan)P.chan=null;else if(P.st>=18&&!P.arms){P.shv=0;P.dodge=.34;P.st-=18;P.sw=P.chain=P.buffer=0;P.guard=false;let x=P.wx,z=P.wz;if(hyp(x,z)<.2){x=-Math.cos(P.yaw);z=-Math.sin(P.yaw)}const l=hyp(x,z);P.dx=x/l;P.dz=z/l;snd(260,.2,.2)}}
  if(hit('x')&&can&&!P.chan&&!P.sw){let s=P.sel;if(!P.belt[s])s=P.belt.findIndex(i=>i);if(s>=0){P.sel=s;const i=P.belt[s];useItem(i,()=>{const q=P.belt.indexOf(i);if(q>=0)P.belt[q]=null})}else toast('Your belt is empty.')}
@@ -1328,16 +1498,20 @@ function control(dt){ // reads input once per frame
  if(hit('down')){say(P,pick(['Hallo! Is anyone there?','Peace! I mean no harm!']));noise(P.x,P.z,16,'P')}
 }
 function bashContact(){
- snd(150,.2,.4);for(const e of E){const d=hyp(e.x-P.x,e.z-P.z);if(e.st!='dead'&&d<1.6&&d>.001&&los(P.x,P.z,e.x,e.z)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1){e.stag=shielding()?1.25:.75;e.wind=e.str=0;e.recoil=.29;resultAt(e,'Staggered');e.knock={x:(e.x-P.x)/d,z:(e.z-P.z)/d,t:0};if(e.st!='flee')e.st='fight';rumble(.5,120)}}
+ snd(150,.2,.4);
+ if(nearPost(1.6)&&Math.abs(angd(P.yaw,Math.atan2(trainer.z-P.z,trainer.x-P.x)))<1)strikePost({dir:'B'},0);
+ if(trainer.drill)return;
+ for(const e of E){const d=hyp(e.x-P.x,e.z-P.z);if(e.st!='dead'&&d<1.6&&d>.001&&los(P.x,P.z,e.x,e.z)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1){e.stag=shielding()?1.25:.75;e.wind=e.str=0;e.recoil=.29;resultAt(e,'Staggered');e.knock={x:(e.x-P.x)/d,z:(e.z-P.z)/d,t:0};if(e.st!='flee')e.st='fight';rumble(.5,120)}}
 }
 function stepP(dt){
  if(P.shv>.19&&P.shv-dt<=.19)bashContact();
  P.feint=Math.max(0,(P.feint||0)-dt);
  P.blockTime=Math.max(0,(P.blockTime||0)-dt);
+ P.parryCD-=dt;P.deflection=Math.max(0,P.deflection-dt);
  P.chain-=dt;P.buffer-=dt;P.parry-=dt;P.guardStart=(P.guardStart??1)+dt;
  if(G.result)G.result.t-=dt;
- if(!P.sw&&!P.dodge&&P.shv<=0&&P.stag<=0)P.st=Math.min(100,P.st+(P.guard?6:P.spd>3?10:22)*dt);P.rec-=dt;P.shv-=dt;P.stag-=dt;P.gT+=dt;P.hurt=Math.max(0,P.hurt-dt);
- const lame=P.hp<45?.72:1,mx=(P.arms?2.3:P.sw?(P.sw<=P.cut.wind?2.08:1.26):P.guard?1.95:P.crouch?1.5:3.8)*lame*(P.chan?.5:1);
+ if(!P.throwing&&!P.sw&&!P.dodge&&P.shv<=0&&P.stag<=0)P.st=Math.min(100,P.st+(P.guard?6:P.spd>3?10:22)*dt);P.rec-=dt;P.shv-=dt;P.stag-=dt;P.gT+=dt;P.hurt=Math.max(0,P.hurt-dt);
+ const lame=P.hp<45?.72:1,mx=(P.arms?2.3:P.throwing?2.16:P.sw?(P.sw<=P.cut.wind?2.08:1.26):P.guard?1.95:P.crouch?1.5:3.8)*lame*(P.chan?.5:1);
  let sp=P.tilt>.05?Math.max(.6,P.tilt*mx):0,x=P.wx,z=P.wz,l=hyp(x,z)||1;
  if(P.dodge>0){
   const elapsed=1-P.dodge/.34;P.dodge=Math.max(0,P.dodge-dt);
@@ -1347,6 +1521,7 @@ function stepP(dt){
  P.spd=sp;P.yaw+=angd(P.yaw,P.ty??P.yaw)*Math.min(1,dt*14);
  if(P.chan){const c=P.chan;c.t+=dt;if(c.nz&&(c.k=(c.k||0)-dt)<0){c.k=.7;noise(P.x,P.z,c.nz,'P');snd(200,.2,.35)}if(c.t>=c.dur){P.chan=null;c.fn()}}
  if(P.sw)advanceCut(dt);
+ stepKnives(dt);
  // The clock and weather never consume health.
  if(P.hp<=0)end()
 }
@@ -1358,38 +1533,48 @@ function selfCheck(){
  $('check').style.opacity=1;P.ckT=6
 }
 function hitE(e,d){const back=Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>1.7||!['fight','wary'].includes(e.st);
- if(!d.pierce&&!back&&e.stag<=0&&!e.wind&&!(e.str>0)&&e.gs==P.side){resultAt(e,'Blocked');P.chain=P.buffer=0;snd(2400,.18,.4,null,null,6);rumble(.4,90);e.cd=Math.min(e.cd,.25);P.rec=.25;if(P.sw&&P.cut)P.cut.blocked=true;spark(e);if(e.st=='wary')e.st='fight';return}
+ if(!d.pierce&&!back&&e.stag<=0&&!e.wind&&!(e.str>0)&&e.gs===(d.ranged?'H':P.side)){resultAt(e,'Blocked');if(!d.ranged)P.chain=P.buffer=0;snd(2400,.18,.4,null,null,6);rumble(.4,90);e.cd=Math.min(e.cd,.25);if(!d.ranged)P.rec=.25;if(!d.ranged&&P.sw&&P.cut)P.cut.blocked=true;spark(e);if(e.st=='wary')e.st='fight';return}
  const m=d.d*(back?1.65:e.stag>0&&!d.pierce?1.22:1)*(1-protection(e)/100);
  const damage=Math.round(m);
  e.hp-=damage;e.stag=Math.max(e.stag,d.thrust?.54:.32);e.recoil=.24;e.wind=e.str=0;
- if(d.pierce||back||d.thrust)resultAt(e,d.pierce?'Riposte':back?'Ambush':'Thrust',true);
+ if(d.ranged)resultAt(e,'Knife · '+damage,back);
+ else if(d.pierce||back||d.thrust)resultAt(e,d.pierce?'Riposte':back?'Ambush':'Thrust',true);
  else resultAt(e,'−'+damage);
- for(let j=0;j<(d.thrust?4:2);j++)move(e,.064*Math.cos(P.yaw),.064*Math.sin(P.yaw));snd(160,.22,.6);rumble(.8,140);for(let i=0;i<4;i++)decal(e.x,e.z,.16);
+ for(let j=0;j<(d.thrust?4:2);j++)move(e,.064*Math.cos(d.yaw??P.yaw),.064*Math.sin(d.yaw??P.yaw));snd(160,.22,.6);rumble(.8,140);for(let i=0;i<4;i++)decal(e.x,e.z,.16);
  if(e.hp<=0){e.st='dead';G.killed++;const loot=e.k==='looter'?['knife','apple']:['falchion','bread','linen'];
  const c=addCont(e.x,e.z,'corpse',e.armor.concat(loot).map(mk),null);
  c.fresh=1;c.fell=G.time;c.stance=e.motion;c.hitSide=P.side==='L'?-1:1;c.yaw=e.yaw;c.k=e.k;
  toast((I.dev==='kb'&&P.drawn?'X to sheathe · ':'')+GL[I.dev].a+' to search for armor',4);
  E=E.filter(q=>q!=e);say({x:e.x,z:e.z},'...',1);return}
  if(e.k=='looter'&&e.hp<28){e.st='flee';e.path=[];e.rp=0;e.t=14;say(e,'Mercy! Mercy!')}else if(e.st!='flee')e.st='fight'}
+const parryWindow=.24;
 function hitP(e){if(P.dodge>0.02)return;if(Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>.8)return;
  const facing=Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1.2;
- const matched=P.side===e.side;
- if(P.guard&&facing&&(shielding()||matched)){
-  // A fresh raise gives a brief parry. Correct alignment widens the window.
-  const perfect=P.guardStart<(matched?.245:.14)&&P.st>=5;
-  const cost=perfect?5:matched?12:22;
+ const matched=P.side===e.side,practice=e===trainer;
+ const parry=P.guardStart<=parryWindow&&(shielding()||armed());
+ if(P.guard&&facing&&(parry||shielding()||matched)){
+  const cost=parry?5:matched?12:22;
   if(P.st>=cost){
-   P.st-=cost;P.blockTime=.2;snd(2200,.19,.45,null,null,6);spark(P);
-   if(perfect){
+   P.st-=cost;P.blockTime=.2;
+   if(parry){
     e.stag=1.19;e.str=0;e.recoil=.29;P.parry=.96;P.counter=e;P.guardStart=1;
-    resultAt(e,'Parry',true);rumble(.6,120)
-   }else{resultAt(e,'Guarded');rumble(.32,80)}
-   if(shielding()||armed())return;
+    P.deflection=.315;P.deflectSide=e.side==='L'?-1:e.side==='R'?1:0;
+    const point={x:P.x+.57*Math.cos(P.yaw),z:P.z+.57*Math.sin(P.yaw)};
+    spark(point);snd(2640,.28,.53,null,null,8);snd(1150,.22,.36,null,null,5);
+    if(practice){e.parries++;e.twist=-1;e.str=.56}
+    resultAt(e,'Parry',true);rumble(.66,125);return
+   }
+   snd(1650,.17,.36,null,null,4);spark(P);
+   resultAt(e,practice?'Early · Blocked':'Guarded');rumble(.32,80);
+   if(practice||shielding()||armed())return;
    P.hp-=6;G.cause='You fell in a fight.';return
   }
   P.guard=false;P.st=0;resultAt(e,'Guard broken',true)
  }
- const m=e.k=='looter'?15:27;P.hp=Math.round(100*P.hp-m*(100-protection(P)))/100;P.hurt=.5;P.shv=0;P.stag=.3;P.chan=null;P.row=null;P.sw=P.chain=P.buffer=P.parry=0;P.guard=false;awheel=null;G.sleep=0;if(P.arms)putDown();G.cause=e.k=='looter'?'A highwayman cut you down.':'The deserter killed you.';for(let i=0;i<4;i++)decal(P.x,P.z,.15);snd(140,.28,.7);rumble(1,220)}
+ if(practice){
+  resultAt(e,P.guardStart<.65?'Too early':'Missed');snd(185,.14,.25);return
+ }
+ const m=e.k=='looter'?15:27;P.hp=Math.round(100*P.hp-m*(100-protection(P)))/100;P.hurt=.5;P.throwing=null;P.shv=0;P.stag=.3;P.chan=null;P.row=null;P.sw=P.chain=P.buffer=P.parry=0;P.guard=false;awheel=null;G.sleep=0;if(P.arms)putDown();G.cause=e.k=='looter'?'A highwayman cut you down.':'The deserter killed you.';for(let i=0;i<4;i++)decal(P.x,P.z,.15);snd(140,.28,.7);rumble(1,220)}
 function spark(e){for(let i=0;i<6;i++)parts.push({x:e.x,y:1.3,z:e.z,vx:R(-2,2),vy:R(0,2),vz:R(-2,2),t:.25,s:.05,c:[1,.85,.5],f:8})}
 
 /* ---------- people ---------- */
@@ -1400,13 +1585,25 @@ function goTo(e,x,z,sp,dt){e.rp-=dt;const d=hyp(x-e.x,z-e.z);if(d<.15){e.spd=0;r
  const l=hyp(a-e.x,b-e.z)||1,ox=e.x,oz=e.z;move(e,(a-e.x)/l*sp*dt,(b-e.z)/l*sp*dt);if(hyp(e.x-ox,e.z-oz)<sp*dt*.2){e.stuck=(e.stuck||0)+dt;if(e.stuck>.4){e.stuck=0;const n=near(e.x,e.z);if(n>=0){e.x=(n%N+.5)/2;e.z=((n/N|0)+.5)/2}}}
  e.spd=sp;e.yaw+=angd(e.yaw,Math.atan2(b-e.z,a-e.x))*Math.min(1,dt*9);return false}
 function stepE(e,dt){
+ // Let the practice bout run uninterrupted. Nearby men walk back toward
+ // the lanes, then return to their normal behaviour when the player leaves.
+ if(trainer.drill&&hyp(e.x-trainer.x,e.z-trainer.z)<13){
+  if(!e.detour){
+   e.detour={x:e.x<27?18:34,z:20};e.wind=e.str=0;e.path=[];e.rp=0
+  }
+  e.vis=clamp(e.vis+dt*(los(P.x,P.z,e.x,e.z)?2:-2),0,1);
+  if(hyp(e.x-trainer.x,e.z-trainer.z)<12)goTo(e,e.detour.x,e.detour.z,2.4,dt);
+  else e.spd=0;
+  return
+ }
+ if(e.detour){e.detour=null;e.path=[];e.rp=0;e.cd=.82}
  if(e.knock){
   const k=e.knock,u=k.t;k.t=Math.min(1,u+dt/.145);
   const push=.41*((1-u)**2-(1-k.t)**2);
   move(e,k.x*push,k.z*push);
   if(k.t>=1)e.knock=null
  }
- const d=hyp(P.x-e.x,P.z-e.z),toP=Math.atan2(P.z-e.z,P.x-e.x),clear=los(e.x,e.z,P.x,P.z);
+ const d=hyp(P.x-e.x,P.z-e.z),toP=Math.atan2(P.z-e.z,P.x-e.x),clear=!trainer.drill&&los(e.x,e.z,P.x,P.z);
  const dark=1-dayl(),rg=(P.lit?15:lerp(13,5.5,dark))*(P.crouch?.55:1),sees=clear&&(d<1.3||d<rg&&Math.abs(angd(e.yaw,toP))<1);
  const pv=clear&&(d<2.5||d<lerp(20,hasLight()?14:9,dark)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1.75);e.vis=clamp(e.vis+(pv?4:-2.5)*dt,0,1);
  e.stag-=dt;e.recoil=Math.max(0,(e.recoil||0)-dt);e.gt-=dt;if(e.gt<0){e.gt=R(.9,2);e.gs=pick(['L','R','H'])}
@@ -1432,8 +1629,8 @@ function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++
  }
  if(G.sleep&&E.some(e=>e.st==='fight')){G.sleep=0;toast('You start awake.')}
  stepP(dt);if(mode!='play')return;
- advanceBody(P,dt);
- for(const e of E.slice()){stepE(e,dt);advanceBody(e,dt)}
+ stepTrainer(dt);advanceBody(P,dt);
+ for(const e of E.slice()){const x=e.x,z=e.z;stepE(e,dt);e.vx=(e.x-x)/dt;e.vz=(e.z-z)/dt;advanceBody(e,dt)}
  for(const r of rings)r.t+=dt;rings=rings.filter(r=>r.t<.9);
  if(fast==1)fx(dt)}
 function fx(dt){const H=houseAt(P.x,P.z);
@@ -1538,6 +1735,77 @@ const head=sculpt([[-.5,.263,.275,.161],[-.21,.41,.412,.066],[.215,.46,.439],[.4
 const hood=sculpt([[-.5,.439,.47,-.08],[.206,.49,.49],[.5,.327,.362,-.059]],bevel);
 const shoe=sculpt([[-.5,.492,.473],[-.063,.49,.452],[.43,.292,.392,-.133],[.5,.241,.31,-.155]]);
 const shieldPlate=sculpt([[-.5,.301,.032],[-.19,.466,.424],[.1,.49,.503],[.51,.443,.504]]);
+function knifeModel(b){
+ dB.add(model(b,[-.076,0,0],[.152,.047,.038]),timber,WOOD|2);
+ dB.add(model(b,[.002,0,0],[.024,.095,.051]),brass,2);
+ blade.add(mul(mul(mul(b,T(.125,0,0)),RZ(-Math.PI/2)),S(.81,.244,.71)),[.89,.935,.996],2);
+ dB.add(model(b,[.085,.019,0],[.168,.012,.017]),[1,.952,.755],8)
+}
+function drawKnives(){
+ for(const q of G.knives){
+  const b=mul(mul(T(q.x,q.y,q.z),RY(q.yaw)),RZ(q.grounded?-.29:-q.age*23));
+  knifeModel(b);
+  if(q.grounded){
+   const glow=.6+.4*Math.sin(G.time*5+q.settled);
+   pB.add(box(q.x,q.y+.08,q.z,.039,.039+glow*.084,.039),[1,.87,.44],8);
+   halo(q.x,q.y+.1,q.z,.43,.43,.34+.29*glow)
+  }else{
+   const line=mul(mul(T(q.x,q.y,q.z),RY(q.yaw)),RZ(Math.atan2(q.vy,knifeSpeed)));
+   pB.add(model(line,[-.257,0,0],[.36,.014,.019]),[.93,.854,.641],8);
+   halo(q.x,q.y,q.z,.43,.43,.19)
+  }
+ }
+}
+function drawTrainer(){
+ const d=trainer;
+ if(hyp(d.x-P.x,d.z-P.z)>21)return;
+ const root=T(d.x,0,d.z),red=[.705,.146,.084],straw=[.87,.623,.286],rope=[.413,.245,.115];
+ const wood=(b,x,y,z,w,h,l,c=oak,f=WOOD)=>dB.add(model(b,[x,y,z],[w,h,l]),c,f|2);
+ const pad=(b,y,w,h,l,c,f=WOOL)=>band.add(model(b,[0,y,0],[w,h,l]),c,f|2);
+ for(const angle of [.44,2.01]){
+  const foot=mul(root,RY(angle));
+  wood(foot,0,.081,0,1.18,.16,.144,timber);
+  for(const q of [-1,1]){
+   const brace=mul(mul(foot,T(q*.242,.302,0)),RZ(-q*.78));
+   wood(brace,0,0,0,.112,.54,.106);
+   pad(mul(foot,T(q*.482,0,0)),.164,.062,.02,.062,iron,HIDE)
+  }
+ }
+ wood(root,0,.38,0,.188,.76,.194,timber);
+ pad(root,.631,.281,.128,.281,iron,HIDE);
+ const sway=d.recoil*Math.sin(d.recoil*TAU/.27)*.34;
+ const top=mul(mul(mul(root,T(0,.65,0)),RY(d.yaw+d.twist*sway*2)),RZ(sway));
+ wood(top,0,.547,0,.156,1.13,.156);
+ // Canvas over straw, with a stitched red and linen target on the chest.
+ bodice.add(model(top,[0,.46,0],[.524,.766,.685]),[.77,.528,.267],WOOL|2);
+ for(let i=0;i<16;i++){
+  const a=i*TAU/16;
+  const reed=mul(mul(top,T(.19*Math.cos(a),.096,.268*Math.sin(a))),RZ(.28*Math.sin(a)));
+  wood(reed,0,0,0,.031,.186+.078*Math.cos(i*11),.048,straw,WOOL)
+ }
+ for(const h of [.153,.204,.725,.77])pad(top,h,.49,.038,.676,rope,HIDE);
+ const face=mul(mul(top,T(0,.463,0)),RZ(-Math.PI/2));
+ for(const [r,y,color] of [[.444,.243,rope],[.39,.258,red],[.281,.271,[.965,.815,.557]],[.169,.283,red],[.067,.295,brass]])
+  pad(face,y,r,.026,r,color,WOOL);
+ const sack=mul(top,T(0,1.085,0));
+ head.add(mul(sack,S(.426,.452,.444)),straw,WOOL|2);
+ pad(sack,.104,.375,.065,.391,red);
+ pad(sack,-.191,.294,.061,.319,rope,HIDE);
+ for(let i=-2;i<=2;i++)wood(mul(sack,RZ(-.21*i)),0,.222,0,.052,.116+.044*Math.cos(i*4),.058,straw);
+ // The padded end crosses the player's line exactly when the timer expires.
+ const wind=d.wind>0?.63*ease((d.windSpan-d.wind)/.47)-2.201*ease((.34-d.wind)/.34):0;
+ const after=d.str>0&&d.stag>0?-1.571*(1-ease((.56-d.str)/.27)):
+  d.str>0?(-1.571-.38*ease((.56-d.str)/.115))*(1-ease((.43-d.str)/.43)):0;
+ const bar=mul(mul(top,T(0,.847,0)),RY(wind+after));
+ wood(bar,0,0,.324,.107,.112,2.06,timber);
+ pad(bar,0,.252,.148,.252,iron,HIDE);
+ for(const q of [-1,1]){
+  const grip=mul(mul(bar,T(0,0,q<0?-.594:1.288)),RX(Math.PI/2));
+  const width=q<0?.201:.241,len=q<0?.228:.427;
+  pad(grip,0,width,len,width,q<0?rope:red);
+  for(const l of [-.32,.32])pad(grip,len*l,width+.019,.042,width+.019,straw,HIDE)
+ }
+}
 function drawShield(parent){
  const plate=(depth,w,h,c)=>shieldPlate.add(model(parent,[depth,0,0],[.077,h,w]),c,HIDE|2);
  plate(0,.602,.726,[.76,.53,.276]);
@@ -1577,6 +1845,13 @@ function beltTools(t,walk,lean){
    dB.add(model(p,[.071,-.006,0],[.017,.14,.017]),metal,2);
   }
   if(on)lampPos=[b[12],b[13],b[14]]
+ }
+ const roll=worn('throwers');
+ if(roll){
+  const pouch=mul(t,T(-.032,.02,-.234));
+  dB.add(model(pouch,[0,-.088,0],[.194,.178,.074]),timber,HIDE|2);
+  dB.add(model(pouch,[0,-.045,0],[.209,.027,.088]),oak,HIDE|2);
+  for(let i=0;i<roll.count;i++)dB.add(model(pouch,[i*.044-.066,.023,0],[.031,.079,.038]),bright,2)
  }
  if(worn('picks')){
   const b=mul(t,T(.19,.036,-.124));
@@ -1845,8 +2120,12 @@ function human(e,o){
  const shock=o.preview?0:hero?P.hurt/.5:(e.recoil||0)/.29;
  const flinch=o.dead?Math.sin(Math.PI*ease(fall*2.7)):clamp(shock||0,0,1);
  const recoil=hero&&!o.preview?Math.sin(Math.PI*(P.blockTime||0)/.2):0;
+ const deflect=hero&&!o.preview&&P.deflection>0?Math.sin(Math.PI*(1-P.deflection/.315))*(1-pose.power):0;
+ const tossing=e===P&&P.throwing,throwTime=tossing?tossing.t:0;
+ const windArm=ease(throwTime/.19)*(1-ease((throwTime-.185)/.099));
+ const sendArm=ease((throwTime-.18)/.12)*(1-ease((throwTime-.36)/.235));
  const bash=o.shv>0?ease((.3-o.shv)/.115)*(1-ease((.18-o.shv)/.18)):0;
- const loaded=pose.load,drive=pose.strike,wide=stance*(1-.6*mv);
+ const loaded=pose.load+.64*windArm,drive=pose.strike+.9*sendArm,wide=stance*(1-.6*mv);
  const lunge=pose.thrust?.197:.123;
  const sway=Math.sin(phase+.26)*mv;
  const pelvisYaw=pose.hips+.146*wide-.122*wl-.053*pivot;
@@ -1905,7 +2184,7 @@ function human(e,o){
  }
  const lean=.198*slump+.026*settle+cr*.89+(motion?.lean??(o.lean||0))*.43+mv*(.065+.117*run)*Math.max(-.28,forward)
   +.159*drive-.085*loaded+.167*bash+.215*evade-.243*flinch-.064*recoil+.041*stance;
- const turn=(o.hitSide||0)*(.32*slump+.106*settle)+pose.turn+.159*wl+.194*wide+.254*bash+.032*pivot+.145*flinch;
+ const turn=(o.hitSide||0)*(.32*slump+.106*settle)+pose.turn+.53*windArm-.48*sendArm+.159*wl+.194*wide+.254*bash+.032*pivot+.145*flinch;
  const roll=.185*(o.hitSide||0)*slump-.044*sway+.115*lateral*mv+.032*pivot*mv-.063*drive*pose.sign;
  const trunk=mul(mul(mul(T(hipsX,hip,hipsZ),RX(roll)),RZ(-lean)),RY(turn));
  let t=mul(b,trunk);
@@ -2055,6 +2334,7 @@ function human(e,o){
   add(taper,mul(at(face,-.167,.152,0),RZ(-.43)),0,0,0,.131,.322,.148,red);
  }
  if(hero)beltTools(waist,wl,lean*.33);
+ let elbow,leftWrist;
  const arm=(q,hand,flare=.48)=>{
   // Shoulder sockets rotate with the ribs. Solve to the grip, in body space,
   // so a raised shield and the hilt stay in the hands through the entire cut.
@@ -2076,6 +2356,7 @@ function human(e,o){
    }
    for(const a of [-1,1])j(upper,a*width*.453,-.005,q*width*.314,.032,.033,.033,brass)
   }
+  if(q===-1){elbow=chain.lower.slice(12,15);leftWrist=chain.end}
   const fore=mul(mul(b,chain.lower),S(.88,1.098,.884));
   j(fore,0,0,0,.141,.139,.135,coat);
   add(taper,fore,0,-.139,0,.138,.259,.129,leather,HIDE);
@@ -2116,6 +2397,10 @@ function human(e,o){
  const parry=direction<0?[.411,.548,.055,-.83,1.03,-.57]:
   [.435,.52,.337,.29,1.08,.45];
  sword=blend(sword,blend([.31,.513,.32,-.465,1.25,.04],parry,Math.abs(direction)),guard);
+ if(deflect){
+  const side=P.deflectSide;
+  sword=blend(sword,[.583,.58+.118*(1-Math.abs(side)),.183+.194*side,-.512+.748*side,.66,.88*side],deflect)
+ }
  if(!hero&&!o.dead&&!combat)sword[4]=-.638+.17*wl;
  if(o.busy)sword=blend(sword,[.515,.21+.035*Math.sin(G.time*9),.11,.02,.65,0],.9);
  if(o.shv>0)sword=blend(sword,[.125,.32,.4,.24,.98,.17],bash);
@@ -2172,9 +2457,18 @@ function human(e,o){
   const raised=blend(gripAtBelt,[.577,.566,.361,1.49,-.814,.38],clear);
   sword=blend(sword,raised,ease(draw/.22)*(1-present))
  }
+ if(tossing){
+  const reach=ease(throwTime/.074)*(1-ease((throwTime-.074)/.089));
+  sword=blend(sword,[.168,.124,.291,.186,-1.02,.42],reach);
+  sword=blend(sword,[-.11,.857,.352,-.13,1.52,.23],windArm);
+  sword=blend(sword,[.937,.552,.06,-.08,.065,.11],sendArm);
+  sword=blend(sword,[.576,.18,-.017,.13,-.51,.33],ease((throwTime-.319)/.119)*(1-ease((throwTime-.431)/.16)))
+ }
  if(o.dead)sword=blend(sword,[-.048,.027,.623,0,0,0],ease(fall/.67));
  const hr=arm(1,sword,.43+.39*pose.power);
- if((!hero||title||draw>.22)&&!o.preview&&e.R){
+ if(tossing&&throwTime>.05&&throwTime<.525){
+  if(throwTime<releaseAt)knifeModel(mul(mul(hr,RY(sword[3])),RZ(sword[4])))
+ }else if((!hero||title||draw>.22)&&!o.preview&&e.R){
   const grip=mul(mul(mul(hr,RY(sword[3])),RZ(sword[4])),RX(sword[5]));
   weapon(grip,e.R,false)
  }
@@ -2183,15 +2477,16 @@ function human(e,o){
   const len=e.R.k==='knife'?.32:.81;
   m(scabbard,[len/2,0,0],[len,.087,.068],leather);
   m(scabbard,[len,0,0],[.058,.091,.073],brass);
-  if(draw<=.22)m(scabbard,[-.119,0,0],[.226,.054,.05],oak);
-  if(draw<=.22)m(scabbard,[0,0,0],[.041,.207,.081],brass);
+  if(draw<=.22||tossing&&throwTime>.05&&throwTime<.525)m(scabbard,[-.119,0,0],[.226,.054,.05],oak);
+  if(draw<=.22||tossing&&throwTime>.05&&throwTime<.525)m(scabbard,[0,0,0],[.041,.207,.081],brass);
  }
- let off=blend(swingArm(-1),shield?[.356+.043*wl,.262,-.345]:[.363,.36,-.261],armedPose);
- if(title)off=[.328,.286,-.314];
+ let off=blend(swingArm(-1),shield?[.359+.032*wl,.285,-.257]:[.363,.36,-.261],armedPose);
+ if(title)off=[.334,.329,-.036];
  const brace=guard*(1-pose.power);
- off=blend(off,[.536-.091*recoil,.499-.08*Math.abs(direction),-.136+.151*direction],brace);
- off=blend(off,[.29-.245*drive,.302-.091*drive,-.354-.063*drive],pose.power);
- off=blend(off,[.913,.474,-.101],bash);
+ off=blend(off,[.453-.074*recoil,.491-.066*Math.abs(direction),.03+.085*direction],brace);
+ off=blend(off,[.291-.207*drive,.302-.091*drive,-.334-.072*drive],pose.power);
+ off=blend(off,[.425,.517,-.157],deflect);
+ off=blend(off,shield?[.723,.457,.036]:[.913,.474,-.101],bash);
  off=blend(off,[.196,.201,-.422],flinch*.69+evade*.46);
  if(o.lit)off=[.412,.313,-.361];
  if(o.busy)off=[.415,.226,-.124];
@@ -2203,16 +2498,29 @@ function human(e,o){
   reach[2]-=.196*Math.sin(transfer*Math.PI);
   off=blend(off,reach,ease(draw/.22))
  }
- const hl=arm(-1,off,.54);
+ const hl=arm(-1,off,shield?1.14+brace*.69:.54);
  weapon(mul(mul(hl,RY(-.177)),RZ(o.lit?1.49:.5)),e.L,o.lit);
  if(shield){
-  const angle=lerp(title?-.5:-.771,direction*.387,brace)+.68*bash-.29*pose.power+.29*loaded;
-  const contact=mul(mul(hl,RY(lerp(-Math.PI,angle,transfer))),RZ(.075+.116*recoil-.16*bash));
-  const hand=mul(at(contact,.112,.021,0),RX(-.143+.169*brace));
+  // Span both straps from elbow to wrist. The shield's normal is perpendicular
+  // to the forearm, so the rim turns with the elbow during guard and bash.
+  const axis=vNorm(vSub(leftWrist,elbow));
+  const centre=vAlong(elbow,axis,.168);
+  const angle=Math.atan2(-axis[0],axis[2]);
+  const frame=mul(mul(b,T(...centre)),RY(lerp(-Math.PI,angle,transfer)));
+  const mount=mul(at(frame,.125,.014,0),RX(-.28*Math.asin(clamp(axis[1],-1,1))));
+  if(transfer>.67){
+   const strapAxis=mul(frame,RX(-Math.asin(clamp(axis[1],-1,1))));
+   for(const z of [-.098,.098]){
+    const loop=mul(at(strapAxis,0,0,z),RX(Math.PI/2));
+    disk(loop,0,0,0,.203,.046,.177,leather);
+    m(strapAxis,[.076,0,z],[.067,.14,.048],dark);
+    j(strapAxis,0,.084,z,.051,.027,.047,brass)
+   }
+  }
   const back=mul(at(waist,o.sack||o.cloak?-.461:-.278,.298,0),RY(Math.PI));
   const seat=ease((draw-.16)/.285);
-  const base=hand.map((v,n)=>lerp(back[n],v,seat));
-  drawShield(mul(base,S(lerp(1.05,.94,seat),lerp(.89,.94,seat),lerp(1.07,.94,seat))))
+  const base=mount.map((v,n)=>lerp(back[n],v,seat));
+  drawShield(mul(base,S(lerp(1.05,.97,seat),lerp(.89,.97,seat),lerp(1.07,.98,seat))))
  }
 }
 function mark(a,b,side,c,big){ // a tick beside b on the side a sees it
@@ -2298,11 +2606,11 @@ function render(){
    band.add(model(b,[0,0,0],[.187,.876,.187]),[.62,.44,.245],WOOD|2);
   }
  };for(const s of stacks)logs(s.x,s.z,s.n,0);logs(pile.x,pile.z-.02,Math.min(pile.n,7),.06);
- lampPos=null;firelight();
+ lampPos=null;firelight();drawTrainer();drawKnives();
  human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
  human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:P.lit,busy:P.chan||P.row,lean:P.row?.5:0});
  for(const q of E)if(q.vis>.35){human({...q,R:mk(q.k=='looter'?'knife':'falchion')},{legs:q.k=='looter'?[.3,.25,.2]:[.25,.22,.22],tun:q.k=='looter'?[.42,.35,.2]:[.45,.17,.13],hood:q.k=='looter'?[.3,.27,.2]:[.33,.14,.12],side:mir(q.wind||q.str>0?q.side:q.gs),wind:q.wind,str:q.str,guard:['fight','wary'].includes(q.st),blood:q.hp<30?3:q.hp<60&&q.k!='looter'?1:0,limp:q.hp<30,sw:0,shv:0,lean:q.stag>0?-.3:0});
-  if(q.st=='fight'&&hyp(q.x-P.x,q.z-P.z)<6){if(q.wind)mark(P,q,q.side,[1,.25,.12],1);else if(q.stag<=0)mark(P,q,q.gs,[.75,.75,.7]);}}
+  if(!trainer.drill&&q.st=='fight'&&hyp(q.x-P.x,q.z-P.z)<6){if(q.wind)mark(P,q,q.side,[1,.25,.12],1);else if(q.stag<=0)mark(P,q,q.gs,[.75,.75,.7]);}}
  if(P.guard&&P.lock){const l=P.lock,a=Math.atan2(l.z-P.z,l.x-P.x);const far={x:P.x-Math.cos(a),z:P.z-Math.sin(a)};mark(far,P,P.side,[.95,.72,.3],P.gT<.28)}
  if(P.listen)for(const r of rings)if(r.src!='P'){const d=hyp(r.x-P.x,r.z-P.z);if(d<18){const k=r.t/.9*2+.3;for(let i=0;i<14;i++){const a=i/14*TAU;dB.add(box(r.x+Math.cos(a)*k,.3,r.z+Math.sin(a)*k,.07,.07,.25,a),[.95,.85,.6].map(v=>v*(1-r.t*.8)),8)}}}
  for(const p of parts)pB.add(box(p.x,p.y,p.z,p.s,p.s,p.s,p.t*3),p.c,p.f||2);
@@ -2383,18 +2691,30 @@ const mir=s=>s=='L'?'R':s=='R'?'L':'H';
 /* ---------- hud ---------- */
 const memo={};const html=(id,h)=>{if(memo[id]!==h){memo[id]=h;$(id).innerHTML=h}};
 const put=(id,x,y,z,ay=-1)=>{const[a,b]=proj(x,y,z);const el=$(id),w=el.offsetWidth/2;el.style.transform=`translate(${clamp(a,w+8,innerWidth-w-8)}px,${Math.max(b,ay===-1?el.offsetHeight+8:60)}px) translate(-50%,${ay*100}%)`};
+function timingBar(e){
+ const span=e.windSpan||.82;
+ return '<div class="timing'+(e.wind<=parryWindow?' now':'')+'" style="--limit:'+100*(1-parryWindow/span)+'%"><i style="left:'+100*(1-e.wind/span)+'%"></i></div>'
+}
 function duelHud(){
  if(mode!=='play'||G.sleep||P.row){html('duel','');return}
- const target=P.lock||E.filter(e=>e.st==='fight'&&e.vis>.35&&hyp(e.x-P.x,e.z-P.z)<5.5)
-  .sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0];
+ const target=trainer.drill?trainer:P.lock||E.filter(e=>e.st==='fight'&&e.vis>.35&&hyp(e.x-P.x,e.z-P.z)<5.5)
+  .sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||((trainer.drill||P.drawn&&nearPost(2.52))?trainer:null);
  const r=G.result;
  let line='';
- if(target){
+ if(target===trainer){
+  const d=trainer;
+  const cue=d.wind?(d.wind<=parryWindow?'Parry now':GL[I.dev].lt+' · Parry on gold'):
+   P.parry>0&&P.counter===d?GL[I.dev].rt+' · Riposte':
+   d.drill?(!nearPost(2.08)?'Step closer':'Parries '+d.parries+' · Hits '+d.hits):
+   'Hits '+d.hits+(I.dev==='kb'?' · Sheathe for parry drill':' · A to practice parries');
+  line='<div class="enemy">Training dummy'+(d.wind?timingBar(d):'<br>')+'<span class="opening">'+cue+'</span></div>'
+ }else if(target){
   const e=target,life=clamp(e.hp/(e.k==='looter'?60:100),0,1);
-  const cue=e.wind?['Left','Right','High'][['L','R','H'].indexOf(e.side)]+' strike':
+  const cue=e.wind&&e.wind<=parryWindow?'Parry now':e.wind?['Left','Right','High'][['L','R','H'].indexOf(e.side)]+' strike':
     P.parry>0&&e===P.counter?GL[I.dev].rt+' · Riposte':e.stag>0?'Exposed':'';
   line='<div class="enemy">'+(e.k==='looter'?'Highwayman':'Deserter')+
    '<div class="health"><i style="width:'+Math.ceil(life*100)+'%"></i></div>'+
+   (e.wind?timingBar(e):'')+
    (cue?'<span class="'+(e.wind?'warning':'opening')+'">'+cue+'</span>':'')+'</div>'
  }
  if(r?.t>0){
@@ -2410,7 +2730,7 @@ function hud(){duelHud();const play=mode=='play';
  const hint=ready?({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir]+' · Release to strike'):battle?(I.dev==='kb'?'E '+(shielding()?'bash':'shove')+' · ':'')+GL[I.dev].back+' sheathe':GL[I.dev].back+' draw weapon · '+armorKey()+' inventory';
  html('stance',play&&!G.sleep?'<b>'+hint+'</b>'+(battle||health<100?'<i><em style="background:#c5523b;width:'+health+'%"></em></i><i><em style="background:#a5b471;width:'+Math.max(0,Math.round(P.st))+'%"></em></i>':''):'');
  html('when',play?`Day ${G.day}, ${G.h<5.5?'deep night':G.h<8?'first light':G.h<11.5?'morning':G.h<13.5?'midday':G.h<17?'afternoon':G.h<19.5?'dusk':'night'}`:'');
- let p='';if(play&&!G.sleep){if(P.chan){p=`${P.chan.label}<div id="bar"><i style="width:${P.chan.t/P.chan.dur*100|0}%"></i></div>`;put('prompt',P.x,2.5,P.z)}else if(tgt&&!awheel&&!P.row){const l=opts(tgt);if(l.length){p=g('a')+l[0][0]+(l.length>1?`<small>hold for more</small>`:'');put('prompt',tgt.x,1.9,tgt.z)}}else if(P.arms&&!awheel&&!P.row){p=g('a')+'Put down';put('prompt',P.x,2.5,P.z)}}html('prompt',p);
+ let p='';if(play&&!G.sleep){if(P.chan){p=`${P.chan.label}<div id="bar"><i style="width:${P.chan.t/P.chan.dur*100|0}%"></i></div>`;put('prompt',P.x,2.5,P.z)}else if(tgt&&!awheel&&!P.row){const l=opts(tgt);if(l.length){p=g('a')+l[0][0]+(l.length>1?`<small>hold for more</small>`:'');put('prompt',tgt.x,tgt===trainer?2.22:1.9,tgt.z)}}else if(P.arms&&!awheel&&!P.row){p=g('a')+'Put down';put('prompt',P.x,2.5,P.z)}}html('prompt',p);
  let r='';if(play&&P.row){const q=P.row,l=q.o.items;q.o.seen=1;r=`<div>${l.length?IT[l[q.i].k].n:'Empty'}</div>${l[q.i]&&(q.full||gearHint(l[q.i])||q.o?.fresh)?'<div class="desc">'+(q.full?'Pack full · '+armorKey()+' to make room':gearHint(l[q.i])||'')+'</div>':''}<div class="cells">${l.map((i,n)=>`<div class="cell${n==q.i?' on':''}">${ico(i)}</div>`).join('')||'<div class="cell"></div>'}</div><div class="hint">${(l.length?g('a')+(IT[l[q.i].k].def?'Wear · hold to take all and equip upgrades':'Take, hold for all')+' &nbsp;':'')+(P.sack.length?g('y')+'Store pack here &nbsp;':'')}${g('b')}Close</div>`}
  $('row').style.display=r?'':'none';html('row',r);if(r)put('row',P.row.o.x,2.3,P.row.o.z);
  let w='';if(play&&(awheel||bwheel)){const l=awheel?awheel.l.map((o,i)=>[o[0],i==awheel.i]):[0,1,2,3,4].map(i=>[i==4?`Pack<br>${packCount()} of 40`:P.belt[i]?ico(P.belt[i])+IT[P.belt[i].k].n:'empty',i==(P.ws>=0?P.ws:P.sel)]);w=l.map(([t,on],i)=>{const a=i/l.length*TAU;return`<div class="${on?'on':''}" style="left:${130+Math.sin(a)*105}px;top:${130-Math.cos(a)*88}px">${t}</div>`}).join('')}
@@ -2418,7 +2738,7 @@ function hud(){duelHud();const play=mode=='play';
  const selected=P.belt[P.ws];
  $('toast').style.visibility=bwheel||P.row||!play?'hidden':'visible';
  html('beltInfo',play&&bwheel&&selected?'<b>'+IT[selected.k].n+'</b> &nbsp;'+gearHint(selected)+' &nbsp; '+g('y')+'Stow':'');
- const c=(i,on)=>`<div title="${i?IT[i.k].n+' '+gearHint(i):''}" class="cell${on?' on':''}${i?.on?' lit':''}">${ico(i)}</div>`;html('carry',play?(P.arms?`<div><span>Arms</span>${c(P.arms)}</div>`:`<div><span>Left</span>${c(P.L||(P.shield?{k:'shield'}:null))}</div><div><span>Right</span>${c(P.R)}</div>`)+'<div class="gap"></div>'+P.belt.map((i,n)=>`<div>${i?.k==='lantern'?`<span>${I.dev==='kb'?'L':'←'} · ${i.on?'On':'Off'}</span>`:n===P.sel&&i?`<span>${GL[I.dev].x}</span>`:i&&IT[i.k].gear?'<span>Picks</span>':''}${c(i,n==P.sel)}</div>`).join('')+`<div class="gap"></div><div><span>Pack</span><div class="cell">${packCount()}/40</div></div>`:'');$('carry').style.opacity=carryT>0?1:(worn('lantern')?.on ? .82 : .56);
+ const c=(i,on)=>`<div title="${i?IT[i.k].n+' '+gearHint(i):''}" class="cell${on?' on':''}${i?.on?' lit':''}">${ico(i)}</div>`;html('carry',play?(P.arms?`<div><span>Arms</span>${c(P.arms)}</div>`:`<div><span>Left</span>${c(P.L||(P.shield?{k:'shield'}:null))}</div><div><span>Right</span>${c(P.R)}</div>`)+'<div class="gap"></div>'+P.belt.map((i,n)=>`<div>${i?.k==='throwers'?`<span>${I.dev==='kb'?'T':'LB+RT'} · ${i.count}</span>`:i?.k==='lantern'?`<span>${I.dev==='kb'?'L':'←'} · ${i.on?'On':'Off'}</span>`:n===P.sel&&i?`<span>${GL[I.dev].x}</span>`:i&&IT[i.k].gear?'<span>Picks</span>':''}${c(i,n==P.sel)}</div>`).join('')+`<div class="gap"></div><div><span>Pack</span><div class="cell">${packCount()}/40</div></div>`:'');$('carry').style.opacity=carryT>0?1:(worn('lantern')?.on ? .82 : .56);
  $('says').innerHTML=play?says.filter(s=>s.e==P||s.e.vis==null||s.e.vis>.3||hyp(s.e.x-P.x,s.e.z-P.z)<14).map(s=>{const[a,b]=proj(s.e.x,2.6,s.e.z);return`<div class="lab" style="transform:translate(${clamp(a,130,innerWidth-130)}px,${clamp(b,50,innerHeight-60)}px) translate(-50%,-100%)">${s.t}</div>`}).join(''):'';
  const hurt=clamp((45-P.hp)/45+P.hurt,0,1);
  $('vig').style.background='radial-gradient(ellipse at center,transparent 45%,rgba(90,10,5,'+hurt*.7+') 110%)'+(G.sleep?',linear-gradient(#0009,#0009)':'')
@@ -2523,6 +2843,7 @@ function quickAction(id,secondary=false){
  }
  if(!secondary&&belt&&i.k==='lantern'){i.on=!i.on;P.sel=Number(id[1]);snd(960,.12,.13);return}
  if(!secondary&&id==='L'&&i.k==='torch'){P.lit=P.lit?0:1;return}
+ if(!secondary&&belt&&i.k==='throwers'){P.sel=Number(id[1]);return explain('Ready · '+GL[I.dev].x+' to throw')}
  if(!secondary&&belt&&i.k==='picks')return explain('Ready at locked doors');
  if(!secondary&&i.k==='coin')return explain('Offer silver to a highwayman');
  let to;
@@ -2552,7 +2873,7 @@ function dropPacked(){
  P.sack.splice(P.sack.indexOf(i),1);drop(i);a.hold=null;explain(IT[i.k].n+' dropped')
 }
 function openArmor(){
- if(G.sleep||awheel||bwheel||P.chan||P.sw)return false;
+ if(G.sleep||awheel||bwheel||P.chan||P.sw||P.throwing)return false;
  P.inspect={yaw:-.47,id:'a0',vertical:0,preview:false};
  document.body.classList.add('inspecting');Mo.attack=false;cv.style.cursor='default';
  armorSheet();return true
@@ -2635,6 +2956,9 @@ function itemArt(k,compact=false){
    path('M13 77 23 79 27 76 31 79 42 77 44 82 31 82 27 86 23 82 11 82Z','gold')+
    path('M22 107 27 103 33 107 30 113 24 113Z','gold')+stud(27,80,2.4)+'</g>';
   if(short){view='0 0 40 72';art='<g transform="rotate(-13 20 36)">'+path('M16 46 17 5 22 12 24 38 22 47Z','steel')+path('M10 45H29V49H22V66H16V49H10Z','hide')+line('M10 46H29M16 64H23','gold',3)+'</g>'}
+ }else if(k==='throwers'){
+  for(const a of [-21,0,21])art+='<g transform="rotate('+a+' 32 50)">'+path('M27 36V13L32 3 37 13V36Z','steel')+path('M31 5V34H28V13Z','#eee7dc','none')+'</g>';
+  art+=path('M8 30H56L51 60H13Z','hide')+path('M8 33H56V39H8Z','gold')+line('M16 44L18 55H46L48 44','#efb666')+stud(32,39,3)
  }else if(k==='coin'){
   for(const [x,y] of [[21,39],[41,24]])art+='<g transform="translate('+x+' '+y+')">'+
    '<circle r="18" fill="url(#inv-steel)" stroke="#17191d" stroke-width="2"/><circle r="14" fill="none" stroke="#555461" stroke-dasharray="2 2" stroke-width="2"/>'+
@@ -2778,7 +3102,8 @@ function describeItem(id){
   if(d.def)info=pack?compareArmor(d):slots[d.slot]+' · '+d.def+'% protection';
   else if(d.wep)info=d.wep.d+' damage · '+d.wep.r+' m reach · '+d.wep.cost+' stamina';
   else info=d.heal?'Restores '+d.heal+' health':k==='shield'?'Guards against strikes from the front':k==='cloak'?'A heavy wool travelling cloak':k==='coin'?'A highwayman may accept payment':d.tip;
-  action=d.heal?'Use':k==='lantern'&&belt?(i.on?'Douse':'Light'):k==='torch'&&id==='L'?(P.lit?'Douse':'Light'):k==='coin'?'':k==='picks'&&belt?'Ready':pack||belt?'Equip':'Stow';
+  action=d.heal?'Use':k==='lantern'&&belt?(i.on?'Douse':'Light'):k==='torch'&&id==='L'?(P.lit?'Douse':'Light'):k==='coin'?'':(k==='picks'||k==='throwers')&&belt?'Ready':pack||belt?'Equip':'Stow';
+  if(k==='throwers'){title+=' · '+i.count+'/4';info='24 damage · Aim up to 11 m · Walk over knives to recover'}
   if(k==='lantern'&&belt)title+=i.on?' · Lit':' · Unlit';
  }
  let help=(action?(pad?'A · ':'Click to ')+action.toLowerCase()+'  /  ':'')+(pad?'X move · RB transfer':'Drag to move');
@@ -2872,7 +3197,7 @@ $('outfit').addEventListener('click',ev=>{
  if(action==='close')closeArmor();
  if(P.inspect)armorSheet()
 });
-function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Guard or feint before a swing')}${d('x','Use the chosen belt item')}${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('down','Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
+function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Tap to parry, hold to guard')}${d('x','Use the chosen belt item')}<dt><span class="key">${I.dev==='kb'?'T':'LB + RT'}</span></dt><dd>Throw a belt knife</dd>${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('down','Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
 function setMode(m){if(P.inspect)closeArmor();mode=m;drawMenu()}
 const ornament='<div class="rule"><svg viewBox="0 0 100 28" fill="currentColor"><path d="M50 0 54 10 65 14 54 18 50 28 46 18 35 14 46 10Z M20 14 27 10 34 14 27 18Z M66 14 73 10 80 14 73 18Z M4 14 10 12 16 14 10 16Z M84 14 90 12 96 14 90 16Z"/><path d="M50 8 54 14 50 20 46 14Z" fill="#321c1b"/></svg></div>';
 let menuKey='',helpOpen=false;
@@ -2893,7 +3218,7 @@ function drawMenu(){const el=$('menu');if(mode=='play'){el.style.display='none';
  el.firstChild.className=mode==='title'&&helpOpen?'in help':'in';
  const begin='<button class="go">Begin '+go+'</button>';
  el.firstChild.innerHTML=mode=='title'?helpOpen?
- '<h1>Controls</h1>'+controls()+'<p>With a sword, hold attack and move the mouse or right stick left or right to cut, up for overhead, down to thrust. Release to strike or guard to feint. Parry just before impact, then attack to riposte. Sheathe to interact.</p><button class="guide">Back</button>'+begin:
+ '<h1>Controls</h1>'+controls()+'<p>With a sword, hold attack and move the mouse or right stick left or right to cut, up for overhead, down to thrust. Release to strike or guard to feint. Tap guard when the marker reaches gold, then attack to riposte. Sheathe to interact.</p><button class="guide">Back</button>'+begin:
  '<div class="date">November 1348</div><h1>Martinmas</h1>'+ornament+
  '<p>The bailiff’s seal is missing. Armed men have taken to the lanes.</p><p>Hugh wants a word by the village well. Whether you lend him a hand is up to you.</p>'+begin+'<button class="guide">Controls</button>'
  :mode=='pause'?`<h1>Paused</h1>${controls()}<button class="go">Resume ${go}</button>`
