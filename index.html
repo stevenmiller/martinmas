@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Martinmas</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:#14130f;overflow:hidden;color:#ece3cc;font:16px/1.45 "Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
@@ -108,6 +109,20 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rende
 #stance i{display:block;height:4px;background:#3b2c2d;margin-top:6px}
 #stance em{display:block;height:100%}
 @media(max-width:520px){#stance{top:61px;right:10px}#check{top:131px}}
+#carry .cell.lit{box-shadow:inset 0 0 13px #ffd3627a,0 0 9px #eea3434f;background:#573519;border-color:#ffcc73}
+#beltInfo:not(:empty){position:fixed;left:50%;bottom:118px;transform:translateX(-50%);background:#19141afa;border:1px solid #ad915c;color:#f2e4cb;padding:9px 14px;width:max-content;max-width:90vw;text-align:center;pointer-events:none}
+#beltInfo b{color:#ffcf84}
+#row .desc{color:#eebc73;font-size:14px}
+#carry .cell{transition:background .14s}
+#duel{pointer-events:none}
+.enemy,.contact{position:fixed;left:50%;transform:translateX(-50%);text-align:center;color:#ffe4b2;white-space:nowrap;text-shadow:0 2px 3px black,0 0 6px #170a06}
+.enemy{top:18px;background:linear-gradient(90deg,transparent,#1e1317eb 15%,#1e1317eb 85%,transparent);padding:6px 36px 7px;font:small-caps 19px Georgia;letter-spacing:.07em}
+.enemy .health{width:158px;border:1px solid #c69d67;background:#230f10;margin:4px auto;height:7px}
+.enemy i{display:block;height:100%;background:#cd5438;transition:width .12s}
+.enemy span{font:16px Georgia;letter-spacing:.03em}
+.warning{color:#ff9568}.opening,.contact{color:#ffdf84}
+.contact{font:600 18px Georgia;transform:translate(-50%,-100%)}
+@media(max-width:630px){.enemy{top:57px;left:30%;scale:.82}}
 </style>
 </head>
 <body>
@@ -115,7 +130,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rende
 <div id="stance"></div><div id="when" title="Health and current lead"></div><div id="check"></div><div id="toast"></div>
 <div id="says"></div>
 <div id="prompt" class="lab"></div><div id="row" class="lab"></div><div id="wheel" class="lab"></div>
-<div id="carry"></div>
+<div id="carry"></div><div id="beltInfo"></div><div id="duel"></div>
 <div id="menu"><div class="in"></div></div>
 <script>
 'use strict';
@@ -128,6 +143,8 @@ const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 
 /* ---------- items ---------- */
 const IT={
+ lantern:{n:'Belt lantern',gear:1,tip:'Light without using a hand.',c:[.84,.55,.19],s:'<path d="M12 9V6a4 4 0 1 1 8 0v3" stroke="#eabb71" stroke-width="2" fill="none"/><path d="M8 13h16l-2 13H10Z" fill="#fab648"/><path d="M14 23l-1-4 4-5 2 7-2 3Z" fill="#fff8c5"/><path d="M8 12l2 14h12l2-14M9 12l13 14m1-14L10 26" stroke="#965022" stroke-width="1.6" fill="none"/><path d="M6 12l7-5h6l7 5v2H6ZM8 26h16l1 3H7Z" fill="#e1ad61"/>'},
+ picks:{n:'Lockpicks',gear:1,tip:'Opens locked doors quietly.',c:[.48,.38,.23],s:'<path d="M9 20 4 5h4m6 15L14 3h3m1 17 8-14 3 2" stroke="#c6c4bf" stroke-width="2" fill="none"/><path d="M4 15h22l-3 15H7Z" fill="#9b5735"/><path d="M4 15h22l-3 7H7Z" fill="#c78441"/><circle cx="15" cy="21" r="2" fill="#fbd18b"/>'},
  bread:{n:'Bread',heal:28,c:[.72,.5,.25],s:'<path d="M4 20q0-10 12-10t12 10v4H4z" fill="#b9803f"/><path d="M11 12l2 5M17 11l2 5" stroke="#7a4d20" stroke-width="2"/>'},
  apple:{n:'Apple',heal:14,c:[.6,.15,.1],s:'<circle cx="16" cy="19" r="9" fill="#a5341f"/><path d="M16 11q0-6 5-6" stroke="#6b4a25" stroke-width="2" fill="none"/>'},
  pork:{n:'Salt pork',heal:32,c:[.65,.32,.28],s:'<path d="M5 12h17q6 5 0 12H5z" fill="#a85a4c"/><path d="M5 16h18" stroke="#ecd0b8" stroke-width="3"/>'},
@@ -458,7 +475,7 @@ const cell=(x,z)=>{const i=x*2|0,j=z*2|0;return x<0||z<0||i>=N||j>=N?1:grid[j*N+
 const setg=(x,z,w,d,v)=>{for(let j=Math.round(z*2);j<Math.round((z+d)*2);j++)for(let i=Math.round(x*2);i<Math.round((x+w)*2);i++)if(i>=0&&j>=0&&i<N&&j<N)grid[j*N+i]=v};
 const inH=(h,x,z,m=0)=>x>h.x-m&&x<h.x+h.w+m&&z>h.z-m&&z<h.z+h.d+m;
 const houseAt=(x,z)=>houses.find(h=>inH(h,x,z));
-const LOOT={home:[['torch','linen','bread','coin']],cot:[['bread','apple'],['linen','apple','coin'],['pork'],['herbs','ale'],['torch','bread'],['cloak','coin'],['knife','apple']],church:[['herbs','linen'],['coin','coin','ale'],['torch','bread']],barn:[['seal','coin'],['axe'],['pork','linen']]};
+const LOOT={home:[['picks','torch','linen','bread','coin']],cot:[['bread','apple'],['linen','apple','coin'],['pork'],['herbs','ale'],['torch','bread'],['cloak','coin'],['knife','apple']],church:[['herbs','linen'],['coin','coin','ale'],['torch','bread']],barn:[['seal','coin'],['axe'],['pork','linen']]};
 function build(){
  sceneryKey='';sGem.k=sRound.k=sGrass.k=0;seed=1348;grid=new Uint8Array(N*N);houses=[];cont=[];doors=[];stacks=[];ground=[];if(sB)sB.k=sC.k=0;sB=sB||new Batch(CUBE);sC=sC||new Batch(CONE);
  const defs=[['home',22,38,8,6,'n'],['cot',36,38,7,6,'n'],['cot',11,26,6,8,'e'],['cot',45,24,6,8,'w'],['cot',13,11,8,6,'s'],['church',27,8,12,7,'s'],['barn',46,9,9,7,'w']];
@@ -590,7 +607,7 @@ function rumble(a,ms){const p=padNow();if(I.dev=='pad'&&p?.vibrationActuator?.pl
 
 /* ---------- input ---------- */
 const BT=['a','b','x','y','lb','rb','lt','rt','back','start','l3','r3','up','down','left','right'];
-const KB={KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
+const KB={KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
 const GL={pad:{back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
  kb:{back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
 const I={dev:'kb',mx:0,my:0,ax:0,ay:0,aim:0,now:{},pre:{},t:{}};const K={},Mo={x:0,y:0,b:{}};
@@ -617,13 +634,13 @@ addEventListener('mousedown',e=>{
   }else if(row.sack?toBelt(item):take(item)){
    bag.splice(i,1);if(!row.sack)G.looted++;
    if(!bag.length)P.row=null;else row.i=Math.min(i,bag.length-1);
-  }
+  }else if(row.sack)toast('Your belt is full.',2);
   return
  }
  if(e.target.closest('#when')){selfCheck();return}
  const slot=e.target.closest('#carry .cell');
  if(slot){
-  if(P.chan)return;
+  if(P.chan||P.sw)return;
   const n=[...$('carry').querySelectorAll('.cell')].indexOf(slot);
   carryT=5;
   if(n===6){if(P.sack.length)P.row={sack:1,i:0};else toast('Your sack is empty.',1.4)}
@@ -632,6 +649,7 @@ addEventListener('mousedown',e=>{
    else{[P.R,P.L]=[P.L,P.R];P.lit=0}
   }else{
    const i=n-2,item=P.belt[i];P.sel=i;
+   if(e.button===2){packSlot(i);return}
    if(item&&e.button===0)useItem(item,()=>{if(P.belt[i]===item)P.belt[i]=null})
   }
   return
@@ -663,7 +681,7 @@ let P,E,G,mode='title',cam={yaw:Math.PI/4,ty:Math.PI/4,x:26,z:36,s:9},parts=[],r
 const reeve={t:'reeve',x:33.26,z:30.68,yaw:1.8,spd:0};
 function reset(){
  build();tgt=awheel=null;bwheel=0;Mo.attack=false;
- $('check').style.opacity=0;$('toast').style.opacity=0;P={x:26,z:40.6,yaw:1.78,hp:100,st:100,drawn:false,R:mk('sword'),L:null,arms:null,belt:[mk('apple'),null,null,null],sel:0,sack:[],cloak:0,crouch:0,listen:0,sw:0,rec:0,side:'H',dodge:0,stag:0,shv:0,walk:0,spd:0,row:null,chan:null,lit:0,hurt:0,gT:0};
+ $('check').style.opacity=0;$('toast').style.opacity=0;P={x:26,z:40.6,yaw:1.78,hp:100,st:100,drawn:false,R:mk('sword'),L:null,arms:null,belt:[mk('apple'),mk('lantern'),null,null],sel:0,sack:[],cloak:0,crouch:0,listen:0,sw:0,rec:0,side:'H',combo:0,chain:0,buffer:0,parry:0,dodge:0,stag:0,shv:0,walk:0,spd:0,row:null,chan:null,lit:0,hurt:0,gT:0};
  G={h:15,day:1,time:0,killed:0,spared:0,looted:0,cause:'',quest:0,sleep:0};E=[];parts=[];rings=[];says=[];decals=[];fast=1;cam.ty=cam.yaw=3*Math.PI/4;cam.x=P.x;cam.z=P.z;cam.s=3.57*zoom;
  spawn('looter',44,33);spawn('deserter',32,20);spawn('looter',17.9,24);carryT=6}
 function spawn(k,x,z){E.push({k,x,z,yaw:R(0,6),hp:k=='looter'?60:100,st:'patrol',w:R(0,2),path:[],rp:0,al:0,walk:0,spd:0,side:'H',gs:'H',gt:1,wind:0,cd:.6,stag:0,last:{x,z},t:0,vis:0,step:0,bash:0})}
@@ -675,9 +693,35 @@ function noise(x,z,r,src){rings.push({x,z,r,t:0,src});if(src=='P')for(const e of
 /* carrying */
 const armed=()=>!P.drawn||P.arms?null:P.R&&IT[P.R.k].wep?P.R:null;
 function drop(i,x=P.x,z=P.z){if(i)ground.push({t:'item',i,x:x+R(-.25,.25),z:z+R(-.25,.25)})}
+// A tool only works while it occupies one of the four belt slots.
+const worn=k=>P.belt.find(item=>item?.k===k);
+const hasLight=()=>!!(P.lit||worn('lantern')?.on);
+const gearHint=i=>i?IT[i.k].tip||(IT[i.k].heal?'Restores '+IT[i.k].heal+' health.':''):'';
+function lamp(){
+ const item=worn('lantern');
+ if(!item)return toast('Equip the lantern on your belt first.',2);
+ item.on=!item.on;carryT=4;
+ snd(item.on?1460:970,.125,.13,null,null,6)
+}
+function packSlot(n){
+ const i=P.belt[n];if(!i||P.chan)return;
+ if(!toSack(i)){
+  toast(IT[i.k].long?'Too long for the sack.':'Your sack is full.',2);
+  return
+ }
+ P.belt[n]=null;if(i.k==='lantern')i.on=false;
+ carryT=5;snd(420,.12,.12);toast(IT[i.k].n+' stowed.',1.3)
+}
 function toBelt(i){const s=P.belt.indexOf(null);if(s<0)return false;P.belt[s]=i;return true}
 const toSack=i=>P.sack.length<6&&!IT[i.k].long&&!IT[i.k].bulky&&(P.sack.push(i),true);
 function take(i){carryT=5;const d=IT[i.k];
+ if(d.gear){
+  if(!worn(i.k)&&toBelt(i)){
+   toast(d.n+' equipped. '+d.tip,3.5);return true
+  }
+  if(toSack(i)){toast(d.n+' in sack. Free a belt slot to equip it.',3);return true}
+  toast('No room for another tool.');return false
+ }
  if(i.k==='seal'){G.quest=2;toast('The bailiff’s seal. Return it to Hugh at the well.',5);return true}
  if(i.k=='cloak'&&!P.cloak){P.cloak=1;toast('You pull the wool cloak around you.');return true}
  if(d.bulky){if(P.arms){toast('Your arms are full.');return false}P.prev=[P.R,P.L];for(const q of[P.R,P.L])if(q&&!toBelt(q)&&!toSack(q))drop(q);if(P.L?.k=='torch')P.lit=0;P.R=P.L=null;P.arms=i;return true}
@@ -690,6 +734,17 @@ function putDown(){const i=P.arms;if(!i)return;P.arms=null;drop(i,P.x+Math.cos(P
 function redraw(){if(!P.prev)return;P.prev.forEach((q,n)=>{const b=P.belt.indexOf(q);if(q&&b>=0&&!(n?P.L:P.R)){P.belt[b]=null;n?P.L=q:P.R=q}});P.prev=null}
 function chan(label,dur,fn,o={}){P.chan={label,dur,fn,t:0,...o}}
 function useItem(i,rm){const d=IT[i.k];carryT=4;
+ if(d.gear){
+  if(!P.belt.includes(i)){
+   if(worn(i.k))return toast('Already equipped.',1.3);
+   if(!toBelt(i))return toast('Stow a belt item first.',2);
+   rm();toast(d.n+' equipped. '+d.tip,3)
+  }
+  if(i.k==='lantern')lamp();
+  else if(tgt?.lock)opts(tgt)[0][1]();
+  else toast(d.tip,2.5);
+  return
+ }
  if(d.heal){
   if(P.hp>=100){toast('You are already at full health.',1.6);return}
   const action={ale:'Drinking',linen:'Binding the wound',herbs:'Applying herbs'}[i.k]||'Eating';
@@ -727,7 +782,12 @@ function toll(){
 function opts(o){const H=houseAt(P.x,P.z),o_=[];
  if(o.t=='door'){const ins=H==o.h;
   if(o.open){o_.push(['Close door',()=>shut(o,0)]);if(ins)o_.push(['Close and bar',()=>shut(o,1)])}
-  else if(o.lock)o_.push(['Force the door',()=>chan('Forcing the door',P.R?.k=='axe'?2:4.5,()=>{o.lock=0;opend(o);noise(o.x,o.z,13,'P');toast('The bar splinters.')},{nz:9})]);
+  else if(o.lock){
+   if(worn('picks'))o_.push(['Pick lock',()=>chan('Picking the lock',1.55,()=>{
+    if(!o.lock||!worn('picks'))return;
+    o.lock=0;opend(o);snd(1820,.11,.15,null,null,6)
+   })]);
+   o_.push(['Force the door',()=>chan('Forcing the door',P.R?.k=='axe'?2:4.5,()=>{o.lock=0;opend(o);noise(o.x,o.z,13,'P');toast('The bar splinters.')},{nz:9})]);}
   else o_.push([o.bar?'Lift the bar':'Open door',()=>{o.bar=0;opend(o);noise(o.x,o.z,5,'P')}],['Ease it open',()=>chan('Easing it open',1.6,()=>{o.bar=0;opend(o)})]);
   if(!o.open){if(ins&&!o.bar)o_.push(['Bar the door',()=>{o.bar=1;o.hp=100;snd(200,.2,.4);toast('Barred.')}]);
    o_.push(['Listen',()=>chan('Listening',1.4,()=>{const f=E.find(e=>e.st!='dead'&&(ins?hyp(e.x-o.x,e.z-o.z)<9:houseAt(e.x,e.z)==o.h));toast(f?'Someone is moving '+(ins?'out there.':'inside.'):!ins&&cont.some(c=>c.h==o.h&&c.kind=='corpse')?'No voices. Only flies.':'Nothing.')})])}}
@@ -758,6 +818,54 @@ function targets(){const l=[];const add=(o,x,z,r)=>{const d=hyp(x-P.x,z-P.z);if(
 const s2w=(x,y)=>{const a=cam.yaw;return[Math.sin(a)*x-Math.cos(a)*y,-Math.cos(a)*x-Math.sin(a)*y]};
 function move(e,dx,dz){if(free(e.x+dx,e.z))e.x+=dx;if(free(e.x,e.z+dz))e.z+=dz}
 let tgt=null,awheel=null,bwheel=0,aUsed=0;
+// Impact, motion and recovery share one clock. A click late in a cut can
+// queue the next cut, but holding the button never auto-attacks.
+const attackSpeed={knife:.76,axe:1.22,cudgel:1.08,falchion:1.06};
+function startCut(lock){
+ const item=armed(),stats=item?IT[item.k].wep:{d:8,r:1.18,cost:7};
+ const riposte=P.counter?.stag>0&&P.counter.st!=='dead'&&P.parry>0&&hyp(P.counter.x-P.x,P.counter.z-P.z)<2.6;
+ const combo=riposte?0:P.chain>0?(P.combo+1)%3:0;
+ const cost=riposte?5:stats.cost+(combo===2?4:0);
+ P.buffer=0;
+ if(P.st<cost){toast('Catch your breath.',1);return}
+ const scale=attackSpeed[item?.k]||1;
+ const thrust=riposte||combo===2;
+ const span=(riposte?.38:thrust?.61:combo?.42:.46)*scale;
+ const side=thrust?'H':lock?P.side:combo?'L':'R';
+ P.cut={span,impact:span*(thrust?.415:.44),side,thrust,riposte,
+  reach:stats.r+(thrust?.34:.1),power:stats.d*(riposte?1.85:thrust?1.41:1)};
+ if(riposte){P.ty=Math.atan2(P.counter.z-P.z,P.counter.x-P.x);P.parry=0}
+ P.st-=cost;P.combo=combo;P.chain=0;P.guard=false;P.sw=.001;P.done=false;
+ P.side=side;P.listen=0;P.rec=0;P.guardStart=1;
+}
+function advanceCut(dt){
+ const c=P.cut;
+ P.sw+=dt;
+ if(P.sw>=c.impact*.57&&P.sw<c.impact&&!P.tilt){
+  const reach=c.thrust?.31:.145;
+  const distance=Math.min(dt*reach/(c.impact*.43),.12);
+  if(!E.some(e=>hyp(e.x-P.x,e.z-P.z)<.93))move(P,Math.cos(P.yaw)*distance,Math.sin(P.yaw)*distance)
+ }
+ if(!P.done&&P.sw>=c.impact){
+  P.done=true;snd(c.thrust?1420:880,.16,.19);noise(P.x,P.z,4,'P');
+  let target=null,best=Infinity;
+  for(const e of E){
+   const d=hyp(e.x-P.x,e.z-P.z),angle=Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)));
+   if(e.st==='dead'||d>c.reach||angle>(c.thrust?.62:1.16)||!los(P.x,P.z,e.x,e.z))continue;
+   const score=d+angle*1.3-(c.riposte&&e===P.counter?2:0);
+   if(score<best){best=score;target=e}
+  }
+  if(target)hitE(target,{d:c.power,pierce:c.riposte,thrust:c.thrust});
+ }
+ if(P.sw>=c.span){
+  P.sw=0;P.chain=c.riposte||P.combo===2?0:.49;
+  P.rec=Math.max(P.rec,c.thrust?.14:.045)
+ }
+}
+function resultAt(e,label,strong=false){
+ G.result={e,label,strong,t:.62};
+ G.stop=strong?.065:.036;
+}
 function control(dt){ // reads input once per frame
  if(G.sleep){if(hit('b')||hit('a'))G.sleep=0;return}
  if(hit('start')){setMode('pause');return}
@@ -765,7 +873,7 @@ function control(dt){ // reads input once per frame
  if(P.row){P.guard=false;P.hold=.4;const r=P.row,l=r.sack?P.sack:r.o.items;r.i=clamp(r.i+I.flick,0,Math.max(0,l.length-1));
   if(hit('b')||(!r.sack&&hyp(r.o.x-P.x,r.o.z-P.z)>2)){P.row=null;aUsed=1;return}
   if(I.now.a&&I.t.a>.42&&!aUsed){aUsed=1;if(!r.sack){for(const i of l.slice())if(useful(i)){if(!take(i))break;l.splice(l.indexOf(i),1);G.looted++}snd(400,.3,.25);if(!l.length)P.row=null}}
-  if(rel('a')){if(!aUsed&&l[r.i]){const i=l[r.i];if(r.sack){if(toBelt(i))l.splice(r.i,1);else toast('Your belt is full.')}else if(take(i)){l.splice(l.indexOf(i),1);G.looted++}snd(500,.12,.25);r.i=clamp(r.i,0,Math.max(0,l.length-1));if(!l.length)P.row=null}aUsed=0}
+  if(rel('a')){if(!aUsed&&l[r.i]){const i=l[r.i];if(r.sack){if(toBelt(i)){l.splice(r.i,1);carryT=4}else toast('Your belt is full.')}else if(take(i)){l.splice(l.indexOf(i),1);G.looted++}snd(500,.12,.25);r.i=clamp(r.i,0,Math.max(0,l.length-1));if(!l.length)P.row=null;else r.i=Math.min(r.i,l.length-1)}aUsed=0}
   if(P.row&&hit('x')&&l[r.i]){const i=l[r.i];if(r.sack){P.row=null;useItem(i,()=>{const q=P.sack.indexOf(i);if(q>=0)P.sack.splice(q,1)})}}
   if(P.row&&hit('y')){if(r.sack){if(l[r.i]){drop(l.splice(r.i,1)[0]);r.i=clamp(r.i,0,Math.max(0,l.length-1))}if(!l.length)P.row=null}else if(P.sack.length)stow(r.o)}
   return}
@@ -774,12 +882,15 @@ function control(dt){ // reads input once per frame
  if(hit('back')&&!P.chan&&!awheel)P.toggle=true;
  if(P.toggle&&!P.sw&&!P.chan&&!I.now.lt&&!awheel){
   P.toggle=false;
-  P.drawn=!P.drawn;carryT=3;snd(P.drawn?1750:670,.19,.14,null,null,4)
+  P.drawn=!P.drawn;P.chain=P.buffer=0;carryT=3;snd(P.drawn?1750:670,.19,.14,null,null,4)
  }
  if((I.now.lt||hit('rt')||hit('rb'))&&!P.chan&&!awheel)P.drawn=true;
  const bashKey=P.drawn&&I.dev==='kb';
  // belt wheel: LB + right stick
- if(I.now.lb){bwheel=1;carryT=2;if(I.dev=='pad'?I.aim:hyp(I.ax,I.ay)>.3){const a=Math.atan2(I.ax,I.ay);P.ws=Math.round((a+TAU)/(TAU/5))%5}}else if(bwheel){bwheel=0;if(P.ws==4){if(P.sack.length)P.row={sack:1,i:0};else toast('Your sack is empty.')}else if(P.ws>=0)P.sel=P.ws;P.ws=-1}
+ if(I.now.lb){bwheel=1;carryT=2;if(I.dev=='pad'?I.aim:hyp(I.ax,I.ay)>.3){const a=Math.atan2(I.ax,I.ay);P.ws=Math.round((a+TAU)/(TAU/5))%5}
+  if(hit('y')&&P.ws>=0&&P.ws<4)packSlot(P.ws);
+  P.wx=P.wz=P.tilt=0;P.guard=false;return
+ }else if(bwheel){bwheel=0;if(P.ws==4){if(P.sack.length)P.row={sack:1,i:0};else toast('Your sack is empty.')}else if(P.ws>=0)P.sel=P.ws;P.ws=-1}
  const busy=P.chan&&!P.chan.mv,can=P.stag<=0&&!P.dodge;
  const[wx,wz]=s2w(I.mx,I.my);let m=hyp(I.mx,I.my);
  if(P.hold>0&&!awheel){P.hold-=dt;if(m<.3)P.hold=0;else m=0}
@@ -791,35 +902,40 @@ function control(dt){ // reads input once per frame
  if(busy&&m>.3)P.chan=null;
  if(can&&!(P.chan&&!P.chan.mv)&&!awheel){P.wx=m?wx:0;P.wz=m?wz:0;P.tilt=Math.min(1,m)}
  const lock=I.now.lt&&!P.arms?E.filter(e=>e.st!='dead'&&e.vis>.3&&hyp(e.x-P.x,e.z-P.z)<6).sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]:null;P.lock=lock;
- const gp=P.guard;P.guard=I.now.lt&&P.drawn&&!P.arms&&can&&!P.chan&&!P.sw&&P.shv<=0;if(P.guard&&!gp)P.gT=0;
+ const gp=P.guard;P.guard=I.now.lt&&P.drawn&&!P.arms&&can&&!P.chan&&!P.sw&&P.shv<=0;if(P.guard&&!gp){P.gT=0;P.guardStart=0}
  // Movement is always relative to the camera. Only combat decouples
  // mouse-facing from travel. Keep right-stick aiming available on gamepad.
  const [ax,az]=s2w(I.ax,I.ay);
  const aim=(P.drawn||I.dev==='pad')&&I.aim&&!bwheel&&hyp(I.ax,I.ay)>.2;
- if(can){if(lock){P.ty=Math.atan2(lock.z-P.z,lock.x-P.x);const c=aim?Math.cos(P.ty)*az-Math.sin(P.ty)*ax:0,s=c>.45?'R':c<-.45?'L':'H';if(s!=P.side&&!P.sw){P.side=s;P.gT=0}}
+ if(can){if(P.sw&&P.cut?.riposte&&!P.done&&P.counter){
+   P.ty=Math.atan2(P.counter.z-P.z,P.counter.x-P.x)
+  }else if(lock){P.ty=Math.atan2(lock.z-P.z,lock.x-P.x);const c=aim?Math.cos(P.ty)*az-Math.sin(P.ty)*ax:0,s=c>.45?'R':c<-.45?'L':'H';if(s!=P.side&&!P.sw){P.side=s;P.gT=0}}
   else if(aim)P.ty=Math.atan2(az,ax);
   else if(P.tilt>.08)P.ty=Math.atan2(P.wz,P.wx);
  }
- if(hit('rt')&&can&&!P.sw&&P.rec<=0&&!P.chan){if(P.arms)putDown();else if(P.st<8)toast('You are spent.',1.2);else{const w=armed();P.guard=false;P.sw=.001;P.done=0;if(!lock)P.side=P.side=='R'?'L':'R';P.st-=w?IT[w.k].wep.cost:7;P.listen=0}}
- if(hit('b')&&can){if(P.chan)P.chan=null;else if(P.st>=18&&!P.arms){P.dodge=.34;P.st-=18;let x=P.wx,z=P.wz;if(hyp(x,z)<.2){x=-Math.cos(P.yaw);z=-Math.sin(P.yaw)}const l=hyp(x,z);P.dx=x/l;P.dz=z/l;snd(260,.2,.2)}}
- if(hit('x')&&can&&!P.chan){let s=P.sel;if(!P.belt[s])s=P.belt.findIndex(i=>i);if(s>=0){P.sel=s;const i=P.belt[s];useItem(i,()=>{const q=P.belt.indexOf(i);if(q>=0)P.belt[q]=null})}else toast('Your belt is empty.')}
- if(hit('y')&&!P.arms){[P.R,P.L]=[P.L,P.R];carryT=4;if(P.L?.k!='torch')P.lit=0}
- if((hit('rb')||bashKey&&hit('a'))&&can&&!P.arms&&!P.chan&&!P.sw&&P.st>=15&&P.rec<=0){P.st-=15;P.rec=.51;P.shv=.3;P.guard=false;snd(150,.2,.4);for(const e of E){const d=hyp(e.x-P.x,e.z-P.z);if(e.st!='dead'&&d<1.6&&d>.001&&los(P.x,P.z,e.x,e.z)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1){e.stag=P.L ? .75 : 1.25;e.wind=0;for(let i=0;i<8;i++)move(e,(e.x-P.x)/d*.14,(e.z-P.z)/d*.14);if(e.st!='flee')e.st='fight';rumble(.5,120)}}}
+ if(hit('rt')&&!P.chan&&!awheel){
+  if(P.arms)putDown();else P.buffer=.235
+ }
+ if(P.buffer>0&&can&&!P.sw&&P.rec<=0&&!P.chan&&P.drawn)startCut(lock);
+ if(hit('b')&&can&&(!P.sw||P.done)){if(P.chan)P.chan=null;else if(P.st>=18&&!P.arms){P.dodge=.34;P.st-=18;P.sw=P.chain=P.buffer=0;P.guard=false;let x=P.wx,z=P.wz;if(hyp(x,z)<.2){x=-Math.cos(P.yaw);z=-Math.sin(P.yaw)}const l=hyp(x,z);P.dx=x/l;P.dz=z/l;snd(260,.2,.2)}}
+ if(hit('x')&&can&&!P.chan&&!P.sw){let s=P.sel;if(!P.belt[s])s=P.belt.findIndex(i=>i);if(s>=0){P.sel=s;const i=P.belt[s];useItem(i,()=>{const q=P.belt.indexOf(i);if(q>=0)P.belt[q]=null})}else toast('Your belt is empty.')}
+ if(hit('y')&&!P.arms&&!P.sw){[P.R,P.L]=[P.L,P.R];carryT=4;if(P.L?.k!='torch')P.lit=0}
+ if((hit('rb')||bashKey&&hit('a'))&&can&&!P.arms&&!P.chan&&!P.sw&&P.st>=15&&P.rec<=0){P.chain=P.buffer=0;P.st-=15;P.rec=.39;P.shv=.3;P.guard=false;snd(150,.2,.4);for(const e of E){const d=hyp(e.x-P.x,e.z-P.z);if(e.st!='dead'&&d<1.6&&d>.001&&los(P.x,P.z,e.x,e.z)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1){e.stag=P.L ? .75 : 1.25;e.wind=e.str=0;resultAt(e,'Staggered');for(let i=0;i<5;i++)move(e,(e.x-P.x)/d*.082,(e.z-P.z)/d*.082);if(e.st!='flee')e.st='fight';rumble(.5,120)}}}
  if(hit('l3'))P.crouch^=1;if(hit('r3')){P.listen^=1;if(P.listen)toast('You hold your breath and listen.',2)}
- if(hit('up'))selfCheck();if(hit('left'))light();if(hit('right'))cam.ty+=Math.PI/2;
+ if(hit('up'))selfCheck();if(hit('lamp')||(hit('left')&&I.dev==='pad'&&worn('lantern')&&P.L?.k!=='torch'))lamp();else if(hit('left'))light();if(hit('right'))cam.ty+=Math.PI/2;
  if(hit('down')){say(P,pick(['Hallo! Is anyone there?','Peace! I mean no harm!']));noise(P.x,P.z,16,'P')}
 }
 function stepP(dt){
- P.st=Math.min(100,P.st+(P.guard?7:P.spd>3?5:16)*dt);P.rec-=dt;P.shv-=dt;P.stag-=dt;P.gT+=dt;P.hurt=Math.max(0,P.hurt-dt);
- const lame=P.hp<45?.72:1,mx=(P.arms?2.3:P.guard?1.7:P.crouch?1.5:3.8)*lame*(P.chan?.5:1);
+ P.chain-=dt;P.buffer-=dt;P.parry-=dt;P.guardStart=(P.guardStart??1)+dt;
+ if(G.result)G.result.t-=dt;
+ if(!P.sw&&!P.dodge&&P.shv<=0&&P.stag<=0)P.st=Math.min(100,P.st+(P.guard?6:P.spd>3?10:22)*dt);P.rec-=dt;P.shv-=dt;P.stag-=dt;P.gT+=dt;P.hurt=Math.max(0,P.hurt-dt);
+ const lame=P.hp<45?.72:1,mx=(P.arms?2.3:P.sw?1.48:P.guard?1.95:P.crouch?1.5:3.8)*lame*(P.chan?.5:1);
  let sp=P.tilt>.05?Math.max(.6,P.tilt*mx):0,x=P.wx,z=P.wz,l=hyp(x,z)||1;
  if(P.dodge>0){P.dodge=Math.max(0,P.dodge-dt);move(P,P.dx*7*dt,P.dz*7*dt);sp=0}else if(sp){move(P,x/l*sp*dt,z/l*sp*dt);if(sp>.7)P.listen=0}
  P.spd=sp;P.yaw+=angd(P.yaw,P.ty??P.yaw)*Math.min(1,dt*14);
  const w0=P.walk;P.walk+=sp*dt*2.3;if((w0/Math.PI|0)!=(P.walk/Math.PI|0)){const r=P.crouch?1:sp<1.9?2.2:sp<2.8?5:8.5;snd(houseAt(P.x,P.z)?320:480,.09,.05+r*.012);noise(P.x,P.z,r,'P')}
  if(P.chan){const c=P.chan;c.t+=dt;if(c.nz&&(c.k=(c.k||0)-dt)<0){c.k=.7;noise(P.x,P.z,c.nz,'P');snd(200,.2,.35)}if(c.t>=c.dur){P.chan=null;c.fn()}}
- if(P.sw){P.sw+=dt;const w=armed(),d=w?IT[w.k].wep:{d:8,r:1.3};if(P.sw>.2&&!P.done){P.done=1;snd(900,.15,.18);noise(P.x,P.z,4,'P');
-   const e=E.filter(e=>e.st!='dead'&&los(P.x,P.z,e.x,e.z)&&hyp(e.x-P.x,e.z-P.z)<d.r+.2&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1).sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0];if(e)hitE(e,d)}
-  if(P.sw>.5){P.sw=0;P.rec=.08}}
+ if(P.sw)advanceCut(dt);
  // The clock and weather never consume health.
  if(P.hp<=0)end()
 }
@@ -830,14 +946,34 @@ function selfCheck(){
  $('check').style.opacity=1;P.ckT=6
 }
 function hitE(e,d){const back=Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>1.7||!['fight','wary'].includes(e.st);
- if(!back&&e.stag<=0&&!e.wind&&e.gs==P.side){snd(2400,.18,.4,null,null,6);rumble(.4,90);e.cd=Math.min(e.cd,.25);P.rec=.25;spark(e);if(e.st=='wary')e.st='fight';return}
- const m=d.d*(back?1.9:e.stag>0?1.3:1)*(e.k=='deserter'?.7:1);e.hp-=m;e.stag=Math.max(e.stag,.4);e.wind=0;snd(160,.22,.6);rumble(.8,140);for(let i=0;i<4;i++)decal(e.x,e.z,.16);
+ if(!d.pierce&&!back&&e.stag<=0&&!e.wind&&!(e.str>0)&&e.gs==P.side){resultAt(e,'Blocked');P.chain=P.buffer=0;snd(2400,.18,.4,null,null,6);rumble(.4,90);e.cd=Math.min(e.cd,.25);P.rec=.25;spark(e);if(e.st=='wary')e.st='fight';return}
+ const m=d.d*(back?1.65:e.stag>0&&!d.pierce?1.22:1)*(e.k==='deserter'?.77:1);
+ const damage=Math.round(m);
+ e.hp-=damage;e.stag=Math.max(e.stag,d.thrust?.54:.32);e.recoil=.24;e.wind=e.str=0;
+ if(d.pierce||back||d.thrust)resultAt(e,d.pierce?'Riposte':back?'Ambush':'Thrust',true);
+ else resultAt(e,'−'+damage);
+ for(let j=0;j<(d.thrust?4:2);j++)move(e,.064*Math.cos(P.yaw),.064*Math.sin(P.yaw));snd(160,.22,.6);rumble(.8,140);for(let i=0;i<4;i++)decal(e.x,e.z,.16);
  if(e.hp<=0){e.st='dead';G.killed++;const c=addCont(e.x,e.z,'corpse',(e.k=='looter'?['knife','apple']:['falchion','bread','linen']).map(mk),null);c.fresh=1;c.yaw=e.yaw;c.k=e.k;E=E.filter(q=>q!=e);say({x:e.x,z:e.z},'...',1);return}
  if(e.k=='looter'&&e.hp<28){e.st='flee';e.path=[];e.rp=0;e.t=14;say(e,'Mercy! Mercy!')}else if(e.st!='flee')e.st='fight'}
 function hitP(e){if(P.dodge>0.02)return;if(Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>.8)return;
  const facing=Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1.2;
- if(P.guard&&facing&&(!P.L||P.side===e.side)&&P.st>5){P.st=Math.max(0,P.st-(P.side===e.side?11:21));snd(2200,.2,.5,null,null,6);spark(P);if(P.gT<.28&&P.side===e.side){e.stag=1.3;toast('You turn the blow.',1.2);rumble(.6,120)}else rumble(.3,80);if(!P.L||armed())return;P.hp-=6;G.cause='You fell in a fight.';return}
- const m=e.k=='looter'?15:27;P.hp-=m;P.hurt=.5;P.stag=.3;P.chan=null;P.row=null;P.sw=0;awheel=null;G.sleep=0;if(P.arms)putDown();G.cause=e.k=='looter'?'A highwayman cut you down.':'The deserter killed you.';for(let i=0;i<4;i++)decal(P.x,P.z,.15);snd(140,.28,.7);rumble(1,220)}
+ const matched=P.side===e.side;
+ if(P.guard&&facing&&(!P.L||matched)){
+  // A fresh raise gives a brief parry. Correct alignment widens the window.
+  const perfect=P.guardStart<(matched?.245:.14)&&P.st>=5;
+  const cost=perfect?5:matched?12:22;
+  if(P.st>=cost){
+   P.st-=cost;snd(2200,.19,.45,null,null,6);spark(P);
+   if(perfect){
+    e.stag=1.19;e.str=0;e.recoil=.29;P.parry=.96;P.counter=e;P.guardStart=1;
+    resultAt(e,'Parry',true);rumble(.6,120)
+   }else{resultAt(e,'Guarded');rumble(.32,80)}
+   if(!P.L||armed())return;
+   P.hp-=6;G.cause='You fell in a fight.';return
+  }
+  P.guard=false;P.st=0;resultAt(e,'Guard broken',true)
+ }
+ const m=e.k=='looter'?15:27;P.hp-=m;P.hurt=.5;P.stag=.3;P.chan=null;P.row=null;P.sw=P.chain=P.buffer=P.parry=0;P.guard=false;awheel=null;G.sleep=0;if(P.arms)putDown();G.cause=e.k=='looter'?'A highwayman cut you down.':'The deserter killed you.';for(let i=0;i<4;i++)decal(P.x,P.z,.15);snd(140,.28,.7);rumble(1,220)}
 function spark(e){for(let i=0;i<6;i++)parts.push({x:e.x,y:1.3,z:e.z,vx:R(-2,2),vy:R(0,2),vz:R(-2,2),t:.25,s:.05,c:[1,.85,.5],f:8})}
 
 /* ---------- people ---------- */
@@ -850,8 +986,8 @@ function goTo(e,x,z,sp,dt){e.rp-=dt;const d=hyp(x-e.x,z-e.z);if(d<.15){e.spd=0;r
 function stepE(e,dt){
  const d=hyp(P.x-e.x,P.z-e.z),toP=Math.atan2(P.z-e.z,P.x-e.x),clear=los(e.x,e.z,P.x,P.z);
  const dark=1-dayl(),rg=(P.lit?15:lerp(13,5.5,dark))*(P.crouch?.55:1),sees=clear&&(d<1.3||d<rg&&Math.abs(angd(e.yaw,toP))<1);
- const pv=clear&&(d<2.5||d<lerp(20,P.lit?13:9,dark)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1.75);e.vis=clamp(e.vis+(pv?4:-2.5)*dt,0,1);
- e.stag-=dt;e.gt-=dt;if(e.gt<0){e.gt=R(.9,2);e.gs=pick(['L','R','H'])}
+ const pv=clear&&(d<2.5||d<lerp(20,hasLight()?14:9,dark)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1.75);e.vis=clamp(e.vis+(pv?4:-2.5)*dt,0,1);
+ e.stag-=dt;e.recoil=Math.max(0,(e.recoil||0)-dt);e.gt-=dt;if(e.gt<0){e.gt=R(.9,2);e.gs=pick(['L','R','H'])}
  if(sees)e.last={x:P.x,z:P.z};
  const w0=e.walk;e.walk+=e.spd*dt*2.3;if((w0/Math.PI|0)!=(e.walk/Math.PI|0)){snd(430,.09,.12,e.x,e.z);rings.push({x:e.x,z:e.z,r:2.2,t:0,src:e})}
  if(e.stag>0){e.spd=0;return}
@@ -864,8 +1000,8 @@ function stepE(e,dt){
  else if(e.st=='flee'){e.t-=dt;if(goTo(e,e.fx??=(P.x<32?60:4),e.fz??=(P.z<32?56:6),3.7,dt)||e.t<0){if(!sees)E=E.filter(q=>q!=e)}}
  else if(e.st=='fight'){e.lose=sees||d<2.5&&clear?0:(e.lose||0)+dt;if(e.lose>5){e.st='seek';e.t=4;e.al=0;return}
   const reach=e.k=='looter'?1.4:1.75;
-  if(e.wind){e.spd=0;e.yaw+=angd(e.yaw,toP)*dt*4;e.wind-=dt;if(e.wind<=0){e.wind=0;e.str=.25;e.cd=R(.8,1.6);snd(800,.15,.25);if(d<reach+.35&&clear)hitP(e)}}
-  else{e.cd-=dt;e.str=(e.str||0)-dt;if(d>reach||!clear)goTo(e,e.last.x,e.last.z,e.k=='looter'?3.7:3.35,dt);else{e.spd=0;e.yaw+=angd(e.yaw,toP)*dt*8;if(d<.8)move(e,-Math.cos(toP)*dt*1.5,-Math.sin(toP)*dt*1.5);if(e.cd<=0){e.wind=e.k=='looter'?.62:.78;e.side=pick(['L','R','H'])}}}}
+  if(e.wind){e.spd=0;if(e.wind>.19)e.yaw+=angd(e.yaw,toP)*dt*4;e.wind-=dt;if(e.wind<=0){e.wind=0;e.str=.32;e.cd=R(1,1.6);snd(800,.15,.25);if(d<reach+.35&&clear)hitP(e)}}
+  else{e.cd-=dt;e.str=(e.str||0)-dt;if(d>reach||!clear)goTo(e,e.last.x,e.last.z,e.k=='looter'?3.7:3.35,dt);else{e.spd=0;e.yaw+=angd(e.yaw,toP)*dt*8;if(d<.8)move(e,-Math.cos(toP)*dt*1.5,-Math.sin(toP)*dt*1.5);if(e.cd<=0){e.wind=e.windSpan=e.k==='looter'?.65:.82;e.side=pick(['L','R','H'])}}}}
 }
 function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++}
  if(G.sleep===2&&h0<18.5&&G.h>=18.5){G.sleep=0;P.hp=100;toast('The sun is setting.',2)}
@@ -898,12 +1034,15 @@ function weapon(b,i,lit){if(!i)return;const m=(t,s,c,f=0)=>dB.add(mul(mul(b,T(..
   joint.add(model(b,[.354,.005,0],[.082,.054,.026]),ir,2);
  }else if(k=='axe'){m([.3,0,0],[.8,.05,.05],wd);m([.6,.1,0],[.16,.26,.04],ir)}else if(k==='falchion'||k==='sword'){
   const wide=k==='falchion';
-  m([-.013,0,0],[.248,.047,.048],wd);
-  m([-.143,0,0],[.064,.067,.067],brass);
-  m([.112,0,0],[.044,.24,.065],brass);
-  m([.454,0,0],[.653,wide?.099:.072,.031],ir);
-  m([.468,.021,0],[.67,.026,.036],[.95,.955,.96]);
-  joint.add(model(b,[.788,.005,0],[.172,.062,.028]),ir,2);
+  for(let i=0;i<6;i++)m([-.119+i*.039,0,0],[.036,.049,.048],i%2?timber:wd);
+  joint.add(model(b,[-.154,0,0],[.09,.084,.084]),brass,2);
+  m([.112,0,0],[.055,.263,.06],gilt);
+  for(const q of [-1,1])joint.add(model(b,[.128,.126*q,0],[.067,.057,.063]),brass,2);
+  const len=wide?.714:.828;
+  const edge=mul(mul(b,T(.131+len*.5,0,0)),RZ(-Math.PI/2));
+  blade.add(mul(edge,S(wide?1.95:1.37,len,1)),[.79,.855,.91],2);
+  m([.393,0,0],[.491,.017,.044],steel);
+  m([.155,0,0],[.069,.101,.065],bright);
  }
  else if(k=='cudgel'){m([.3,0,0],[.75,.08,.08],wd)}else if(k=='torch'){m([.22,0,0],[.6,.06,.06],wd);if(lit){
   m([.483,0,0],[.125,.106,.105],iron);
@@ -914,6 +1053,30 @@ function weapon(b,i,lit){if(!i)return;const m=(t,s,c,f=0)=>dB.add(mul(mul(b,T(..
 // Rig space uses +X forward, +Y up and +Z to the character's right.
 // Section heights are in metres. Each shape is shared by all villagers.
 const actors=[];
+const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+function arcMesh(rows,steps){
+ const tris=[],rings=rows.map(([y,x,z,dx,gap])=>Array.from({length:steps+1},(_,i)=>{
+  const a=gap+(TAU-2*gap)*i/steps;
+  return [dx+x*Math.cos(a),y,z*Math.sin(a)]
+ }));
+ for(let j=1;j<rings.length;j++)for(let i=1;i<=steps;i++)
+  tris.push(...quad(rings[j-1][i-1],rings[j][i-1],rings[j][i],rings[j-1][i]));
+ return mesh(tris)
+}
+// Open front of the hood, narrower around the jaw and swept back at the crown.
+const cowl=part(arcMesh([
+ [-.16,.172,.159,.004,.45],[-.069,.166,.15,.002,.73],
+ [.044,.175,.157,.013,.73],[.091,.184,.15,.019,.46],
+ [.13,.143,.139,-.022,.027],[.161,.062,.075,-.059,.018],
+ [.165,.005,.006,-.073,.02]
+],12));
+const cloakFold=part(arcMesh([
+ [-.45,.14,.345,0,1.24],[-.26,.121,.321,0,1.28],[.226,.098,.256,0,1.42],[.45,.117,.25,.018,1.31]
+],10));
+const blade=part(lathe([[-.5,.052,.027],[-.32,.052,.027],[.324,.037,.019],[.5,.002,.002]],4));
+const spaulder=part(lathe([[-.48,.54,.54],[-.36,.53,.52],[.15,.48,.45],[.47,.27,.28]],8));
+const steel=[.436,.485,.56],bright=[.751,.788,.808],gilt=[.87,.522,.172];
+
 function part(shape){
  const batch=new Batch(shape);actors.push(batch);return batch;
 }
@@ -930,8 +1093,47 @@ function drawShield(parent){
  plate(0,.602,.726,[.76,.53,.276]);
  plate(.019,.545,.665,[.108,.277,.293]);
  const mark=(y,w,h)=>dB.add(model(parent,[.054,y,0],[.019,h,w]),[.91,.73,.41],2);
- mark(.042,.061,.533);mark(.114,.44,.057);
- joint.add(model(parent,[.065,.114,0],[.081,.124,.121]),iron,2);
+ mark(.041,.034,.559);mark(.108,.43,.038);
+ // Gilded compass rose on the painted field and iron rivets on the rim.
+ for(let i=0;i<8;i++){
+  const a=TAU*i/8;
+  const v=mul(mul(parent,T(.064,.108,0)),RX(a));
+  taper.add(model(v,[0,.086,0],[.019,i%2?.094:.134,.045]),gilt,2)
+ }
+ for(const q of [-1,1])for(const [y,z] of [[.306,.223],[.134,.258],[-.106,.205],[-.227,.126]])
+  joint.add(model(parent,[.052,y,q*z],[.027,.032,.032]),bright,2);
+ joint.add(model(parent,[.068,.108,0],[.084,.133,.13]),iron,2);
+ joint.add(model(parent,[.091,.108,0],[.061,.092,.093]),brass,2);
+}
+let lampPos=null;
+function beltTools(t,walk,lean){
+ const hook=mul(t,T(.162,.084,.21));
+ const sway=mul(mul(hook,RZ(lean-walk*.37)),RX(.13+.056*Math.sin(G.time*3)));
+ const lamp=worn('lantern');
+ if(lamp){
+  const b=mul(sway,T(.069,-.183,.061));
+  const metal=[.39,.245,.119];
+  const ring=(y,r,h,c)=>band.add(model(b,[0,y,0],[r,h,r]),c,2);
+  dB.add(model(sway,[.031,-.029,.041],[.067,.111,.036]),timber,HIDE|2);
+  ring(.131,.066,.053,brass);
+  skirt.add(model(b,[0,.09,0],[.192,.067,.196]),metal,2);
+  ring(.066,.197,.024,brass);
+  ring(-.082,.185,.026,metal);
+  ring(-.098,.165,.016,brass);
+  const on=lamp.on||mode==='title';
+  band.add(model(b,[0,-.009,0],[.136,.137,.136]),on?[1,.851,.405]:[.38,.29,.18],on?8:2);
+  for(let q=0;q<4;q++){
+   const p=mul(b,RY(q*Math.PI/2+.38));
+   dB.add(model(p,[.071,-.006,0],[.017,.14,.017]),metal,2);
+  }
+  if(on)lampPos=[b[12],b[13],b[14]]
+ }
+ if(worn('picks')){
+  const b=mul(t,T(.19,.036,-.124));
+  dB.add(model(b,[0,0,0],[.078,.163,.12]),oak,HIDE|2);
+  for(const q of [-1,0,1])dB.add(model(mul(b,RX(.2*q)),[.016,.094,q*.019],[.015,.091,.017]),[.74,.77,.81],2);
+  dB.add(model(b,[.042,0,0],[.011,.032,.134]),brass,2)
+ }
 }
 const fire=new Batch(lathe([[-.5,.34,.35],[-.31,.52,.51],[-.08,.38,.37],[.14,.26,.24],[.32,.141,.154],[.5,.01,.013]],6));
 function firelight(){
@@ -951,6 +1153,23 @@ function firelight(){
  }
 
 }
+// Pose values are shared by the arm, torso, and footwork. At impact
+// the weapon passes through centre and the lead foot is planted.
+function attackPose(e,o){
+ let u=0,overhead=false,thrust=false,sign=o.side==='L'?-1:1;
+ if(o.sw&&e.cut){
+  const c=e.cut;
+  u=e.sw<c.impact?.5*e.sw/c.impact:.5+.5*(e.sw-c.impact)/(c.span-c.impact);
+  sign=c.side==='L'?-1:1;thrust=c.thrust;overhead=!thrust&&c.side==='H'
+ }else if(o.wind>0){
+  const span=e.windSpan||.65;
+  u=.31*ease((span-o.wind)/(span-.155))+.19*ease(1-o.wind/.155);overhead=o.side==='H'
+ }else if(o.str>0){u=.5+.5*(1-o.str/.32);overhead=o.side==='H'}
+ const take=ease(u/.305),cut=ease((u-.302)/.39),recover=ease((u-.694)/.306);
+ const power=take*(1-recover),strike=ease((u-.27)/.235)*(1-ease((u-.55)/.38));
+ const sweep=sign*(1-2*cut)*power,step=strike*(thrust?.2:.108);
+ return {thrust,overhead,power,strike,cut,sweep,step}
+}
 const drawActors=()=>{for(const b of actors)b.draw()};
 function human(e,o){
  const hero=e===P,cr=o.crouch?.31:0;
@@ -969,28 +1188,52 @@ function human(e,o){
  let travel=hero&&mv&&(P.drawn||I.dev==='pad')?angd(e.yaw,Math.atan2(e.wz,e.wx)):0;
  const reverse=Math.abs(travel)>Math.PI/2;
  if(reverse)travel-=Math.sign(travel)*Math.PI;
- const hip=.908-cr-limp-mv*(.061-.08*Math.cos(2*phase));
+ const pose=attackPose(e,o),combat=hero?P.drawn:o.guard;
+ const evade=hero&&P.dodge>0?Math.sin(Math.PI*P.dodge/.34):0;
+ const flinch=hero?clamp(P.stag/.3,0,1):clamp((e.recoil||0)/.25,0,1);
+ const brace=combat&&!mv?.065:0;
+ const hip=.906-cr-limp-mv*(.075-.045*Math.cos(2*phase))-brace-.059*pose.strike-.14*evade;
  const breath=o.dead?0:Math.sin(G.time*2.75+e.z)*.011;
  if(!o.dead)band.add(model(b,[0,.006,0],[.48+.29*mv,.011,.365]),[.145,.102,.091],2);
  for(const q of [-1,1]){
-  const swing=q*wl*(reverse?-1:1)*(o.limp&&q>0?.45:1);
-  const flex=.13+cr*5.32+mv*(.18+.83*Math.max(0,-q*Math.cos(phase)));
-  const a=swing*.87+flex*.5+(o.dead?q*.09:q*.052);
-  const leg=mul(mul(at(b,0,hip,q*.098),RY(travel*.85)),RZ(a));
+  // Two-link leg solve, with an alternating planted foot and lifted foot.
+  const lift=Math.max(0,q*Math.cos(phase))*mv*.16;
+  const step=q*wl*.536*(reverse?-1:1)*(o.limp&&q>0?.45:1)-q*(brace*2.1+pose.step*.52);
+  const down=hip-.106-lift,dist=clamp(hyp(down,step),.15,.811);
+  const flex=Math.acos(clamp((dist*dist-.403**2-.408**2)/(2*.403*.408),-1,1));
+  const a=Math.atan2(step,down)+Math.atan2(.408*Math.sin(flex),.403+.408*Math.cos(flex));
+  const leg=mul(mul(at(b,0,hip,q*(.103+brace*.51)),RY(travel*.86+.09*q)),RZ(a));
   add(taper,leg,0,-.197,0,.192,.46,.172,o.legs);
   const shin=mul(at(leg,0,-.403,0),RZ(-flex));
   j(shin,0,0,0,.154,.159,.157,o.legs);
   add(taper,shin,0,-.205,0,.163,.384,.146,leather,HIDE);
   disk(shin,0,-.066,0,.178,.077,.17,[.41,.22,.123]);
   disk(shin,0,-.291,0,.139,.041,.142,dark);
-  const ankle=mul(at(shin,0,-.408,0),RZ(flex-a+Math.min(0,q*Math.cos(phase))*.36*mv));
+  if(hero||o.arm){
+   j(shin,.054,-.001,0,.107,.14,.135,steel);
+   disk(shin,0,-.114,0,.17,.028,.151,dark);
+   j(shin,.03,-.116,.075*q,.041,.038,.033,gilt);
+   disk(shin,0,-.302,0,.145,.019,.147,oak)
+  }
+  const ankle=mul(at(shin,0,-.408,0),RZ(flex-a-.19*lift));
   add(shoe,ankle,.056,-.029,0,.277,.145,.15,leather,HIDE);
   disk(ankle,.053,-.087,0,.278,.036,.15,dark);
  }
- let t=mul(at(b,0,hip,0),RZ(-cr*.99-(o.lean||0)-mv*.115));
- t=mul(t,RY(-wl*.25+(o.sw?Math.sin(o.sw*12)*.38:0)));
+ let t=mul(at(b,pose.step*.62,hip,0),RZ(-cr*.99-(o.lean||0)-mv*.107-pose.step-.35*evade+.28*flinch));
+ const turn=pose.thrust?-.38*pose.strike:pose.overhead?-.16*pose.strike:pose.sweep*.426;
+ t=mul(t,RY(-wl*.174+turn+(combat?.094:0)));
  add(skirt,t,0,-.061,0,.393,.297,.50,coat);
- disk(t,0,-.182,0,.423,.027,.542,edge);
+ disk(t,0,-.182,0,.423,.021,.542,edge);
+ if(hero||o.arm){
+  disk(t,0,-.206,0,.401,.051,.505,steel);
+  disk(t,0,-.228,0,.386,.014,.472,iron);
+  for(const q of [-1,1]){
+   const flap=mul(at(t,.183,-.092,q*.067),RX(-q*.103+wl*.05));
+   add(skirt,flap,0,0,0,.044,.31,.156,coat);
+   disk(flap,0,-.13,0,.051,.02,.16,edge);
+   m(flap,[.016,.012,q*.057],[.017,.27,.013],edge)
+  }
+ }
  add(bodice,t,0,.298+breath,0,.348,.515,.438,o.arm?[.52,.55,.62]:coat,o.arm?HIDE:WOOL);
  disk(t,0,.08,0,.374,.092,.435,dark);
  disk(t,0,.09,0,.38,.061,.449,leather);
@@ -998,10 +1241,19 @@ function human(e,o){
  m(t,[.204,.089,0],[.016,.045,.064],leather);
  m(mul(at(t,.163,.301,0),RX(.59)),[0,0,0],[.039,.491,.064],leather);
  j(t,.039,.019,-.238,.174,.194,.111,oak);
+ if(hero||o.arm){
+  // Layered leather jack and a riveted baldric.
+  add(bodice,t,0,.281+breath,0,.369,.335,.451,o.arm?steel:[.276,.142,.086],HIDE);
+  for(let i=0;i<3;i++){
+   disk(t,0,.163+.064*i,0,.374+.004*i,.027,.435+.014*i,leather);
+   for(const q of [-1,1])j(t,.15,.163+.064*i,q*.122,.025,.025,.023,gilt)
+  }
+  m(mul(at(t,.19,.29,0),RX(-.56)),[0,0,0],[.031,.383,.052],dark)
+ }
  m(t,[.11,.059,-.255],[.045,.041,.049],brass);
  if(o.cloak){
   const cape=mul(at(t,-.153,.495,0),RZ(-.175-.3*mv+wl*.09));
-  add(skirt,cape,0,-.433,0,.147,.928,.66,[.185,.238,.39]);
+  add(cloakFold,cape,0,-.433,0,1,1,1,[.174,.247,.387]);
   disk(cape,0,-.854,0,.157,.026,.7,edge);
  }
  if(o.sack)j(t,-.26,.294,.01,.24,.21+.049*o.sack,.382,[.65,.49,.28]);
@@ -1012,14 +1264,45 @@ function human(e,o){
  add(skirt,neck,-.015,-.012,0,.452,.173,.622,red);
  disk(neck,-.022,-.076,0,.478,.026,.65,lining);
  disk(neck,0,.056,0,.357,.112,.409,red);
- if(!o.arm){
+ if(!o.arm&&(!hero||P.drawn||P.L||mode==='title')){
   const tail=mul(at(neck,-.218,-.107,.047),RX(.33+wl*.22));
   add(taper,tail,0,0,0,.075,.371,.132,red);
   disk(tail,0,-.16,0,.079,.029,.127,lining);
   m(mul(at(t,-.156,.248,-.012),RX(-.56)),[0,0,0],[.038,.452,.065],leather);
  }
  j(neck,.215,-.039,-.092,.05,.083,.084,brass);
- const face=mul(neck,RZ(cr*.73+.038*Math.sin(G.time*2)));
+ const face=mul(mul(neck,RY(-turn*.74)),RZ(cr*.73+.028*Math.sin(G.time*2)+pose.step*.37));
+ if(hero){
+  // A linen coif and deep russet hood frame a narrower, bearded face.
+  add(head,face,.052,.184,0,.226,.249,.219,[.87,.567,.362],HIDE);
+  j(face,.081,.257,0,.177,.076,.197,[.29,.122,.061]);
+  j(face,.14,.255,-.028,.081,.056,.102,[.23,.088,.04]);
+  add(cowl,face,-.013,.204,0,1,1,1,[.526,.09,.043]);
+  add(cowl,face,-.02,.193,0,.952,.974,.972,[.163,.051,.029]);
+  for(const q of [-1,1]){
+   const cheek=mul(at(face,.143,.186,q*.042),RY(q*.31));
+   m(cheek,[.009,.015,0],[.018,.014,.039],[.095,.051,.036]);
+   m(mul(cheek,RX(q*.155)),[.006,.036,0],[.023,.014,.055],dark);
+   j(face,.082,.16,q*.076,.079,.114,.05,leather);
+   j(face,.105,.141,q*.058,.062,.071,.043,[.277,.128,.077]);
+   const fold=mul(at(face,.104,.19,q*.104),RX(q*.091));
+   add(taper,fold,0,-.008,0,.056,.181,.049,[.546,.109,.052]);
+   j(face,.11,.246,q*.068,.076,.055,.074,[.236,.104,.054]);
+  }
+  j(face,.162,.173,0,.047,.061,.033,[.951,.626,.414]);
+  j(face,.111,.108,0,.117,.112,.155,[.252,.113,.059]);
+  j(face,.147,.14,0,.047,.033,.109,leather);
+  m(face,[.169,.122,0],[.013,.009,.051],dark);
+  // Folded side cape with a split tail, above a hammered brass pin.
+  if(P.drawn||P.L||mode==='title')for(const q of [-1,1]){
+   const tip=mul(at(neck,-.216,-.042,q*.119),RZ(-.35-mv*.48+.07*Math.sin(G.time*4)));
+   add(taper,tip,0,-.174,0,.096,.49-q*.112,.157,red);
+   disk(tip,0,-.388+q*.056,0,.081,.027,.135,lining)
+  }
+  disk(neck,.012,.037,0,.421,.077,.476,[.46,.072,.048]);
+  j(neck,.208,-.007,-.097,.061,.108,.11,gilt);
+  j(neck,.239,-.007,-.097,.029,.067,.066,[.09,.294,.25])
+ }else{
  add(head,face,.038,.193,0,.212,.244,.225,skin,HIDE);
  add(hood,face,-.042,.221,0,.275,.287,.303,o.arm?iron:red);
  for(const q of [-1,1]){
@@ -1037,18 +1320,30 @@ function human(e,o){
   disk(face,.019,.271,0,.313,.026,.326,lining);
   add(taper,mul(at(face,-.167,.152,0),RZ(-.43)),0,0,0,.131,.322,.148,red);
  }
- (o.belt||[]).forEach((i,n)=>i&&j(t,n<2?.145:-.144,.036,n%2?-.152:.152,.091,.135,.105,IT[i.k].c));
+ }
+ if(hero)beltTools(t,wl,cr*.99+mv*.115);
  const arm=(q,az,el)=>{
-  const bend=o.carry?1.29:o.shv||o.sw||o.str||o.wind?.16:o.guard||o.busy?1.01:.45+mv*.36;
+  const bend=o.carry?1.29:o.shv>0?.16:q===1&&pose.power>0?lerp(1.33,.138,pose.strike):o.guard||o.busy||combat?1.04:.45+mv*.36;
   const shoulder=mul(mul(at(neck,0,-.065,q*.245),RY(az)),RZ(el-bend/2));
   const upper=mul(shoulder,RZ(Math.PI*.5));
   add(taper,upper,0,-.137,0,.177,.348,.162,coat);
   disk(upper,0,-.234,0,.163,.03,.162,edge);
+  if(hero||o.arm){
+   for(let n=0;n<3;n++){
+    const size=.227-.015*n;
+    add(spaulder,upper,0,-.031-.062*n,0,size,.133,size,n===0?steel:[.309,.35,.405],HIDE);
+    disk(upper,0,-.087-.062*n,0,size*1.07,.016,size*1.07,n===2?gilt:bright)
+   }
+  }
   const elbow=mul(at(shoulder,.313,0,0),RZ(bend));
   const fore=mul(elbow,RZ(Math.PI*.5));
   j(fore,0,0,0,.141,.139,.135,coat);
   add(taper,fore,0,-.139,0,.138,.259,.129,leather,HIDE);
   disk(fore,0,-.218,0,.126,.038,.123,oak);
+  if(hero||o.arm){
+   add(taper,fore,0,-.127,0,.155,.179,.148,steel,HIDE);
+   for(const y of [-.057,-.185])disk(fore,0,y,0,.155,.019,.148,gilt)
+  }
   j(elbow,.294,0,0,.132,.111,.105,skin);
   return mul(at(elbow,.308,0,0),RZ(-bend*.38));
  };
@@ -1057,12 +1352,29 @@ function human(e,o){
   j(t,.46,.418,0,.41,.49,.68,c);
   return;
  }
- // right arm: guard and swing poses. L/R are as the fighter sees them
- let az=.15,el=-1.44-wl*.66;const sd=o.side;const pose={R:[.95,.05],L:[-1.1,.1],H:[0,1.25]}[sd]||[0,0];
- if(o.shv>0){az=0;el=0}else if(o.sw>0){const k=clamp((o.sw-.14)/.14,0,1);const en={R:[-.9,-.2],L:[.9,-.2],H:[0,-.7]}[sd];az=lerp(pose[0]*1.3,en[0],k);el=lerp(pose[1]+.2,en[1],k)}else if(o.wind){az=pose[0]*1.5;el=pose[1]+.3}else if(o.str>0){const en={R:[-.9,-.2],L:[.9,-.2],H:[0,-.7]}[sd];[az,el]=en}else if(o.guard){[az,el]=pose}else if(o.busy){az=-.3;el=-.3+Math.sin(G.time*9)*.2}
+ // Anticipation, follow-through and recovery use the same phase as hit detection.
  const ready=!hero||P.drawn||mode==='title';
- const hr=arm(1,az,el);
- if(ready)weapon(mul(hr,RZ(o.sw>0||o.str>0||o.wind?0:.9)),e.R,false);
+ const raised=combat&&!o.busy,side=o.side||'H';
+ let az=raised?.35:.13,el=raised?-.897:-1.408-wl*.64,pitch=raised?1.53:.906;
+ if(o.guard){
+  az=side==='L'?-.6:side==='R'?.74:.19;
+  el=side==='H'?.21:-.374;pitch=1.02
+ }
+ if(o.busy){az=-.3;el=-.3+Math.sin(G.time*9)*.2}
+ if(o.shv>0){az=.86;el=-.842}
+ if(pose.power>0){
+  const p=pose.power;
+  if(pose.thrust){
+   az=lerp(az,-.32,p);el=lerp(el,-.46+.433*pose.strike,p);pitch=lerp(pitch,.055,p)
+  }else if(pose.overhead){
+   az=lerp(az,-.184,p);el=lerp(el,lerp(1.24,-1.01,pose.cut),p);pitch=lerp(pitch,.123,p)
+  }else{
+   az=az*(1-p)+pose.sweep*1.28-.21*p;
+   el=lerp(el,lerp(.436,-.442,pose.cut),p);pitch=lerp(pitch,.065,p)
+  }
+ }
+ const hr=arm(1,az,el+flinch*.37);
+ if(ready)weapon(mul(hr,RZ(pitch)),e.R,false);
  else if(e.R){
   const scabbard=mul(at(t,.035,.045,.225),RZ(-2.33));
   const len=e.R.k==='knife'?.32:.81;
@@ -1072,19 +1384,19 @@ function human(e,o){
   m(scabbard,[0,0,0],[.041,.207,.081],brass);
  }
  const shield=hero&&!e.L;
- const hl=o.shv>0?arm(-1,0,0):shield&&o.guard?arm(-1,.18,-.25):o.lit?arm(-1,-.41,-.15):o.busy?arm(-1,.3,-.4):arm(-1,-.15,-1.44+wl*.66);weapon(mul(hl,RZ(o.lit?1.2:.9)),e.L,o.lit);
+ const hl=o.shv>0?arm(-1,0,0):shield&&o.guard?arm(-1,.18,-.25):o.lit?arm(-1,-.41,-.15):o.busy?arm(-1,.3,-.4):arm(-1,combat?-.34:-.15,combat?-.656:-1.44+wl*.66);weapon(mul(hl,RZ(o.lit?1.2:.9)),e.L,o.lit);
  if(shield){
   let base;
-  if(!ready)base=mul(at(t,o.sack?-.434:o.cloak?-.323:-.232,.28,0),RY(Math.PI));
+  if(!ready)base=mul(at(t,o.sack?-.456:o.cloak?-.454:-.258,.28,0),RY(Math.PI));
   else if(o.guard||o.shv>0){
    const push=o.shv>0?.24*Math.sin(Math.PI*o.shv/.3):0;
    base=mul(at(t,.578+push,o.side==='H'?.457:.318,-.128),RY(o.side==='R'?.3:-.215));
-  }else base=mul(at(t,.137+wl*.11,-.004,-.384),RY(mode==='title'?-.47:-.99));
+  }else base=mul(at(t,combat?.31:.153+wl*.11,combat?.23:.035,-.374-pose.strike*.078),RY(mode==='title'?-.47:combat?-.568:-.99));
   drawShield(base)
  }
 }
 function mark(a,b,side,c,big){ // a tick beside b on the side a sees it
- const f=Math.atan2(b.z-a.z,b.x-a.x),r=[-Math.sin(f),Math.cos(f)],q=side=='R'?1:side=='L'?-1:0,k=big?.24:.15;dB.add(mul(mul(T(b.x+r[0]*q*.72,q?1.25:2.2,b.z+r[1]*q*.72),RY(cam.yaw)),mul(RX(Math.PI/4),S(k*.6,k,k))),c,8)}
+ const f=Math.atan2(b.z-a.z,b.x-a.x),r=[-Math.sin(f),Math.cos(f)],q=side=='R'?1:side=='L'?-1:0,k=big?.145:.092;dB.add(mul(mul(T(b.x+r[0]*q*.72,q?1.25:2.2,b.z+r[1]*q*.72),RY(cam.yaw)),mul(RX(Math.PI/4),S(k*.6,k,k))),c,8)}
 function render(){
  const scale=Math.min(480,innerHeight,830*innerHeight/innerWidth);
  CH=Math.max(1,Math.round(scale));CW=Math.max(1,Math.round(scale*innerWidth/innerHeight));
@@ -1130,7 +1442,7 @@ function render(){
   }
  };for(const s of stacks)logs(s.x,s.z,s.n,0);logs(pile.x,pile.z-.02,Math.min(pile.n,7),.06);
  for(let i=0;i<5;i++)dB.add(box(hearth.x-.23,.331+.018*i,hearth.z-.51+.225*i,.69,.143,.125,.23*Math.sin(i*8)),[.24,.14,.082],WOOD|2);
- firelight();
+ lampPos=null;firelight();
  human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
  human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:P.lit,busy:P.chan||P.row,lean:P.row?.5:0});
  for(const q of E)if(q.vis>.35){human({...q,R:mk(q.k=='looter'?'knife':'falchion')},{legs:q.k=='looter'?[.3,.25,.2]:[.25,.22,.22],tun:q.k=='looter'?[.42,.35,.2]:[.45,.17,.13],hood:q.k=='looter'?[.3,.27,.2]:[.33,.14,.12],arm:q.k=='deserter',side:mir(q.wind||q.str>0?q.side:q.gs),wind:q.wind,str:q.str,guard:['fight','wary'].includes(q.st),blood:q.hp<30?3:q.hp<60&&q.k!='looter'?1:0,limp:q.hp<30,sw:0,shv:0,lean:q.stag>0?-.3:0});
@@ -1144,6 +1456,10 @@ function render(){
  const sc=dl>0?[1.05*dl+.12*warm,.93*dl,.76*dl]:[.1,.13,.2],ac=[lerp(.13,.39,dl),lerp(.16,.43,dl),lerp(.26,.52,dl)];if(G.sleep){for(let i=0;i<3;i++)ac[i]*=.4}
  const lf=sd.map(v=>-v),le=[P.x+sd[0]*45,sd[1]*45,P.z+sd[2]*45],LP=viewM(le,lf,[24,24]);
  const L=[],fl=.92+Math.sin(G.time*13)*.05+Math.sin(G.time*31)*.03;L.push([hearth.x,1.1,hearth.z,6.1*fl,1.83,.81,.28]);if(P.lit)L.push([P.x+Math.cos(P.yaw)*.4,1.9,P.z+Math.sin(P.yaw)*.4,9*fl,1.5,.86,.4]);if(dl<.5)L.push([P.x,2,P.z,3.6,.16,.17,.22]);
+ if(lampPos){
+  const intensity=H?.89:lerp(1.16,.19,dl);
+  L.push([...lampPos,(H?7:9.4)*(.985+.015*Math.sin(G.time*7)),intensity,intensity*.72,intensity*.38]);
+ }
  if(H)L.push([H.x+H.w/2,2.4,H.z+H.d/2,9,.38*dl+.05,.4*dl+.06,.48*dl+.09]);const nl=L.length;while(L.length<8)L.push([0,-99,0,.01,0,0,0]);
  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(PS.p);gl.uniformMatrix4fv(PS.u('vp'),false,LP);gl.uniformMatrix4fv(PS.u('lp'),false,LP);
  sB.draw();sC.draw();sRound.draw();sGem.draw();dB.draw();drawActors();for(const h of houses){h.roof.draw();h.gable.draw()}
@@ -1183,23 +1499,46 @@ const mir=s=>s=='L'?'R':s=='R'?'L':'H';
 /* ---------- hud ---------- */
 const memo={};const html=(id,h)=>{if(memo[id]!==h){memo[id]=h;$(id).innerHTML=h}};
 const put=(id,x,y,z,ay=-1)=>{const[a,b]=proj(x,y,z);const el=$(id),w=el.offsetWidth/2;el.style.transform=`translate(${clamp(a,w+8,innerWidth-w-8)}px,${Math.max(b,60)}px) translate(-50%,${ay*100}%)`};
-function hud(){const play=mode=='play';
+function duelHud(){
+ if(mode!=='play'||G.sleep||P.row){html('duel','');return}
+ const target=P.lock||E.filter(e=>e.st==='fight'&&e.vis>.35&&hyp(e.x-P.x,e.z-P.z)<5.5)
+  .sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0];
+ const r=G.result;
+ let line='';
+ if(target){
+  const e=target,life=clamp(e.hp/(e.k==='looter'?60:100),0,1);
+  const cue=e.wind?['Left','Right','High'][['L','R','H'].indexOf(e.side)]+' strike':
+    P.parry>0&&e===P.counter?GL[I.dev].rt+' · Riposte':e.stag>0?'Exposed':'';
+  line='<div class="enemy">'+(e.k==='looter'?'Highwayman':'Deserter')+
+   '<div class="health"><i style="width:'+Math.ceil(life*100)+'%"></i></div>'+
+   (cue?'<span class="'+(e.wind?'warning':'opening')+'">'+cue+'</span>':'')+'</div>'
+ }
+ if(r?.t>0){
+  const [x,y]=proj(r.e.x,2.36,r.e.z);
+  line+='<div class="contact" style="left:'+x+'px;top:'+(y+r.t*38-22)+'px;opacity:'+Math.min(1,r.t*5)+'">'+r.label+'</div>'
+ }
+ html('duel',line)
+}
+function hud(){duelHud();const play=mode=='play';
  cv.style.cursor=play&&I.dev==='kb'&&P.drawn?'crosshair':'default';
  const battle=P.drawn,health=Math.max(0,Math.ceil(P.hp));
  const hint=battle?(I.dev==='kb'?'E '+(P.L?'shove':'bash')+' · ':'')+GL[I.dev].back+' sheathe':GL[I.dev].back+' draw weapon';
  html('stance',play&&!G.sleep?'<b>'+hint+'</b>'+(battle||health<100?'<i><em style="background:#c5523b;width:'+health+'%"></em></i><i><em style="background:#a5b471;width:'+Math.max(0,Math.round(P.st))+'%"></em></i>':''):'');
  html('when',play?`Day ${G.day}, ${G.h<5.5?'deep night':G.h<8?'first light':G.h<11.5?'morning':G.h<13.5?'midday':G.h<17?'afternoon':G.h<19.5?'dusk':'night'}`:'');
  let p='';if(play&&!G.sleep){if(P.chan){p=`${P.chan.label}<div id="bar"><i style="width:${P.chan.t/P.chan.dur*100|0}%"></i></div>`;put('prompt',P.x,2.5,P.z)}else if(tgt&&!awheel&&!P.row){const l=opts(tgt);if(l.length){p=g('a')+l[0][0]+(l.length>1?`<small>hold for more</small>`:'');put('prompt',tgt.x,1.9,tgt.z)}}else if(P.arms&&!awheel&&!P.row){p=g('a')+'Put down';put('prompt',P.x,2.5,P.z)}}html('prompt',p);
- let r='';if(play&&P.row){const q=P.row,l=q.sack?P.sack:q.o.items;if(!q.sack)q.o.seen=1;r=`<div>${q.sack?'Your sack':l.length?IT[l[q.i].k].n:'Empty'}${q.sack&&l[q.i]?': '+IT[l[q.i].k].n:''}</div><div class="cells">${l.map((i,n)=>`<div class="cell${n==q.i?' on':''}">${ico(i)}</div>`).join('')||'<div class="cell"></div>'}</div><div class="hint">${q.sack?g('a')+'To belt &nbsp;'+g('x')+'Use &nbsp;'+g('y')+'Drop &nbsp;':(l.length?g('a')+'Take, hold for all &nbsp;':'')+(P.sack.length?g('y')+'Empty sack here &nbsp;':'')}${g('b')}Close</div>`}
+ let r='';if(play&&P.row){const q=P.row,l=q.sack?P.sack:q.o.items;if(!q.sack)q.o.seen=1;r=`<div>${q.sack?'Your sack':l.length?IT[l[q.i].k].n:'Empty'}${q.sack&&l[q.i]?': '+IT[l[q.i].k].n:''}</div>${l[q.i]&&gearHint(l[q.i])?'<div class="desc">'+gearHint(l[q.i])+'</div>':''}<div class="cells">${l.map((i,n)=>`<div class="cell${n==q.i?' on':''}">${ico(i)}</div>`).join('')||'<div class="cell"></div>'}</div><div class="hint">${q.sack?g('a')+'To belt &nbsp;'+g('x')+'Use &nbsp;'+g('y')+'Drop &nbsp;':(l.length?g('a')+'Take, hold for all &nbsp;':'')+(P.sack.length?g('y')+'Empty sack here &nbsp;':'')}${g('b')}Close</div>`}
  $('row').style.display=r?'':'none';html('row',r);if(r)put('row',P.row.sack?P.x:P.row.o.x,2.3,P.row.sack?P.z:P.row.o.z);
  let w='';if(play&&(awheel||bwheel)){const l=awheel?awheel.l.map((o,i)=>[o[0],i==awheel.i]):[0,1,2,3,4].map(i=>[i==4?`Sack<br>${P.sack.length} of 6`:P.belt[i]?ico(P.belt[i])+IT[P.belt[i].k].n:'empty',i==(P.ws>=0?P.ws:P.sel)]);w=l.map(([t,on],i)=>{const a=i/l.length*TAU;return`<div class="${on?'on':''}" style="left:${130+Math.sin(a)*105}px;top:${130-Math.cos(a)*88}px">${t}</div>`}).join('')}
  $('wheel').style.display=w?'':'none';html('wheel',w);if(w)put('wheel',P.x,1,P.z,-.5);
- const c=(i,on)=>`<div title="${i?IT[i.k].n:''}" class="cell${on?' on':''}">${ico(i)}</div>`;html('carry',play?(P.arms?`<div><span>Arms</span>${c(P.arms)}</div>`:`<div><span>Left</span>${c(P.L||{k:'shield'})}</div><div><span>Right</span>${c(P.R)}</div>`)+'<div class="gap"></div>'+P.belt.map((i,n)=>`<div>${n==P.sel&&i?`<span>${GL[I.dev].x}</span>`:''}${c(i,n==P.sel)}</div>`).join('')+`<div class="gap"></div><div><span>Sack</span><div class="cell">${P.sack.length}/6</div></div>`:'');$('carry').style.opacity=carryT>0?1:.3;
+ const selected=P.belt[P.ws];
+ $('toast').style.visibility=bwheel||P.row||!play?'hidden':'visible';
+ html('beltInfo',play&&bwheel&&selected?'<b>'+IT[selected.k].n+'</b> &nbsp;'+gearHint(selected)+(IT[selected.k].long?'':' &nbsp; '+g('y')+'Stow'):'');
+ const c=(i,on)=>`<div title="${i?IT[i.k].n+' '+gearHint(i):''}" class="cell${on?' on':''}${i?.on?' lit':''}">${ico(i)}</div>`;html('carry',play?(P.arms?`<div><span>Arms</span>${c(P.arms)}</div>`:`<div><span>Left</span>${c(P.L||{k:'shield'})}</div><div><span>Right</span>${c(P.R)}</div>`)+'<div class="gap"></div>'+P.belt.map((i,n)=>`<div>${i?.k==='lantern'?`<span>${I.dev==='kb'?'L':'←'} · ${i.on?'On':'Off'}</span>`:n===P.sel&&i?`<span>${GL[I.dev].x}</span>`:i&&IT[i.k].gear?'<span>Picks</span>':''}${c(i,n==P.sel)}</div>`).join('')+`<div class="gap"></div><div><span>Sack</span><div class="cell">${P.sack.length}/6</div></div>`:'');$('carry').style.opacity=carryT>0?1:(worn('lantern')?.on ? .82 : .56);
  $('says').innerHTML=play?says.filter(s=>s.e==P||s.e.vis==null||s.e.vis>.3||hyp(s.e.x-P.x,s.e.z-P.z)<14).map(s=>{const[a,b]=proj(s.e.x,2.6,s.e.z);return`<div class="lab" style="transform:translate(${clamp(a,130,innerWidth-130)}px,${clamp(b,50,innerHeight-60)}px) translate(-50%,-100%)">${s.t}</div>`}).join(''):'';
  const hurt=clamp((45-P.hp)/45+P.hurt,0,1);
  $('vig').style.background='radial-gradient(ellipse at center,transparent 45%,rgba(90,10,5,'+hurt*.7+') 110%)'+(G.sleep?',linear-gradient(#0009,#0009)':'')
 }
-function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Attack')}${d('lt','Ready your weapon and block')}${d('x','Use the chosen belt item')}${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb','Hold for belt and sack')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${d('up','Health and current lead')}${d('left','Light or douse torch')}${d('down','Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
+function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Attack, tap again to chain strikes')}${d('lt','Ready your weapon and block')}${d('x','Use the chosen belt item')}${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('down','Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
 function setMode(m){mode=m;drawMenu()}
 const ornament='<div class="rule"><svg viewBox="0 0 100 28" fill="currentColor"><path d="M50 0 54 10 65 14 54 18 50 28 46 18 35 14 46 10Z M20 14 27 10 34 14 27 18Z M66 14 73 10 80 14 73 18Z M4 14 10 12 16 14 10 16Z M84 14 90 12 96 14 90 16Z"/><path d="M50 8 54 14 50 20 46 14Z" fill="#321c1b"/></svg></div>';
 let menuKey='',helpOpen=false;
@@ -1213,14 +1552,14 @@ function startGame(){
  if(G.over>0)return;
  if(mode!=='pause'){reset();Mo.moved=false}
  helpOpen=false;setMode('play');aUsed=1;I.pre=I.now;
- if(!G.told){G.told=1;toast('Hugh is waiting by the village well.',6)}
+ if(!G.told){G.told=1;toast('Hugh is at the well. Your lantern is on your belt.',6)}
 }
 function drawMenu(){const el=$('menu');if(mode=='play'){el.style.display='none';menuKey='';return}el.style.display='';const go=I.dev=='pad'?g('a'):'<span class="key">Enter</span>',k=mode+I.dev+!!padNow()+helpOpen;if(k==menuKey)return;menuKey=k;
  el.className=mode==='title'?'title':'';
  el.firstChild.className=mode==='title'&&helpOpen?'in help':'in';
  const begin='<button class="go">Begin '+go+'</button>';
  el.firstChild.innerHTML=mode=='title'?helpOpen?
- '<h1>Controls</h1>'+controls()+'<p>Aim into a blow as you guard to parry. Sheathe your weapon to interact. Click items to take or use them. Press a controller button to switch to gamepad.</p><button class="guide">Back</button>'+begin:
+ '<h1>Controls</h1>'+controls()+'<p>Raise guard just before impact, then attack to riposte. Sheathe your weapon to interact. Click a belt item to use it or right-click to stow it. On gamepad, hold LB, point with the right stick and press Y to stow.</p><button class="guide">Back</button>'+begin:
  '<div class="date">November 1348</div><h1>Martinmas</h1>'+ornament+
  '<p>The bailiff’s seal is missing. Armed men have taken to the lanes.</p><p>Hugh wants a word by the village well. Whether you lend him a hand is up to you.</p>'+begin+'<button class="guide">Controls</button>'
  :mode=='pause'?`<h1>Paused</h1>${controls()}<button class="go">Resume ${go}</button>`
@@ -1228,7 +1567,9 @@ function drawMenu(){const el=$('menu');if(mode=='play'){el.style.display='none';
 function end(){if(mode!=='play')return;setMode('dead');G.over=.8}
 function tick(dt){readInput(dt);
  if(mode!='play'){if(helpOpen&&(hit('b')||hit('start')))helpOpen=false;if(G.over>0)G.over-=dt;drawMenu();if((hit('a')&&I.dev=='pad'||hit('enter')||hit('start')&&mode=='pause')&&!(G.over>0)){startGame()}}
- else{control(dt);fast=G.sleep?8:1;const sl=awheel||bwheel?.35:1;const tot=dt*(G.sleep?8:sl),sub=Math.ceil(tot/.034);for(let i=0;i<sub&&mode=='play';i++)step(tot/sub)}
+ else{control(dt);
+  if(G.stop>0){const pause=Math.min(G.stop,dt);G.stop-=pause;dt-=pause}
+  fast=G.sleep?8:1;const sl=awheel||bwheel?.35:1;const tot=dt*(G.sleep?8:sl),sub=Math.ceil(tot/.034);for(let i=0;i<sub&&mode=='play';i++)step(tot/sub)}
  if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;carryT-=dt;if(P.ckT>0&&(P.ckT-=dt)<=0)$('check').style.opacity=0;for(const s of says)s.d-=dt;says=says.filter(s=>s.d>0);
  if(mode==='title'){
   G.h=17.98;cam.yaw=2.92;cam.s=2.12;P.x=26.99;P.z=41.57;P.yaw=2.37;
