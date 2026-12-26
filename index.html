@@ -281,10 +281,26 @@ vec3 coord=p*size,an=abs(n);
 uv=an.y>max(an.x,an.z)?coord.xz:an.x>an.z?coord.zy:coord.xy;
 int mat=int(c.a)>>4;
 if(mat==11){
- float y=p.y+.5;
- q.xz+=vec2(sin(11.*y+time*8.+m[3].z*31.),cos(9.*y+time*6.+m[3].x*44.))*y*.064;
+ // A wave travels up each flame. Keep its foot planted as the crest
+ // narrows, rolls sideways and breaks free near the tip.
+ float y=p.y+.5,phase=c.r,t=time*(11.+2.3*sin(phase))+phase;
+ float wave=t-y*9.,curl=sin(wave)+.38*sin(1.71*wave+phase);
+ float neck=smoothstep(.32,.94,y)*smoothstep(.45,1.,sin(wave+1.1));
+ float width=1.+.22*curl-.94*neck;
+ vec2 axis=normalize(vec2(vp[0].x,vp[2].x));
+ vec2 radial=m[0].xz*p.x+m[2].xz*p.z;
+ vec2 drift=vec2(curl,cos(wave*.81+phase)+.32*sin(2.*wave));
+ q.xz=m[3].xz+radial*max(.015,width)+y*y*c.gb+size.x*y*(.21+.23*y)*drift;
  w=q.xyz;
+ uv=vec2(dot(axis,radial)/size.x,neck);
  shade=y;
+}
+if(mat==12){
+ // Small camera-facing light halos. Keep depth testing against the scene.
+ uv=p.xy*2.;
+ gl_Position=vp*vec4(m[3].xyz,1.);
+ gl_Position.xy+=p.xy*size.xy*vec2(length(vec2(vp[0].x,vp[2].x)),length(vec3(vp[0].y,vp[1].y,vp[2].y)));
+ col=c;w=m[3].xyz;ls=vec4(0.);shade=1.;return;
 }
 if(mat==1&&size.y>max(size.x,size.z))uv=uv.yx;
 if(mat==1&&an.y>.7&&size.z>size.x)uv=uv.yx;
@@ -302,9 +318,19 @@ int mat=f>>4; f &= 15;bool own=w.x>hr.x&&w.x<hr.z&&w.z>hr.y&&w.z<hr.w;if((f&1)==
 else if((f&1)==1&&gl_FragCoord.z<hole.z-.004){vec2 d=gl_FragCoord.xy/res*2.-1.-hole.xy;d.x*=asp;float r=length(d);
  if(r<holeR*(.75+.25*h(floor(gl_FragCoord.xy/2.))))discard;}
 vec3 a=col.rgb;
+if(mat==12){
+ float falloff=max(0.,1.-length(uv));
+ o=vec4(a*falloff*falloff,1.);return;
+}
 if(mat==11){
- float heat=shade+.065*h(floor(w.xz*35.)+floor(w.y*28.))+col.r;
- vec3 flame=heat<.31?vec3(1.,.97,.68):heat<.52?vec3(1.,.82,.29):heat<.77?vec3(1.,.51,.08):vec3(1.,.26,.03);
+ float edge=abs(uv.x);
+ float grain=h(gl_FragCoord.xy);
+ if(uv.y>.86+.09*grain)discard;
+ float heat=shade+.97*edge*edge+.27*edge+.14*uv.y+.065*(grain-.5);
+ heat=floor(heat*14.)/14.;
+ vec3 flame=mix(vec3(1.,1.,.83),vec3(1.,.78,.20),smoothstep(.12,.54,heat));
+ flame=mix(flame,vec3(1.,.32,.018),smoothstep(.45,.87,heat));
+ flame=mix(flame,vec3(.86,.12,.018),smoothstep(.8,1.1,heat));
  o=vec4(flame,1.);return;
 }
 if(f==8){o=vec4(a,1.);return;}
@@ -557,7 +583,7 @@ function furnish(){
  for(let i=0;i<3;i++){
   const y=.21+i*.084;
   sRound.add(model(b,[-.23,1.77+y/2,-.61+.17*i],[.1,y,.1]),[.98,.81,.51],2);
-  sC.add(model(b,[-.23,1.83+y,-.61+.17*i],[.075,.17,.081]),[1,.79,.33],8);
+  sB.add(model(b,[-.23,1.782+y,-.61+.17*i],[.014,.034,.014]),[.15,.1,.07],2);
  }
  sB.add(box(26.36,.071,41.12,3.42,.02,2.42),[1,1,1],RUG|2);
  for(let i=0;i<26;i++)for(const q of [-1,1])sB.add(box(26.36+q*1.75,.069,39.98+i*.09,.11,.019,.042),[.88,.66,.39],2);
@@ -1234,7 +1260,7 @@ function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++
  if(fast==1)fx(dt)}
 function fx(dt){const H=houseAt(P.x,P.z);
  const cd=night()||G.day>2;if(cd&&!H&&Math.random()<dt*2)parts.push({x:P.x+Math.cos(P.yaw)*.3,y:1.6,z:P.z+Math.sin(P.yaw)*.3,vx:Math.cos(P.yaw)*.4,vy:.3,vz:Math.sin(P.yaw)*.4,t:.9,s:.06,c:[.7,.72,.75].map(v=>v*(.5+.5*dayl())),f:8});
- if(Math.random()<dt*5){const inside=H==houses[0];parts.push({x:hearth.x+R(-.2,.2),y:inside?.7:4.6,z:hearth.z+R(-.2,.2),vx:.3,vy:.9,vz:R(-.1,.1),t:inside?.8:3,s:inside?.05:.13,c:inside?[1,.6,.2]:[.5,.5,.5].map(v=>v*(.4+.6*dayl())),f:8})}
+ if(H!==houses[0]&&Math.random()<dt*5)parts.push({x:hearth.x+R(-.2,.2),y:4.6,z:hearth.z+R(-.2,.2),vx:.3,vy:.9,vz:R(-.1,.1),t:3,s:.13,c:[.5,.5,.5].map(v=>v*(.4+.6*dayl())),f:8})
  const sn=snowing();for(let i=0;i<sn*14&&parts.length<500;i++)if(Math.random()<dt*22)parts.push({x:P.x+R(-14,14),y:7,z:P.z+R(-14,14),vx:.6,vy:-2.6,vz:.2,t:2.6,s:.055,c:[.92,.94,1].map(v=>v*(.5+.5*dayl())),f:8,sn:1});
  for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.sn&&houseAt(p.x,p.z)&&p.y<3.5)p.t=0}parts=parts.filter(p=>p.t>0&&p.y>0)}
 const days=()=>G.day-1+G.h/24;
@@ -1266,7 +1292,7 @@ function weapon(b,i,lit){if(!i)return;const m=(t,s,c,f=0)=>dB.add(mul(mul(b,T(..
  else if(k=='cudgel'){m([.3,0,0],[.75,.08,.08],wd)}else if(k=='torch'){m([.22,0,0],[.6,.06,.06],wd);if(lit){
   m([.483,0,0],[.125,.106,.105],iron);
   const tip=mul(b,T(.52,0,0));
-  for(let i=0;i<3;i++)fire.add(box(tip[12]+i*.036-.03,tip[13]+.132,tip[14],.113,.324+.082*Math.sin(G.time*12+i*3),.107,i),[i*.075,0,0],184);
+  torchFire(tip[12],tip[13],tip[14]);
  }else m([.52,0,0],[.12,.1,.1],[.15,.12,.1])}
  else m([.06,0,0],[.18,.16,.16],IT[k].c)}
 // Rig space uses +X forward, +Y up and +Z to the character's right.
@@ -1381,23 +1407,86 @@ function beltTools(t,walk,lean){
   dB.add(model(b,[.042,0,0],[.011,.032,.134]),brass,2)
  }
 }
-const fire=new Batch(lathe([[-.5,.34,.35],[-.31,.52,.51],[-.08,.38,.37],[.14,.26,.24],[.32,.141,.154],[.5,.01,.013]],6));
+// The hearth, candles and torch share one instanced flame mesh.
+const fire=new Batch(lathe(Array.from({length:15},(_,i)=>{
+ const y=i/14,r=.006+.53*Math.pow(1-y,.88)*(.64+.53*Math.sin(Math.min(y*6.1,1.57)));
+ return [y-.5,r,r]
+}),7));
+const halos=new Batch(mesh(quad([-.5,-.5,0],[.5,-.5,0],[.5,.5,0],[-.5,.5,0])));
+let hearthLight,torchLight;
+function halo(x,y,z,w,h,k){
+ halos.add(box(x,y,z,w,h,1),[k,k*.34,k*.046],12*16+8)
+}
+function tongue(x,y,z,w,len,phase,dx=0,dz=0){
+ fire.add(box(x,y+len*.5,z,w,len,w*.83,phase),[phase,dx,dz],11*16+8)
+}
+function flare(t){
+ return .51*Math.sin(5.7*t)+.28*Math.sin(9.31*t+1.4)+.21*Math.sin(16.3*t+2.3)
+}
+// Deterministic spark lifetimes also work on the title screen and pause with play.
+function sparks(x,y,z,scale,count,dx=0,dz=0){
+ for(let i=0;i<count;i++){
+  const t=G.time*(.76+.053*i)/Math.sqrt(scale)+.618*i,birth=Math.floor(t),age=t-birth;
+  const a=i*2.4+birth*1.73;
+  if(Math.sin(a*4.2)<-.38)continue;
+  const s=scale*(.015+.014*Math.cos(a)**2)*Math.min(1,(1-age)*3);
+  const px=x+scale*(.17*Math.cos(a)+.082*Math.sin(6*age+a))+dx*age*2;
+  const pz=z+scale*(.235*Math.sin(a)+.074*Math.cos(8*age+a))+dz*age*2;
+  const py=y+scale*age*(.71+.18*Math.cos(a*2));
+  pB.add(box(px,py,pz,s,1.65*s,s,a),[1,.85-.64*age,.16*(1-age)],8);
+  halo(px,py,pz,6*s,7*s,.27);
+ }
+}
+function torchFire(x,y,z){
+ const t=G.time,k=flare(t*1.19+7),m=P.motion,s=Math.sin(P.yaw),c=Math.cos(P.yaw);
+ // Bend away from the actual direction of travel, including strafes.
+ const drag=-Math.min(.23,(m?.speed||0)*.055);
+ const dx=drag*(c*(m?.forward||0)-s*(m?.lateral||0)),dz=drag*(s*(m?.forward||0)+c*(m?.lateral||0));
+ for(let i=0;i<5;i++){
+  const a=i*2.4,r=i?.043:0,len=(i?.24:.39)*(1+.19*k+.27*flare(t*1.49+i*8));
+  tongue(x+r*Math.cos(a),y,z+r*Math.sin(a),i?.075:.134,len,5+a,dx*len*2.7,dz*len*2.7)
+ }
+ sparks(x,y+.21,z,.55,5,dx,dz);
+ halo(x,y+.16,z,1.27,1.37,.36+.06*k);
+ const f=1+.105*k;
+ torchLight=[x+.33*dx,y+.19,z+.33*dz,8.35,1.5*f,.85*f,.38*f]
+}
 function firelight(){
- fire.k=0;
- {
-  const h=.495;
-  for(let i=0;i<10;i++){
-   const a=i*2.4,t=G.time*9+a,r=i%3===0?.09:.216;
-   const len=h*(.96+.284*Math.sin(t)+.16*Math.cos(1.32*t)+.155*(i%3));
-   fire.add(box(hearth.x-.277+Math.sin(a)*r,.332+len*.5,hearth.z-.139+Math.cos(a)*r,.211,len,.194,a),[i%3*.074,0,0],11*16+8);
-  }
-  for(let i=0;i<9;i++){
-   const t=(G.time*(.81+.06*i)+i*.43)%1;
-   const s=.042*(1-t*.81);
-   pB.add(box(hearth.x-.24+Math.sin(i*6.74+t*5)*.196,.51+t*.83,hearth.z-.15+Math.sin(i*4)*.24,s,s*1.38,s,i),[1,.73-.48*t,.09],8);
+ fire.k=halos.k=0;torchLight=null;
+ const x=hearth.x-.285,z=hearth.z-.125,t=G.time,k=flare(t);
+ // Charred billets and scattered coals shining through the gaps.
+ for(let i=0;i<5;i++){
+  const log=box(x+.05,.324+.012*i,z-.37+.212*i,1,1,1,.24*Math.sin(i*8));
+  dB.add(mul(log,S(.69,.136,.133)),[.152,.083,.06],WOOD|2);
+  for(let j=0;j<7;j++){
+   const n=i*7+j,hot=.54+.26*Math.sin(n*71)+.18*flare(t*.6+n);
+   pB.add(mul(log,box(-.286+.082*j,.068,.035*Math.sin(n*9),.076,.023,.058*hot,n*.07)),[hot,.31*hot**3,.016],8)
   }
  }
-
+ const front=box(x-.221,.438,z+.024,1,1,1,1.47);
+ dB.add(mul(front,S(.824,.091,.11)),[.119,.071,.06],WOOD|2);
+ for(let i=0;i<16;i++){
+  const hot=.63+.22*Math.sin(i*37)+.14*flare(t+i);
+  pB.add(mul(front,box(-.368+.048*i,.041*Math.sin(i*9),.055,.029+.04*Math.cos(i)**2,.014,.01,.04)),[hot,.36*hot**3,.023],8)
+ }
+ const draft=.077*Math.sin(t*3.1)+.043*Math.cos(t*5.3);
+ for(let i=0;i<14;i++){
+  const a=i*2.4,r=i<4?.073:i<9?.153:.237;
+  const dx=Math.max(-.124,r*Math.cos(a)),dz=1.32*r*Math.sin(a);
+  const pulse=flare(t*(1.1+.17*Math.cos(a))+a*2);
+  const len=(.787-1.65*r)*(1+.18*k+.38*pulse);
+  tongue(x+dx,.39,z+dz,.204-.39*r,len,a,-dx*.36,draft*len-dz*.27)
+ }
+ sparks(x,.53,z,1,14);
+ halo(x-.14,.66,z,2.35,2.05,.33+.06*k);
+ halo(x-.16,.51,z,1.35,.91,.24+.05*k);
+ const f=1+.14*k;
+ hearthLight=[x,.92+.087*k,z+draft,5.69,1.83*f,.81*f,.28*f];
+ for(let i=0;i<3;i++){
+  const y=1.982+i*.084,cz=hearth.z-.61+.17*i,pulse=flare(.63*t+i);
+  tongue(hearth.x-.23,y,cz,.059,.129+.024*pulse,i*2.1,0,draft*.12);
+  halo(hearth.x-.23,y+.05,cz,.49,.54,.26+.05*pulse);
+ }
 }
 // Pose values are shared by the arm, torso, and footwork. At impact
 // the weapon passes through centre and the lead foot is planted.
@@ -2002,7 +2091,6 @@ function render(){
    band.add(model(b,[0,0,0],[.187,.876,.187]),[.62,.44,.245],WOOD|2);
   }
  };for(const s of stacks)logs(s.x,s.z,s.n,0);logs(pile.x,pile.z-.02,Math.min(pile.n,7),.06);
- for(let i=0;i<5;i++)dB.add(box(hearth.x-.23,.331+.018*i,hearth.z-.51+.225*i,.69,.143,.125,.23*Math.sin(i*8)),[.24,.14,.082],WOOD|2);
  lampPos=null;firelight();
  human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
  human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:P.lit,busy:P.chan||P.row,lean:P.row?.5:0});
@@ -2011,12 +2099,12 @@ function render(){
  if(P.guard&&P.lock){const l=P.lock,a=Math.atan2(l.z-P.z,l.x-P.x);const far={x:P.x-Math.cos(a),z:P.z-Math.sin(a)};mark(far,P,P.side,[.95,.72,.3],P.gT<.28)}
  if(P.listen)for(const r of rings)if(r.src!='P'){const d=hyp(r.x-P.x,r.z-P.z);if(d<18){const k=r.t/.9*2+.3;for(let i=0;i<14;i++){const a=i/14*TAU;dB.add(box(r.x+Math.cos(a)*k,.3,r.z+Math.sin(a)*k,.07,.07,.25,a),[.95,.85,.6].map(v=>v*(1-r.t*.8)),8)}}}
  for(const p of parts)pB.add(box(p.x,p.y,p.z,p.s,p.s,p.s,p.t*3),p.c,p.f||2);
- fire.up();for(const b of actors)b.up();dB.up();pB.up();
+ fire.up();halos.up();for(const b of actors)b.up();dB.up();pB.up();
  // light
  const dl=dayl(),ang=lerp(-1,1,clamp((G.h-6)/13,0,1)),sd=(v=>{const l=hyp(...v);return v.map(q=>q/l)})(dl>0?[ang*-1.1,.95,.55]:[.5,1,-.4]),warm=clamp(1-Math.abs(dl-.4)*2.2,0,1);
  const sc=dl>0?[1.05*dl+.12*warm,.93*dl,.76*dl]:[.1,.13,.2],ac=[lerp(.13,.39,dl),lerp(.16,.43,dl),lerp(.26,.52,dl)];if(G.sleep){for(let i=0;i<3;i++)ac[i]*=.4}
  const lf=sd.map(v=>-v),le=[P.x+sd[0]*45,sd[1]*45,P.z+sd[2]*45],LP=viewM(le,lf,[24,24]);
- const L=[],fl=.92+Math.sin(G.time*13)*.05+Math.sin(G.time*31)*.03;L.push([hearth.x,1.1,hearth.z,6.1*fl,1.83,.81,.28]);if(P.lit)L.push([P.x+Math.cos(P.yaw)*.4,1.9,P.z+Math.sin(P.yaw)*.4,9*fl,1.5,.86,.4]);if(dl<.5)L.push([P.x,2,P.z,3.6,.16,.17,.22]);
+ const L=[hearthLight];if(torchLight)L.push(torchLight);if(dl<.5)L.push([P.x,2,P.z,3.6,.16,.17,.22]);
  if(lampPos){
   const intensity=H?.89:lerp(1.16,.19,dl);
   L.push([...lampPos,(H?7:9.4)*(.985+.015*Math.sin(G.time*7)),intensity,intensity*.72,intensity*.38]);
@@ -2029,7 +2117,11 @@ function render(){
  const pz=.5+.5*(VP[2]*P.x+VP[6]*.9+VP[10]*P.z+VP[14]),px=VP[0]*P.x+VP[4]*.9+VP[8]*P.z+VP[12],py=VP[1]*P.x+VP[5]*.9+VP[9]*P.z+VP[13];gl.uniform3f(U('hole'),px,py,pz);gl.uniform1f(U('holeR'),H?.62:Math.max(.28,1.32/vs));H?gl.uniform4f(U('hr'),H.x-.3,H.z-.3,H.x+H.w+.3,H.z+H.d+.3):gl.uniform4f(U('hr'),0,0,0,0);gl.uniform2f(U('nw'),H?(Math.cos(cam.yaw)>0?H.x+H.w:H.x):-99,H?(Math.sin(cam.yaw)>0?H.z+H.d:H.z):-99);gl.uniform1f(U('asp'),asp);gl.uniform2f(U('res'),CW,CH);gl.uniform1f(U('snow'),snowAmt());gl.uniform1i(U('nl'),nl);
  gl.uniform4fv(U('lt[0]'),L.flatMap(l=>l.slice(0,4)));gl.uniform3fv(U('lc[0]'),L.flatMap(l=>l.slice(4)));
  bindTextures(U);
- for(const h of houses)if(h!=H){h.roof.draw();h.gable.draw()}sRound.draw();sGem.draw();sGrass.draw();drawActors();sC.draw();sB.draw();dB.draw();fire.draw();pB.draw();gl.bindTexture(gl.TEXTURE_2D,null);if(P.inspect)armorSheet();else hud()}
+ for(const h of houses)if(h!=H){h.roof.draw();h.gable.draw()}sRound.draw();sGem.draw();sGrass.draw();drawActors();sC.draw();sB.draw();dB.draw();fire.draw();pB.draw();
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
+ halos.draw();
+ gl.depthMask(true);gl.disable(gl.BLEND);
+ gl.bindTexture(gl.TEXTURE_2D,null);if(P.inspect)armorSheet();else hud()}
 // Keep only nearby vegetation in the instanced passes. Round the centre
 // to four-metre steps so moving the camera rarely rebuilds these buffers.
 let sceneryKey='';
