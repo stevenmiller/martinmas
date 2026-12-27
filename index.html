@@ -304,7 +304,25 @@ if(!gl){$('menu').firstChild.innerHTML='<h1>WebGL 2 is needed</h1><p>Turn on har
 const VS=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in mat4 m;layout(location=6)in vec4 c;
 uniform mat4 vp,lp;uniform float time;out vec3 w,nn;out vec2 uv;out float shade;out vec4 col,ls;
-void main(){vec4 q=m*vec4(p,1.);w=q.xyz;
+uniform vec2 focus,camAxis;
+uniform bool ghost;
+uniform float structures[48];
+flat out float canopy;
+void main(){
+ vec4 q=m*vec4(p,1.);
+ // The last row of the affine instances contains an optional tree base.
+ // Evaluate its silhouette once per vertex. Boughs and trunk fade together.
+ q.w=1.;w=q.xyz;canopy=0.;
+ if(ghost&&(int(c.a)&1)==0){gl_Position=vec4(2.,2.,2.,1.);return;}
+ if(m[2].w<0.)canopy=structures[int(-m[2].w)-1];
+ if(m[2].w>0.){
+  vec2 v=vec2(m[0].w,m[1].w)-focus;
+  float s=m[2].w,r=1.28*s,forward=dot(camAxis,v);
+  float side=abs(dot(vec2(-camAxis.y,camAxis.x),v));
+  float top=(4.6*s-.15)*.82-forward*.57;
+  canopy=smoothstep(-.37,.57,forward)*(1.-smoothstep(r-.2,r+.71,side))*smoothstep(-.36,.64,top);
+  if(ghost&&canopy<.001){gl_Position=vec4(2.,2.,2.,1.);return;}
+ }
 nn=normalize(m[0].xyz*n.x/dot(m[0].xyz,m[0].xyz)+m[1].xyz*n.y/dot(m[1].xyz,m[1].xyz)+m[2].xyz*n.z/dot(m[2].xyz,m[2].xyz));
 // Project the grain in model space so it follows each moving limb or door.
 vec3 size=vec3(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz));
@@ -341,6 +359,9 @@ col=c;ls=lp*q;gl_Position=vp*q;}`;
 const FS=`#version 300 es
 precision highp float;precision highp sampler2DShadow;
 in vec3 w,nn;in vec2 uv;in float shade;uniform highp sampler2DArray tex;in vec4 col,ls;out vec4 o;
+uniform sampler2D underlay;
+uniform bool ghost,roof,portrait;
+flat in float canopy;
 uniform float time,worldSize;uniform bool below;uniform vec3 sd,sc,ac,hole;uniform vec2 focus;uniform vec4 lt[8];uniform vec3 lc[8];uniform float snow,asp,holeR;uniform int nl;uniform vec2 res,nw;uniform vec4 hr;
 uniform sampler2DShadow sm;uniform sampler2D gt;
 uniform highp samplerCubeShadow hearthDepth,torchDepth;
@@ -362,12 +383,23 @@ float fireVisibility(highp samplerCubeShadow depthMap,vec3 ray,vec3 normal){
 }
 float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
 void main(){int f=int(col.a+.5);
-int mat=f>>4; f &= 15;bool own=w.x>hr.x&&w.x<hr.z&&w.z>hr.y&&w.z<hr.w;if((f&1)==1&&own){if(w.y>.34&&(abs(w.x-nw.x)<.75||abs(w.z-nw.y)<.75))discard;}
-else if((f&1)==1&&gl_FragCoord.z<hole.z-.004){vec2 d=gl_FragCoord.xy/res*2.-1.-hole.xy;d.x*=asp;float r=length(d);
- if(below){
-  // Cut back the front of the room without losing the floor boundary.
-  if(w.y>.27&&abs(d.x)<holeR*1.39&&d.y>-.68&&d.y<.77)discard;
- }else if(r<holeR*(.75+.25*h(floor(gl_FragCoord.xy/2.))))discard;}
+int mat=f>>4; f &= 15;
+bool own=w.x>hr.x&&w.x<hr.z&&w.z>hr.y&&w.z<hr.w;
+float opacity=1.;
+if(roof)opacity=.118;
+else if((f&1)==1){
+ if(own&&w.y>.34&&(abs(w.x-nw.x)<.974||abs(w.z-nw.y)<.974))opacity=.165;
+ else if(canopy>.001)opacity=mix(1.,.227,canopy);
+ else if(gl_FragCoord.z<hole.z-.0028){
+  vec2 d=gl_FragCoord.xy/res*2.-1.-hole.xy;
+  d.x*=asp;
+  float radius=below?length(d*vec2(.81,1.1)):length(d*vec2(.96,1.04));
+  float span=own?holeR*.48:holeR;
+  float amount=(1.-smoothstep(span*.84,span*1.55,radius))*smoothstep(.06,.32,w.y);
+  opacity=mix(1.,.155,amount);
+ }
+}
+if((opacity<.999)!=ghost||ghost&&portrait)discard;
 vec3 a=col.rgb;
 if(mat==12){
  float falloff=max(0.,1.-length(uv));
@@ -445,7 +477,14 @@ vec3 rgb=pow(max(a*L,vec3(0.)),vec3(.86));
 
 if(below)rgb=mix(rgb,vec3(.016,.019,.035),.83*smoothstep(5.,13.,distance(w.xz,focus)));
 else rgb=mix(rgb,vec3(.29,.32,.41),.12*smoothstep(4.,14.,distance(w.xz,focus)));
-rgb*=1.-.10*smoothstep(.74,1.23,max(rgb.r,max(rgb.g,rgb.b)));o=vec4(floor(rgb*31.+.5+d*.85)/31.,1.);}`;
+rgb*=1.-.10*smoothstep(.74,1.23,max(rgb.r,max(rgb.g,rgb.b)));rgb=floor(rgb*31.+.5+d*.85)/31.;
+if(ghost){
+ // Every pane samples the exact same opaque frame. Depth testing selects
+ // the nearest surface without accumulating layers of leaves or roof tiles.
+ vec3 scene=texelFetch(underlay,ivec2(gl_FragCoord.xy),0).rgb;
+ rgb=mix(scene,rgb,opacity);
+}
+o=vec4(rgb,1.);}`;
 const SF=`#version 300 es
 precision mediump float;void main(){}`;
 function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(p,x)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};return{p,u:n=>u[n]??(u[n]=gl.getUniformLocation(p,n))}}
@@ -455,8 +494,9 @@ const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]];const h=.5;
 const CUBE=mesh([].concat(...[0,1,2].flatMap(ax=>[-h,h].map(s=>{const f=(u,v)=>{const p=[0,0,0];p[ax]=s;p[(ax+1)%3]=u;p[(ax+2)%3]=v;return p};return quad(f(-h,-h),f(h,-h),f(h,h),f(-h,h))}))));
 const PRISM=mesh([...quad([-h,-h,-h],[h,-h,-h],[h,h,0],[-h,h,0]),...quad([-h,-h,h],[h,-h,h],[h,h,0],[-h,h,0]),[[-h,-h,-h],[-h,-h,h],[-h,h,0]],[[h,-h,-h],[h,-h,h],[h,h,0]]]);
 const CONE=mesh([...Array(7)].map((_,i)=>{const a=i/7*TAU,b=(i+1)/7*TAU;return[[Math.cos(a)/2,-h,Math.sin(a)/2],[Math.cos(b)/2,-h,Math.sin(b)/2],[0,h,0]]}));
+let treeRoot=null;
 class Batch{constructor(m){this.m=m;this.a=new Float32Array(20*256);this.k=0;this.n=0;this.vao=gl.createVertexArray();this.buf=gl.createBuffer();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);for(let i=0;i<5;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}}
- add(m,c,f=0){let k=this.k;if(k+20>this.a.length){const b=new Float32Array(this.a.length*2);b.set(this.a);this.a=b}const a=this.a;for(let i=0;i<16;i++)a[k+i]=m[i];a[k+16]=c[0];a[k+17]=c[1];a[k+18]=c[2];a[k+19]=f;this.k=k+20}
+ add(m,c,f=0){let k=this.k;if(k+20>this.a.length){const b=new Float32Array(this.a.length*2);b.set(this.a);this.a=b}const a=this.a;for(let i=0;i<16;i++)a[k+i]=m[i];if(treeRoot){a[k+3]=treeRoot[0];a[k+7]=treeRoot[1];a[k+11]=treeRoot[2];if(m[13]>.18&&!(f&8))f|=1}a[k+16]=c[0];a[k+17]=c[1];a[k+18]=c[2];a[k+19]=f;this.k=k+20}
  up(){this.n=this.k/20;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.a.subarray(0,this.k),gl.DYNAMIC_DRAW)}
  draw(){if(this.n){gl.bindVertexArray(this.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,this.m.n,this.n)}}}
 const mul=(a,b)=>{const o=Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o};
@@ -680,7 +720,9 @@ function architecture(h,st){
  }
  gable.up();roof.up();h.gable=gable;
 }
+// Apply the same camera fade to the fittings on a wall as to its stonework.
 function furnish(){
+ treeRoot=[0,0,-1];
  const b=T(hearth.x,0,hearth.z),m=(...v)=>trim(b,...v);
  // Stone hearth, sooty recess, mantel and a hanging iron pot.
  m(.53,1.1,0,.44,2.2,1.71,[.46,.41,.39],STONE|3);
@@ -713,6 +755,7 @@ function furnish(){
   sRound.add(box(x,.06+size*1.08,z,size*.62,.11,size*.62),oak,2);
   sRound.add(box(x,.12+size*1.08,z,size*.46,.015,size*.46),iron,2);
  }
+ treeRoot=null;
 }
 const sRound=new Batch(round),sGem=new Batch(gem),sGrass=new Batch(CONE);
 /* ---------- world ---------- */
@@ -726,6 +769,7 @@ function build(){
  const defs=[['home',22,38,8,6,'n'],['cot',36,38,7,6,'n'],['cot',11,26,6,8,'e'],['cot',45,24,6,8,'w'],['cot',13,11,8,6,'s'],['church',27,8,12,7,'s'],['barn',46,9,9,7,'w']];
  const cots=LOOT.cot.slice().sort(()=>Math.random()-.5);
  defs.forEach(([k,x,z,w,d,ds],hi)=>{const h={k,x,z,w,d,i:hi};houses.push(h);
+  treeRoot=[x,z,-1-hi];
   const st=k=='church',wc=st?[.5,.49,.45]:k=='barn'?[.36,.27,.18]:[.7,.63,.49],H=st?3.4:2.4;h.H=H;
   setg(x,z,w,d,1);setg(x+.5,z+.5,w-1,d-1,0);
   sB.add(box(x+w/2,.02,z+d/2,w-.4,.08,d-.4),st?[.48,.47,.42]:[.53,.363,.228],st?STONE|2:FLOOR|2);
@@ -741,6 +785,7 @@ function build(){
    if(k=='cot'){sB.add(box(x+1.2,.28,z+d-1.1,1.1,.4,.9),[.55,.47,.3],2);setg(x+.5,z+d-1.5,1,1,2)}
    if(st){for(let i=0;i<3;i++)for(const q of[-1,1]){sB.add(box(x+w/2+q*2.6,.3,z+2.6+i*1.1,2,.5,.35),[.33,.23,.14],2);setg(x+w/2+q*2.6-1,z+2.5+i*1.1,2,.5,2)}
     sB.add(box(x+w/2,.6,z+1.2,1.6,1.1,.7),[.55,.53,.48],2);setg(x+w/2-1,z+1,2,.5,2);sB.add(box(x+w/2,1.8,z+.65,.12,1.2,.12),[.4,.28,.14],2);sB.add(box(x+w/2,2,z+.65,.7,.12,.12),[.4,.28,.14],2)}}
+  treeRoot=null;
  });
  const hm=houses[0];hearth={x:hm.x+hm.w-1.3,z:hm.z+hm.d-1.6,t:'hearth'};setg(hearth.x-.5,hearth.z-.4,1,1,2);
  sB.add(box(hearth.x,.14,hearth.z,1.2,.26,1.2),[.29,.19,.135],STONE|2);
@@ -777,6 +822,7 @@ function build(){
   if(hyp(x-55,z-40.5)<6||e>5&&rnd()>.08||houses.some(h=>inH(h,x,z,2.2))||hyp(x-32,z-29)<7||hyp(x-trainer.x,z-trainer.z)<2.4||cell(x,z)||doors.some(d=>hyp(d.x-x,d.z-z)<4)||(e>5&&pathD(x,z)<2))continue;tr++;
   grid[(z*2|0)*N+(x*2|0)]=1;
   const size=.88+rnd()*.65,pine=rnd()<.48;
+  treeRoot=[x,z,size];
   sRound.add(box(x,1.22*size,z,.34,2.44*size,.34,rnd()*3),timber,WOOD|1);
   if(pine){
    for(let q=0;q<4;q++)sC.add(box(x,(1.68+q*.82)*size,z,(2.65-q*.5)*size,2.1*size,(2.65-q*.5)*size,rnd()*3),[.14+.03*q,.245+.035*q,.21],LEAF|1);
@@ -792,6 +838,7 @@ function build(){
     }
    }
   }
+  treeRoot=null;
  }
  for(let i=0;i<3000;i++){
   const x=rnd()*64,z=rnd()*64;
@@ -3371,7 +3418,58 @@ function human(e,o){
 }
 function mark(a,b,side,c,big){ // a tick beside b on the side a sees it
  const f=Math.atan2(b.z-a.z,b.x-a.x),r=[-Math.sin(f),Math.cos(f)],q=side=='R'?1:side=='L'?-1:0,k=big?.145:.092;dB.add(mul(mul(T(b.x+r[0]*q*.72,q?1.25:2.2,b.z+r[1]*q*.72),RY(cam.yaw)),mul(RX(Math.PI/4),S(k*.6,k,k))),c,8)}
+// Snapshot only the opaque colour pass. The depth buffer remains live for
+// the closest translucent object. Casters stay solid in every shadow pass.
+const sceneCopy=gl.createTexture();
+let copyW=0,copyH=0;
+const coverAmount=new Float32Array(48);
+function buildingCover(h,c,s){
+ if(inH(h,P.x,P.z)||mode==='title')return 0;
+ // Intersect a narrow bundle of sight lines to the feet and shoulders with
+ // the whole house. Projected clearance softens the transition at corners.
+ const reach=(h.H+1.66)*1.43;
+ let best=0;
+ for(let i=0;i<=14;i++){
+  const t=i/14,d=reach*t,x=P.x+c*d,z=P.z+s*d;
+  const edge=Math.max(h.x-x,x-h.x-h.w,h.z-z,z-h.z-h.d);
+  const a=(1-ease((edge-.04)/1.12))*(1-ease((t-.65)/.35));
+  best=Math.max(a,best)
+ }
+ return best
+}
+function bindScene(U){
+ gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,sceneCopy);
+ if(copyW!==CW||copyH!==CH){
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,CW,CH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  copyW=CW;copyH=CH
+ }
+ gl.uniform1i(U('underlay'),5);gl.uniform1i(U('ghost'),0);gl.uniform1i(U('roof'),0);
+ gl.uniform1i(U('portrait'),+(mode==='title'||P.inspect?.preview===true));
+ const c=Math.cos(cam.yaw),s=Math.sin(cam.yaw);
+ gl.uniform2f(U('camAxis'),c,s);
+ for(const h of houses)coverAmount[h.i]=buildingCover(h,c,s);
+ gl.uniform1fv(U('structures[0]'),coverAmount);
+ gl.activeTexture(gl.TEXTURE0)
+}
+function transparentScenery(U,H){
+ if(mode==='title')return;
+ gl.activeTexture(gl.TEXTURE5);
+ gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,CW,CH);
+ gl.activeTexture(gl.TEXTURE0);
+ gl.uniform1i(U('ghost'),1);
+ sB.draw();sRound.draw();sC.draw();sGem.draw();dB.draw();pB.draw();
+ for(const h of houses)if(h!==H&&Math.abs(P.x-h.x-h.w/2)<24&&Math.abs(P.z-h.z-h.d/2)<24){
+  h.roof.draw();h.gable.draw()
+ }
+ if(H){
+  gl.uniform1i(U('roof'),1);H.roof.draw();H.gable.draw();gl.uniform1i(U('roof'),0)
+ }
+ gl.uniform1i(U('ghost'),0)
+}
 function bindTextures(U,hearthOn=false,torchOn=false){
+ bindScene(U);
  gl.uniform2i(U('castFire'),+hearthOn,+torchOn);
  for(let i=0;i<2;i++){
   gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_CUBE_MAP,fireDepth[i]);
@@ -3420,6 +3518,7 @@ function render(){
  if(!below)dB.add(box(W/2,-.2,W/2,W+96,.1,W+96),[.27,.28,.18]);
  for(const[x,z,s,a]of decals)dB.add(box(x,houseAt(x,z)?.075:.012,z,s,.012,s*.7,a),[.3,.04,.03],2);
  for(const o of doors){
+  treeRoot=o.h.i==null?null:[0,0,-1-o.h.i];
   const hi=o.h.H-.4,dir=(o.hor?o.z<o.h.z+o.h.d/2:o.x<o.h.x+o.h.w/2)?-1:1;
   const a=o.hor?0:Math.PI/2,angle=o.open?dir*(o.hor?1:-1)*Math.PI/2:0;
   const hinge=mul(mul(T(o.x,0,o.z),RY(a)),T(-.75,0,0));
@@ -3437,8 +3536,9 @@ function render(){
   }
   if(!o.open&&(o.bar||o.lock))plank(.75,1.11,.13,1.74,.16,.43,oak,WOOD);
  }
+ treeRoot=null;
  for(const c of cont){if(c.kind=='corpse'){human({x:c.x,z:c.z,yaw:c.yaw,shafts:c.items.some(i=>i.k==='arrows')?c.shafts:null,spd:0,motion:c.stance,armor:c.fresh?slots.map((_,n)=>c.items.find(i=>IT[i.k].slot===n)?.k):null},{dead:1,fall:c.fresh?clamp((G.time-c.fell)/.69,0,1):1,hitSide:c.hitSide||1,legs:[.25,.2,.15],tun:c.fresh?(c.k=='looter'?[.4,.33,.2]:[.42,.18,.14]):[.4,.36,.28],hood:[.3,.25,.2],sick:1,side:'H'});continue}
-  if(c.kind=='shelf'){for(const y of[.3,.8,1.3])dB.add(box(c.x,y,c.z,1.7,.08,.45),oak,WOOD|2);for(const q of[-.85,.85])dB.add(box(c.x+q,.75,c.z,.07,1.5,.45),[.32,.22,.13],2);c.items.forEach((i,n)=>joint.add(box(c.x-.64+(n%5)*.33,1.44-(n/5|0)*.5,c.z,.29,.214,.23),IT[i.k].c,HIDE|2))}
+  if(c.kind=='shelf'){for(const y of[.3,.8,1.3])dB.add(box(c.x,y,c.z,1.7,.08,.45),oak,WOOD|3);for(const q of[-.85,.85])dB.add(box(c.x+q,.75,c.z,.07,1.5,.45),[.32,.22,.13],3);c.items.forEach((i,n)=>dB.add(box(c.x-.64+(n%5)*.33,1.44-(n/5|0)*.5,c.z,.29,.214,.23),IT[i.k].c,HIDE|3))}
   else if(c.kind=='barrel'){
    band.add(box(c.x,.51,c.z,.72,.885,.72),oak,WOOD|2);
    for(const y of [.18,.793,.933])band.add(box(c.x,y,c.z,.754,.061,.754),iron,2);
@@ -3496,6 +3596,7 @@ function render(){
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  halos.draw();
  gl.depthMask(true);gl.disable(gl.BLEND);
+ transparentScenery(U,H);
  gl.bindTexture(gl.TEXTURE_2D,null);if(P.inspect)armorSheet();else hud()}
 // Keep only nearby vegetation in the instanced passes. Round the centre
 // to four-metre steps so moving the camera rarely rebuilds these buffers.
