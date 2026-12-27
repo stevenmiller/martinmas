@@ -767,11 +767,11 @@ void main(){
  if(m[2].w<0.)canopy=structures[int(-m[2].w)-1];
  if(m[2].w>0.){
   vec2 v=vec2(m[0].w,m[1].w)-focus;
-  float s=m[2].w,r=1.28*s,forward=dot(camAxis,v);
+  float s=m[2].w,r=1.46*s,forward=dot(camAxis,v);
   float side=abs(dot(vec2(-camAxis.y,camAxis.x),v));
-  float top=(4.6*s-.15)*.82-forward*.57;
+  float top=(5.67*s-.15)*.82-forward*.57;
   canopy=smoothstep(-.37,.57,forward)*(1.-smoothstep(r-.2,r+.71,side))*smoothstep(-.36,.64,top);
-  if(ghost&&canopy<.001){gl_Position=vec4(2.,2.,2.,1.);return;}
+  if(ghost&&canopy<.001&&side>4.8*s+1.3){gl_Position=vec4(2.,2.,2.,1.);return;}
  }
 nn=normalize(m[0].xyz*n.x/dot(m[0].xyz,m[0].xyz)+m[1].xyz*n.y/dot(m[1].xyz,m[1].xyz)+m[2].xyz*n.z/dot(m[2].xyz,m[2].xyz));
 // Project the grain in model space so it follows each moving limb or door.
@@ -785,6 +785,18 @@ if(mat>=18&&mat<=21){
  float tip=abs(frond.x-.5)+abs(frond.y-.43);
  q.x+=.066*air*tip;q.z+=.019*air;q.y+=.028*air*tip;
  w=q.xyz;uv=frond;
+}
+if(mat>=28){
+ // Keep each tuft anchored at the soil and taper the sway toward the root.
+ float tip=frond.y,above=1.-tip,phase=dot(m[3].xz,vec2(.483,.72));
+ float breeze=.65*sin(1.81*time+phase)+.36*sin(3.44*time-phase*2.2+m[3].x*.3);
+ vec2 facing=normalize(m[0].xz);
+ float light=mat==30?.55:1.;
+ q.xz=m[3].xz+(facing*p.x+vec2(-facing.y,facing.x)*p.z)*size.x;
+ q.xz+=size.y*above*above*vec2(.167,.057)*breeze*light;
+ q.y=lift+size.y*(p.y+.455);
+ nn=normalize(vec3(.45*(n.x*facing.x-n.z*facing.y),.783+.287*above,.45*(n.x*facing.y+n.z*facing.x)));
+ uv=frond;w=q.xyz;
 }
 if(mat==11){
  // A wave travels up each flame. Keep its foot planted as the crest
@@ -813,7 +825,7 @@ if(mat==1&&an.y>.7&&size.z>size.x)uv=uv.yx;
 if(mat==7)uv=p.xz;
 if(mat!=11)shade=clamp(.96+.22*p.y,.73,1.08);
 col=c;
-if(mat>=22){
+if(mat>=22&&mat<28){
  uv=frond;
  col.rgb*=pigment;
 }
@@ -828,6 +840,8 @@ uniform highp sampler2D terrainLayer;
 uniform highp vec4 patchInfo;
 uniform vec4 weather;
 uniform vec2 surveyOffset;
+uniform vec4 footprints[16];
+uniform int contactCount;
 uniform bool ghost,roof,portrait;
 flat in float canopy;
 uniform float time,worldSize;uniform bool below;uniform vec3 sd,sc,ac,hole;uniform vec2 focus;uniform vec4 lt[8];uniform vec3 lc[8];uniform float snow,asp,holeR;uniform int nl;uniform vec2 res,nw;uniform vec4 hr;
@@ -857,14 +871,14 @@ float opacity=1.;
 if(roof)opacity=.118;
 else if((f&1)==1){
  if(own&&w.y>.34&&(abs(w.x-nw.x)<.974||abs(w.z-nw.y)<.974))opacity=.165;
- else if(canopy>.001)opacity=mix(1.,.227,canopy);
- else if(gl_FragCoord.z<hole.z-.0028){
+ else if(canopy>.001)opacity=mix(1.,.173,canopy);
+ if(gl_FragCoord.z<hole.z-.0028){
   vec2 d=gl_FragCoord.xy/res*2.-1.-hole.xy;
   d.x*=asp;
   float radius=below?length(d*vec2(.81,1.1)):length(d*vec2(.96,1.04));
   float span=own?holeR*.48:holeR;
   float amount=(1.-smoothstep(span*.84,span*1.55,radius))*smoothstep(.06,.32,w.y);
-  opacity=mix(1.,.155,amount);
+  opacity=min(opacity,mix(1.,.142,amount));
  }
 }
 if((opacity<.999)!=ghost||ghost&&portrait)discard;
@@ -891,7 +905,12 @@ if((f&4)==4||mat==16){
  vec2 q=min(w.xz,vec2(worldSize)-w.xz);
  float edge=min(q.x,q.y);
  bool country=mat==16&&edge<0.;
- a=texture(gt,clamp(w.xz/worldSize,.00025,.99975)).rgb;
+ vec2 sampleAt=w.xz;
+ if(!below){
+  vec2 fleck=texture(tex,vec3((w.xz+surveyOffset)*.097,21.)).gb-.5;
+  sampleAt+=(fleck*vec2(.128,.061));
+ }
+ a=texture(gt,clamp(sampleAt/worldSize,.00025,.99975)).rgb;
  if(mat==16&&patchInfo.z>0.){
   N=normalize(cross(dFdx(w),dFdy(w)));if(N.y<0.)N=-N;
  }
@@ -905,16 +924,18 @@ if((f&4)==4||mat==16){
   float soil=smoothstep(.435,.59,silk);
   float lane=smoothstep(.573,.72,silk);
   float rim=1.-smoothstep(.034,.317,silk);
-  vec3 tan=mix(vec3(.574,.456,.246),vec3(.35,.243,.156),.5+.5*sin(6.*p.y+1.9*p.x+sin(p.x)));
+  vec2 v=p+surveyOffset;
+  float row=(v.y+.267*v.x+.169*sin(v.x*.724)+.118*sin(v.x*.21))/.83;
+  float ridge=.5+.5*cos(6.283*row+.267*(grain-.5));
+  vec3 tan=mix(vec3(.332,.248,.153),vec3(.536,.429,.262),.27+.63*ridge);
+  tan*=.872+.137*grain+.1*sin(.817*v.y+v.x*.267);
   turf=mix(turf,tan,soil);
   float rut=1.-smoothstep(.034,.079,abs(silk-.801));
   float shoulder=smoothstep(.756,.98,silk);
   vec3 dirt=mix(vec3(.716,.552,.354),vec3(.41,.292,.181),.166+.58*rut+.25*shoulder);
   turf=mix(turf,dirt,lane);
   turf=mix(turf,vec3(.742,.641,.41),rim);
-  turf*=.627+.197*grain+.173*h(floor(.39*p))+.272*moss+.152*(h(floor(p*4.))-.37);
-  float litter=h(floor(p*4.7));
-  if(litter>.924)turf=mix(turf,litter>.971?vec3(.803,.566,.213):vec3(.254,.214,.14),.718);
+  turf*=.814+.148*grain+.084*h(floor(.5*p))+.102*moss+.083*(h(floor(p*4.))-.37);
   a=country?turf:mix(turf,a,smoothstep(.02,1.39,edge));
   if(country){
    float wet=field.y+.064*(moss-.5);
@@ -941,6 +962,28 @@ if((f&4)==4||mat==16){
    if(k==4){mat=13;f=2;}
   }
  }
+ if(mat!=13&&!below){
+  // Use continuous coordinates for the larger stains, retaining the
+  // small stepped marks at a fixed scale in the ground itself.
+  vec2 land=w.xz+surveyOffset;
+  vec3 soil=texture(tex,vec3(land*.064,21.)).rgb;
+  float leafy=smoothstep(-.068,.043,a.g-a.r);
+  float dirt=smoothstep(.048,.131,a.r-a.g);
+  float contrast=leafy+dirt*.688;
+  float damp=smoothstep(.486,.863,soil.x*.6+soil.y*.4);
+  vec2 q=land+.053*(soil.rg-.5);
+  vec3 pebbles=texture(tex,vec3(q*.618,23.)).rgb;
+  vec3 sedge=texture(tex,vec3(q*.498,22.)).rgb;
+  vec3 grain=mix(pebbles,sedge,leafy);
+  float fine=1.-smoothstep(.024,.09,length(fwidth(w.xz)));
+  a*=1.+(grain-.498)*(.397+.207*contrast)*fine;
+  a*=.903+.121*soil.y+.083*soil.r;
+  a=mix(a,a*vec3(.629,.739,.689),damp*(.263+.58*contrast));
+  vec3 glade=vec3(.681,.534,.267);
+  a=mix(a,glade,.118*leafy*smoothstep(.495,.723,soil.g));
+  vec2 bump=vec2(grain.g-.5,soil.b-.5);
+  N=normalize(N+vec3(bump.x,0.,bump.y)*(.24+.116*contrast)*fine);
+ }
 }
 if(mat==13){
  vec2 p=floor(w.xz*16.)/16.;
@@ -960,6 +1003,16 @@ else if(mat==14){
  a*=.84+.14*smoothstep(-1.,.7,vein)+.13*shade;
  if(vein<-.9&&fissure<.41)a*=.67;
  a*=.64+.36*smoothstep(.01,.64,w.y);
+}
+else if(mat>=28){
+ vec4 stem=texture(tex,vec3(uv,float(mat-12)));
+ if(stem.a<.41)discard;
+ float seed=stem.g;
+ float light=.54+.57*smoothstep(.01,.84,1.-uv.y);
+ vec3 tint=mix(col.rgb*vec3(.625,.72,.617),col.rgb*vec3(1.18,1.06,.921),seed);
+ a=tint*light;
+ if(stem.b>stem.r*1.22)a=mix(vec3(.667,.436,.66),vec3(.98,.881,.615),smoothstep(.7,.95,stem.b));
+ else if(stem.r>stem.g*1.21)a=vec3(.79,.596,.247)*(.62+.51*seed);
 }
 else if(mat>=22){
  // The grain and laid fibres follow the cut of each piece.
@@ -1011,11 +1064,21 @@ else if(mat!=0&&mat!=16){
   }
 }
 if((f&2)==0)a=mix(a,vec3(.86,.89,.94),smoothstep(.35,.8,N.y)*snow*(.75+.25*h(floor(w.xz*4.))));
-vec3 s=ls.xyz*.5+.5;float sh=texture(sm,vec3(s.xy,s.z-.0035));if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)sh=1.;
+vec3 s=ls.xyz*.5+.5;
+float sh=1.;
+if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.){
+ // Four cross taps share a slope-dependent bias, retaining the fine
+ // gaps between the shield rim and arm without detaching the heel.
+ vec2 d=vec2(.743,.329)/vec2(textureSize(sm,0));
+ float z=s.z-.00051-.0013*(1.-max(0.,dot(N,sd)));
+ sh=.25*(texture(sm,vec3(s.xy+d.xy,z))+texture(sm,vec3(s.xy-d.xy,z))+
+    texture(sm,vec3(s.xy+vec2(-d.y,d.x),z))+texture(sm,vec3(s.xy+vec2(d.y,-d.x),z)));
+}
 
 float shine=max(dot(N,sd),0.);
  vec3 L=ac*(.807+.193*N.y)+sc*shine*sh;
  if(mat>=18&&mat<=21)L+=vec3(.113,.073,.037);
+ if(mat>=28)L+=sc*(.082+.09*(1.-uv.y))*sh;
  vec3 eye=normalize(vec3(camAxis.x*.82,.57,camAxis.y*.82));
  if(portrait)eye=vec3(.99,.17,0.);
  if(mat==17||mat==25||(mat==0&&a.b>=a.r*.98&&a.r>.317)){
@@ -1029,10 +1092,10 @@ float shine=max(dot(N,sd),0.);
    L+=vec3(.276,.309,.355)*smoothstep(.64,.97,refl.y)*length(sc)*.63;
   }
  }
- if(mat>=22){
+ if(mat>=22&&mat<28){
   float bounce=clamp(dot(N,vec3(-.196,.069,-.904)),0.,1.);
   float rim=pow(1.-abs(clamp(dot(eye,N),-1.,1.)),3.);
-  if(!portrait)L+=vec3(.139,.133,.121)*(.358+.628*length(ac));
+  if(!portrait)L+=vec3(.139,.133,.121)*(.36+.758*length(ac)+.524*(1.-sh)*length(sc));
   L+=vec3(.098,.106,.139)*(.82*bounce+.93*rim)*(length(ac)+.27);
   if(portrait){
    L=mat==25?L:L*.886;
@@ -1053,6 +1116,22 @@ for(int i=0;i<nl;i++){
  if(i==0&&castFire.x)vis=fireVisibility(hearthDepth,-d,N);
  if(i==1&&castFire.y)vis=fireVisibility(torchDepth,-d,N);
  L+=lc[i]*q*q*vis*(.35+.65*max(dot(N,d/max(k,.01)),0.));
+}
+// The soft occlusion under a foot follows the actual ankle. It falls
+// off when that foot lifts, independent of sunlight and fire shadows.
+if(N.y>.56&&(mat==0||mat==1||mat==3||mat==7||mat==9||mat==16)){
+ float shade=1.;
+ for(int i=0;i<contactCount;i++){
+  vec3 delta=w-footprints[i].xyz;
+  delta.y*=1.86;
+  float r=dot(delta,delta);
+  if(r<.24){
+   float tight=1.-smoothstep(.001,.039,r);
+   float spread=1.-smoothstep(.003,.24,r);
+   shade*=1.-(.335*tight+.262*spread)*footprints[i].w;
+  }
+ }
+ L*=shade;
 }
 
 // A four-by-four ordered dither and five bits per channel.
@@ -1100,6 +1179,7 @@ in vec4 col;in vec2 uv;uniform sampler2DArray tex;
 void main(){
  int kind=int(col.a)>>4;
  if(kind>=18&&kind<=21&&texture(tex,vec3(uv,float(kind-6))).a<.432)discard;
+ if(kind>=28&&texture(tex,vec3(uv,float(kind-12))).a<.41)discard;
 }`;
 const PM=prog(VS,FS),PS=prog(VS,foliageDepth);
 function mesh(tris){const d=[];for(const t of tris){const[a,b,c]=t,u=b.map((v,i)=>v-a[i]),v=c.map((q,i)=>q-a[i]);let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const m=a.map((q,i)=>(q+b[i]+c[i])/3-(i==1?.0:0));if(n[0]*m[0]+n[1]*m[1]+n[2]*m[2]<0)n=n.map(q=>-q);const l=hyp(...n);n=n.map(q=>q/l);for(const q of t)d.push(...q,...n)}const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return{b,n:tris.length*3}}
@@ -1107,6 +1187,16 @@ const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]];const h=.5;
 const CUBE=mesh([].concat(...[0,1,2].flatMap(ax=>[-h,h].map(s=>{const f=(u,v)=>{const p=[0,0,0];p[ax]=s;p[(ax+1)%3]=u;p[(ax+2)%3]=v;return p};return quad(f(-h,-h),f(h,-h),f(h,h),f(-h,h))}))));
 const PRISM=mesh([...quad([-h,-h,-h],[h,-h,-h],[h,h,0],[-h,h,0]),...quad([-h,-h,h],[h,-h,h],[h,h,0],[-h,h,0]),[[-h,-h,-h],[-h,-h,h],[-h,h,0]],[[h,-h,-h],[h,-h,h],[h,h,0]]]);
 const CONE=mesh([...Array(7)].map((_,i)=>{const a=i/7*TAU,b=(i+1)/7*TAU;return[[Math.cos(a)/2,-h,Math.sin(a)/2],[Math.cos(b)/2,-h,Math.sin(b)/2],[0,h,0]]}));
+let bootContacts=null;
+function terrainOffset(x,z){
+ if(!surfacePatch||!hillInfo[2])return 0;
+ const u=x-hillInfo[0]-.5,t=z-hillInfo[1]-.5,dim=Math.round(1/hillInfo[2]);
+ const i=Math.floor(u),j=Math.floor(t);
+ if(i<0||j<0||i>=dim-1||j>=dim-1)return 0;
+ const y=k=>(256*hillPixels[k*4]+hillPixels[k*4+1])/1024-8;
+ const p=i+j*dim;
+ return lerp(lerp(y(p),y(p+1),u-i),lerp(y(p+dim),y(p+dim+1),u-i),t-j)-hillInfo[3]
+}
 let bodyRoot=null;
 function onFoot(o,fn,options){
  const previous=bodyRoot;
@@ -1149,7 +1239,7 @@ const atlas=gl.createTexture();
 function makeTiles(){
  const target=gl.TEXTURE_2D_ARRAY;
  gl.bindTexture(target,atlas);
- gl.texStorage3D(target,1,gl.RGBA8,64,64,16);
+ gl.texStorage3D(target,1,gl.RGBA8,64,64,24);
  gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
  gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
  const c=document.createElement('canvas');c.width=c.height=64;
@@ -1264,6 +1354,108 @@ function makeTiles(){
    tuft(30,30,18,17,161,151)
   }
   gl.texSubImage3D(target,0,0,0,l,64,64,1,gl.RGBA,gl.UNSIGNED_BYTE,g.getImageData(0,0,64,64).data)
+ }
+ // Ground flora. Grayscale is a tint mask, ochre and violet are
+ // flower heads. This seed never consumes part of the world sequence.
+ for(let l=16;l<=20;l++){
+  let state=61+l*851;
+  const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+  g.clearRect(0,0,64,64);g.lineCap='round';g.lineJoin='round';
+  const grey=t=>'rgb('+t+','+t+','+t+')';
+  const curve=(x,y,s,t,X,Y,line,v)=>{
+   g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(s,t,X,Y);
+   g.strokeStyle=typeof v==='string'?v:grey(v);g.lineWidth=line;g.stroke()
+  };
+  const leaf=(x,y,u,v,wide,hue)=>{
+   const s=(u-x)*.64,t=(v-y)*.64,r=wide/Math.max(1,hyp(s,t));
+   g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+s-t*r,y+t+s*r,u,v);
+   g.quadraticCurveTo(x+s+t*r,y+t-s*r,x,y);g.fillStyle=typeof hue==='string'?hue:grey(hue);g.fill()
+  };
+  const scatter=l===16?27:l===17?13:l===18?17:l===19?5:14;
+  for(let i=0;i<scatter;i++){
+   const side=(i%2?1:-1),q=(.21+.78*(i+random())/scatter)*side;
+   const x=32+q*(l===17?17:11),u=clamp(x+q*16+(random()-.5)*16,3,61);
+   const v=(l===18?6+39*random():l===17?12+random()*17:5+random()*20+q*q*15);
+   const a=x+(u-x)*.34,b=v-13+random()*18,c=94+139*random();
+   const stem=t=>[x*(1-t)**2+2*a*t*(1-t)+u*t*t,64*(1-t)**2+2*b*t*(1-t)+v*t*t];
+   if(l===19){
+    curve(x,64,a,b,u,v,1.66,c);
+    for(let j=0;j<10;j++)for(const s of [-1,1]){
+     const t=.14+j*.086+(s+1)*.014,[U,V]=stem(t),size=11*Math.sin(.71+t*2.4)+2;
+     leaf(U,V,U+s*size+q*size*.61,V-6*random()-size*.18,2.36,c+(s+1)*16)
+    }
+    continue
+   }
+   if(l===18){
+    const dx=(u-x)*.455,dy=64-v;
+    curve(x,65,x+dx*.23,64-dy*.67,x+dx,v,1.42+random()*1.68,c);
+    if(i%3===0)curve(x+dx,v+1,x+dx+1,v,x+dx+2,v,2.83,233);
+    continue
+   }
+   curve(x,65,a,b,u,v,l===17?1.6:1.48+random()*.97,c);
+   for(let j=0;j<(l===20?4:2);j++){
+    const [X,Y]=stem(.14+.24*random()+j*.088),s=(j%2?side:-side);
+    leaf(X,Y,clamp(X+s*(4+random()*12),1,62),Y-(l===20?7:13+random()*11),l===20?3.2:1.81,c+24)
+   }
+   if(l===17||l===16&&i<5){
+    const [X,Y]=stem(.83),dx=u-X,dy=v-Y;
+    const tone=l===17?'#e2ac47':grey(171+random()*77);
+    for(let j=0;j<7;j++){
+     const s=j%2?1:-1,t=j/7,xx=u-dx*t,yy=v-dy*t;
+     leaf(xx,yy,xx+s*2.48+q*1.35,yy-5.17,1.59,tone)
+    }
+    curve(u,v,u+q,v-3,u+q*2,v-7,1.1,c+11)
+   }
+   if(l===20&&i%2===1){
+    for(let j=0;j<6;j++){
+     const X=u+Math.cos(1.048*j)*2,Y=v+Math.sin(1.048*j)*2.16;
+     g.fillStyle=i<7?'#6872d6':'#6578fe';
+     g.fillRect(Math.round(X)-1,Math.round(Y)-1,3,3)
+    }
+    g.fillStyle='#ffc55e';g.fillRect(u-1,v-1,2.66,2.66)
+   }
+  }
+  gl.texSubImage3D(target,0,0,0,l,64,64,1,gl.RGBA,gl.UNSIGNED_BYTE,g.getImageData(0,0,64,64).data)
+ }
+ // The fine grain of loam, grass and scree is sampled independently of
+ // district size. All layers repeat in both dimensions.
+ const patch=g.createImageData(64,64);
+ const noise=(x,z,n,seed)=>{
+  const step=64/n,i=Math.floor(x/step),j=Math.floor(z/step),s=x/step-i,t=z/step-j;
+  const p=(u,v)=>mapGrain((i+u)%n+seed,(j+v)%n+512);
+  const mix=(a,b,s)=>lerp(a,b,s*s*(3-2*s));
+  return mix(mix(p(0,0),p(1,0),s),mix(p(0,1),p(1,1),s),t)
+ };
+ for(let k=21;k<=23;k++){
+  for(let j=0;j<64;j++)for(let i=0;i<64;i++){
+   const a=noise(i,j,4,k*169),b=noise(i,j,8,k*371),d=noise(i,j,16,k*513),fine=mapGrain(i,j+k*57);
+   const val=78+97*(.352*a+.298*b+.35*d)+34*(fine-.5);
+   const color=k===21?[.6*a+.4*b,.49*d+.38*noise(i,j,4,12)+fine*.13,fine].map(c=>c*255):
+    k===22?[val+16*(a-.5),val+12*(b-.3),val+4*(a-.5)]:[val+5,val,val-4];
+   patch.data.set([...color,255],4*(j*64+i))
+  }
+  g.putImageData(patch,0,0);
+  if(k!==21){
+   let step=0;
+   const rand=()=>mapGrain(++step,k*37);
+   g.lineCap='round';
+   for(let i=0;i<(k===22?388:186);i++){
+    const x=rand()*64,y=rand()*64,tone=rand(),n=rand();
+    if(k===22){
+     const hue=tone<.43?'#362d1a8b':tone<.86?'#d8c5797d':'#75632abd';
+     const w=1+rand()*4.11,s=(rand()-.42)*4;
+     for(const dx of x>59?[0,-64]:[0])for(const dy of y<6?[0,64]:[0]){
+      g.strokeStyle=hue;g.lineWidth=.85+.68*n;g.beginPath();g.moveTo(x+dx,y+dy);
+      g.quadraticCurveTo(x+dx+.42*s,y+dy-.72*w,x+dx+s,y+dy-w);g.stroke()
+     }
+    }else{
+     const w=.68+rand()**3*4.15;
+     dot(Math.floor(x),Math.floor(y)+1,w,1.4,'#311d1883');
+     dot(Math.floor(x),Math.floor(y),w,Math.min(1.82,.92*n+1),tone<.7?'#bfb09688':'#615036aa')
+    }
+   }
+  }
+  gl.texSubImage3D(target,0,0,0,k,64,64,1,gl.RGBA,gl.UNSIGNED_BYTE,g.getImageData(0,0,64,64).data)
  }
 }
 makeTiles();
@@ -1382,6 +1574,28 @@ function sprayMesh(){
  };
  return {b:upload(vertices),uv:upload(coords),n:vertices.length/6}
 }
+// Bent sheets with crossed roots keep the meadow legible during an orbit.
+function meadowMesh(){
+ const shape=[],uv=[];
+ for(let j=0;j<2;j++){
+  const ang=.13+j*1.593,cs=Math.cos(ang),sn=Math.sin(ang);
+  function put(u,v){
+   const a=u-.5,b=.22*v*v-.027;
+   shape.push(a*cs-b*sn,v-.5,a*sn+b*cs,.66*a*cs-.32*sn,.71+.29*v,.66*a*sn+.32*cs);
+   uv.push(.011+.978*u,.987-.974*v)
+  }
+  for(const [a,b] of [[0,.51],[.51,1]]){
+   put(0,a);put(0,b);put(1,b);
+   put(0,a);put(1,b);put(1,a)
+  }
+ }
+ const upload=data=>{
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return b
+ };
+ return {b:upload(shape),uv:upload(uv),n:shape.length/6}
+}
+const meadow=meadowMesh();
 const spray=sprayMesh();
 let sLeaf=new Batch(spray);
 const timber=[.34,.205,.125],oak=[.49,.31,.18],rock=[.49,.47,.46],iron=[.2,.19,.21],brass=[.97,.64,.21];
@@ -1782,7 +1996,7 @@ function furnish(){
  }
  treeRoot=null;
 }
-let sRound=new Batch(round),sGem=new Batch(gem),sGrass=new Batch(CONE);
+let sRound=new Batch(round),sGem=new Batch(gem),sGrass=new Batch(meadow);
 /* ---------- world ---------- */
 const surfaceSize=144,N=surfaceSize*2;let W=surfaceSize,grid,houses,cont,doors,stacks,graves,ground,sB,sC,hearth,pile,bed,POI;
 const cell=(x,z)=>{const i=x*2|0,j=z*2|0;return x<0||z<0||x>=W||z>=W?outsideCell(x,z):grid[j*N+i]};
@@ -1940,8 +2154,8 @@ function paint(){
  for(let i=0;i<W*W*2;i++){
   const x=rnd()*size,z=rnd()*size,s=4+rnd()*14;
   const dark=x>=1376&&z>=1056||x<430&&z>1480;
-  g.fillStyle=pick2(dark?['#434f30','#323f2c','#4d5926','#776539','#5d632d']:['#7e823e','#414d30','#70713d','#59592f','#928446'])+'88';
-  g.fillRect(x,z,s,s*.7)
+  g.fillStyle=pick2(dark?['#434f30','#323f2c','#4d5926','#776539','#5d632d']:['#7e823e','#414d30','#70713d','#59592f','#928446'])+'62';
+  g.beginPath();g.ellipse(x,z,s*.918,s*.519,1.17*Math.sin(x*.07+z*.08),0,TAU);g.fill()
  }
  paintDistricts(g);
  g.lineCap='round';for(const[w,s]of[[51,'#88603780'],[38,'#98754ddd'],[27,'#ba925eee'],[8,'#98764980']])for(const p of PATHS){g.strokeStyle=s;g.lineWidth=w;g.beginPath();g.moveTo(p[0]*16,p[1]*16);g.lineTo(p[2]*16,p[3]*16);g.stroke()}
@@ -1964,7 +2178,7 @@ function paint(){
  for(let i=0;i<W*W*13;i++){
   const x=rnd()*size|0,y=rnd()*size|0;
   g.fillStyle=pick2(['#2d33255a','#e2b55159','#36221a46','#c97926a1','#eac57561']);
-  g.fillRect(x,y,1+(rnd()*4|0),1+(rnd()*2|0));
+  g.fillRect(x,y,.7+rnd()*1.56,.78+rnd()*.547);
  }
  streetPaving(g);
  for(const h of houses){
@@ -1994,7 +2208,7 @@ function paint(){
 function uploadGround(c){
   if(!below)landImage=c;
   if(atlasPass)return;
-  gT=gT||gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,gT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.activeTexture(gl.TEXTURE0)}
+  gT=gT||gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,gT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.activeTexture(gl.TEXTURE0)}
 function addCont(x,z,kind,items,h){const c={t:'cont',x,z,kind,items,h,yaw:0,name:{chest:'chest',barrel:'barrel',shelf:'your shelf',corpse:'the dead'}[kind]};cont.push(c);if(kind!='corpse')setg(x-.5,z-.3,1,.5,2);return c}
 function doorCells(d,v){d.hor?setg(d.x-.75,d.z-.25,1.5,.5,v):setg(d.x-.25,d.z-.75,.5,1.5,v)}
 const solid=v=>v>0;
@@ -4183,8 +4397,8 @@ function coastGround(){
  paintLanes(g);
  for(let i=0;i<W*W*(atlasPass?.86:11);i++){
   const x=rnd()*size|0,z=rnd()*size|0,big=i%5===0;
-  g.fillStyle=pick2(big?brush:['#1c201e','#dcad6a','#f6dd99','#495031','#512e24'])+(big?'29':'63');
-  g.fillRect(x,z,1+rnd()*(big?21:4),1+rnd()*(big?10:2.4))
+  g.fillStyle=pick2(big?brush:['#1c201e','#dcad6a','#f6dd99','#495031','#512e24'])+(big?'24':'56');
+  g.fillRect(x,z,.75+rnd()*(big?5.6:1.88),.69+rnd()*(big?3.56:.739))
  }
  streetPaving(g);
  for(const {x,z,w,d} of houses)for(let i=2;i<18;i+=2){g.fillStyle='#1f151719';g.fillRect(x*16-i,z*16-i,w*16+2*i,d*16+2*i)}
@@ -5672,7 +5886,7 @@ function landscapeOf(key){
   houses=[];doors=[];cont=[];stacks=[];ground=[];POI=[];features=[];braziers=[];effects=[];people=[];routes=[];
   regionRoads=[];ramparts=[];parapets=[];stairs=[];treeRoot=null;deckH=0;E=[];trainer={x:-10000,z:-10000};
   G={...G,gates:{...G.gates}};
-  sB=new Batch(CUBE);sC=new Batch(CONE);sRound=new Batch(round);sGem=new Batch(gem);sGrass=new Batch(CONE);
+  sB=new Batch(CUBE);sC=new Batch(CONE);sRound=new Batch(round);sGem=new Batch(gem);sGrass=new Batch(meadow);
   sLeaf=new Batch(spray);
   // Briar Vale is always the first landscape constructed at boot.
   if(draft)draftPrep();
@@ -9667,12 +9881,9 @@ function weapon(b,i,lit){if(!i)return;const m=(t,s,c,f=0)=>dB.add(mul(mul(b,T(..
   const grip=mul(b,RZ(-Math.PI/2));
   band.add(model(grip,[0,(start+end)/2,0],[r,end-start,r]),c,metal?2:WOOD|2)
  };
- if(k=='knife'){
-  m([.015,0,0],[.19,.044,.05],wd);
-  m([.115,0,0],[.032,.126,.062],brass);
-  m([.241,0,0],[.235,.065,.027],ir);
-  m([.235,.03,0],[.224,.017,.031],[.98,.94,.82]);
-  joint.add(model(b,[.354,.005,0],[.082,.054,.026]),ir,2);
+ if(bladed.has(k)){
+  hilt(b,k);
+  bladeSets[k].steelwork.add(b,[.679,.754,.817],STEEL|2)
  }else if(k==='axe'||k==='bill'||k==='spear'){
   const pole=k!=='axe',bill=k==='bill',len=handling[k].length;
   const start=bill?-.24:pole?-.464:-.11,end=len-(bill?.41:pole?.34:.033);
@@ -9700,27 +9911,6 @@ function weapon(b,i,lit){if(!i)return;const m=(t,s,c,f=0)=>dB.add(mul(mul(b,T(..
   ring(.495,.113,.167,iron);
   for(let n=0;n<6;n++)flange.add(mul(b,RX(n*Math.PI/3)),n%2?steel:bright,2);
   joint.add(model(b,[.606,0,0],[.076,.077,.077]),gilt,2)
- }else if(k==='falchion'||k==='sword'||k==='longsword'||k==='thorn'){
-  const wide=k==='falchion',long=k==='longsword';
-  const pommel=long?-.316:-.154;
-  for(let i=0;i<(long?10:6);i++)m([pommel+.035+i*.039,0,0],[.04,.049,.048],i%2?timber:wd);
-  joint.add(model(b,[pommel,0,0],[.09,.084,.084]),long?bright:brass,2);
-  m([.112,0,0],[.055,long?.34:.263,.06],long?steel:gilt);
-  for(const q of [-1,1])joint.add(model(b,[.128,(long?.174:.126)*q,0],[.067,.057,.063]),brass,2);
-  const len=handling[k].length-.131;
-  const edge=mul(mul(b,T(.131+len*.5,0,0)),RZ(-Math.PI/2));
-  blade.add(mul(edge,S(wide?1.95:long?1.59:1.37,len,1)),[.79,.855,.91],2);
-  m([.393,0,0],[.491,.017,.044],steel);
-  m([.155,0,0],[.069,.101,.065],bright);
-  if(k==='thorn'){
-   for(const q of [-1,1]){
-    const bough=mul(mul(b,T(.148,q*.135,0)),RZ(q*.755));
-    dB.add(model(bough,[.031,0,0],[.127,.034,.057]),gilt,2)
-   }
-   m([.277,0,0],[.239,.022,.052],brass);
-   joint.add(model(b,[.118,0,0],[.088,.099,.088]),wine,2);
-   ring(-.16,.096,.029,gilt)
-  }
  }
  else if(k=='cudgel'){shaft(-.09,.635,.065,timber);ring(.485,.131,.281,oak);ring(.381,.14,.045,steel);ring(.588,.142,.05,steel);joint.add(model(b,[.63,0,0],[.128,.139,.136]),timber,WOOD|2)}else if(k=='torch'){m([.22,0,0],[.6,.06,.06],wd);if(lit){
   m([.483,0,0],[.125,.106,.105],iron);
@@ -10137,18 +10327,59 @@ const kneeShell=tailor(patch=>contour(patch,[
  [-.034,.086,-.019,.064,.941],[.006,.093,-.012,.067,.959],
  [.038,.083,-.011,.063,1.039],[.056,.067,-.013,.055,.992],
  [.065,.054,-.016,.043,.893],[.068,.04,-.016,.031,.735]
-],24,2,(x,y,z,t,a,v,c,s)=>[x+.008*bell(s,.19)*c,y-.017*s*s,z,t]));
+],24,2,(x,y,z,t,a,v,c,s)=>[x+.015*bell(s,.176)*c,y-.023*s*s+.009*bell(s,.27),z,t*(.92+.13*bell(s,.235))]));
 const shoulderShell=tailor(patch=>contour(patch,[
  [-.055,.092,-.089,.085,.759],[-.049,.098,-.096,.089,1.031],
  [-.043,.096,-.095,.088,.991],[-.007,.095,-.096,.087,.976],
  [.034,.082,-.086,.077,.982],[.063,.057,-.069,.058,1.008],
  [.078,.016,-.037,.031,.855],[.08,-.006,-.011,.004,.706]
-],24,2,(x,y,z,t,a,v,c,s)=>[x,y-.278*z,z-.011*v,t]));
+],24,2,(x,y,z,t,a,v,c,s)=>[x+.004*c,y-.426*z-.012*v-.009*c*c,z-.026*v,t*(.93+.07*Math.cos(4*a))]));
 const lames=tailor(patch=>contour(patch,[
  [-.044,.089,-.081,.078,.726],[-.037,.094,-.087,.082,.832],
  [-.032,.091,-.086,.079,.994],[.032,.083,-.081,.073,1],
  [.043,.074,-.077,.069,.737]
-],20,2,(x,y,z,t,a,v,c,s)=>[x,y-.023*s,z,t]));
+],20,2,(x,y,z,t,a,v,c,s)=>[x,y-.032*s-.008*c,z,t]));
+// Narrow steel splints fastened to the outside of a leather cuff.
+// Fold back both edges, leave space between each strip for the welt.
+function splintedCuff(upper){
+ const count=upper?7:6;
+ const height=upper?.187:.179,top=upper?-.061:-.06;
+ const measures=v=>upper?[.076+.009*v,.065+.009*v]:[.049+.022*v,.042+.023*v];
+ const panel=(a,v,f=0)=>{
+  const [x,z]=measures(v),u=Math.sin(a);
+  return [(x+f)*Math.cos(a),top-height*(1-v)-.014*(upper?u:1-u)*v,(z+f)*u]
+ };
+ const leather=tailor(patch=>patch(28,8,(u,v)=>{
+  const a=u*TAU;
+  const [x,y,z]=panel(a,v);
+  return [x,y,z,(v<.15||v>.81)?.69:.893]
+ }));
+ const iron=tailor(patch=>{
+  for(let j=0;j<count;j++){
+   const a=Math.PI*.5+(j-(count-1)*.5)*.455;
+   patch(8,10,(u,v)=>{
+    const edge=2*u-1,h=.067+.866*v;
+    const width=(.174+.016*(j%2))*(.9+.1*Math.sin(v*Math.PI));
+    const r=.001+.006*(1-edge*edge);
+    const [x,y,z]=panel(a+width*edge,h,r);
+    const rim=u<.15||u>.85;
+    return [x,y+.005*(.5-v)*edge*edge,z,rim?.51:(v<.1||v>.92?.746:1)]
+   },false)
+  }
+ });
+ const studs=tailor(patch=>{
+  for(let j=0;j<count;j++)for(const v of [.173,.827]){
+   const a=Math.PI*.5+(j-(count-1)*.5)*.455;
+   const [x,y,z]=panel(a,v,.0077);
+   patch(8,5,(u,t)=>{
+    const r=.0051*Math.sin(t*Math.PI);
+    return [x+Math.cos(u*TAU)*r,y-.0051*Math.cos(t*Math.PI),z+Math.sin(u*TAU)*r]
+   })
+  }
+ });
+ return {leather,iron,studs}
+}
+const armSplints=splintedCuff(true),wristSplints=splintedCuff(false);
 function makeHand(gripped){
  return tailor(patch=>{
   contour(patch,[
@@ -10160,9 +10391,9 @@ function makeHand(gripped){
    patch(9,10,(u,v)=>{
     const a=u*TAU,phi=gripped?3.34*(1-v):.953*(1-v)**1.46;
     const radius=r*(.917+.083*bell(v-.45,.163)-.078*bell(v-.731,.039))*lerp(.084,1,ease(v*6));
-    const py=gripped?.007-length*.378*Math.sin(phi):-.002-length*(1-v);
-    const pz=gripped?.026*Math.cos(phi):.013-.038*(1-v)**2;
-    const fold=.201*bell(v-.74,.057)+.181*bell(v-.443,.045);
+    const py=gripped?.007-length*.378*Math.sin(phi):-.002-length*(1-v)*(1-(.14-.028*n)*(1-v));
+    const pz=gripped?.026*Math.cos(phi):.013-(.052-.005*n)*(1-v)**1.61;
+    const fold=.196*bell(v-.74,.057)+.181*bell(v-.443,.045);
     return [x+radius*Math.cos(a)+(1-v)*n*.0018,py-radius*Math.sin(a)*Math.sin(phi),pz+radius*Math.sin(a)*Math.cos(phi),.96-fold-.213*(1-v)**3]
    })
   };
@@ -10181,23 +10412,23 @@ const restingPalm=makeHand(false),closedPalm=makeHand(true);
 // above it, and the straps and rivets that must stay flush with the surface.
 const doublet=[
  [-.022,.146,-.158,.195,.651],[.025,.14,-.147,.183,.729],[.055,.13,-.136,.172,.774],
- [.093,.125,-.128,.167,.829],[.121,.122,-.123,.161,.784],
- [.139,.133,-.132,.174,.936],[.171,.126,-.136,.176,.944],
- [.215,.125,-.132,.177,.905],[.26,.135,-.135,.182,.967],
- [.315,.143,-.137,.194,.997],[.376,.143,-.139,.213,1.019],
- [.411,.135,-.129,.219,1],[.451,.121,-.112,.225,.946],
- [.488,.107,-.105,.217,.941],[.512,.095,-.099,.178,.849],
- [.538,.082,-.093,.116,.821],[.552,.078,-.083,.078,.669]
+ [.093,.119,-.121,.161,.829],[.121,.113,-.117,.149,.784],
+ [.139,.127,-.125,.161,.936],[.171,.117,-.123,.155,.944],
+ [.215,.119,-.127,.165,.905],[.26,.132,-.135,.177,.967],
+ [.315,.143,-.143,.196,.997],[.376,.149,-.141,.209,1.019],
+ [.411,.138,-.136,.218,1],[.451,.119,-.117,.222,.946],
+ [.488,.104,-.113,.211,.941],[.512,.093,-.106,.176,.849],
+ [.538,.081,-.099,.12,.821],[.552,.074,-.086,.078,.669]
 ];
 function fabricPoint(a,v,extra=0){
- const [y,f,b,w,t]=drape(doublet,v),c=softPower(Math.cos(a),.895),s=softPower(Math.sin(a),.895);
+ const [y,f,b,w,t]=drape(doublet,v),c=softPower(Math.cos(a),.967),s=softPower(Math.sin(a),.965);
  const diagonal=Math.sin(a*2.21)*.042;
  const crease=bell(y-.196-.041*s,.012)+.64*bell(y-.253+.027*c-.036*s,.012)+
   .641*bell(y-.366-.127*s*s,.013)+.641*bell(y-.152-diagonal,.009);
  const valley=bell(y-.376,.087)*bell(s,.176);
- const r=extra-(.0037*crease+.0047*valley)/(1+86*extra);
+ const r=extra-(.0051*crease+.0068*valley)/(1+86*extra);
  const x=(f+b)*.5+c*((f-b)*.5+r);
- return [x,y,s*(w+r),t*(1-(.155*crease+.076*valley)/(1+79*extra))]
+ return [x,y-.021*Math.abs(s)**3*bell(y-.509,.052),s*(w+r),t*(1-(.155*crease+.076*valley)/(1+79*extra))]
 }
 const linenShirt=tailor(patch=>patch(48,42,(u,v)=>fabricPoint(u*TAU,v)));
 const neckBand=tailor(patch=>contour(patch,[
@@ -10363,6 +10594,100 @@ const billHead=forged([[-.118,-.065],[.152,-.082],[.411,-.027],[.121,.036],[-.04
 const billEdge=forged([[-.087,.047],[.088,.014],[.031,.153],[-.179,.196],[-.017,.097]],.018);
 const spearTip=forged([[.014,0],[.106,-.077],[.219,-.053],[.341,0],[.219,.053],[.106,.077]],.018);
 const flange=forged([[.387,.028],[.586,.025],[.578,.092],[.522,.125],[.455,.106]],.013);
+// The weapon and its suspended sheath share a section profile. Local +X
+// follows the blade. The guard stays 11 cm beyond the centre of the grip.
+const bladed=new Set(['sword','longsword','falchion','thorn','knife']);
+const bladeSets={};
+for(const kind of bladed){
+ const long=kind==='longsword',wide=kind==='falchion',short=kind==='knife',thorn=kind==='thorn';
+ const len=handling[kind].length-.124;
+ const width=short?.024:long?.038:wide?.041:.035;
+ const handle=short?.173:long?.362:.219;
+ const arc=short?.067:long?.16:wide?.105:.126;
+ function profile(v){
+  const end=wide?.849:short?.61:.774;
+  const u=ease((v-end)/(1-end));
+  const taper=wide?1-.124*v+.247*ease((v-.32)/.539):1-v*(long?.44:.314);
+  const w=width*taper*(1-.983*u);
+  const middle=wide?.028*v**3-.016*u:short?.01*u:0;
+  return {w,middle,t:.0116*(1-.34*v-.637*u)}
+ }
+ const steelwork=tailor(patch=>{
+  // A narrow fuller runs between the two sharpened bevels.
+  for(const q of [-1,1])patch(24,22,(u,v)=>{
+   const {w,middle,t}=profile(v),s=2*u-1,r=Math.abs(s);
+   const groove=bell(r,.203)*(1-ease((v-.626)/.255));
+   const edge=ease((r-.71)/.31);
+   const depth=t*(.66+.482*(1-r)-.412*groove)*(1-.962*edge);
+   const tint=.793-.278*groove+.577*edge+.044*Math.sin(v*TAU);
+   const hue=thorn&&r<.094&&v<.41?[1.319,.854,.379]:tint;
+   return [.124+v*len,middle+s*w,q*depth,hue,u*.104,v*len]
+  },false,q<0)
+ });
+ const sheath=tailor(patch=>patch(24,22,(u,v)=>{
+  const {w,middle,t}=profile(v),a=u*TAU;
+  const y=softPower(Math.cos(a),.777),z=-softPower(Math.sin(a),.688);
+  const embossed=.0014*bell(Math.abs(y)-.818,.098);
+  return [len*v,middle+(w+.009)*y,z*(t+.007+embossed),.91+.137*Math.abs(y)-.19*bell(y,.058),u*.25,v*len]
+ }));
+ const mounts=tailor(patch=>{
+  for(const [low,high,type] of [[0,.042,0],[.119,.139,1],[.268,.288,1],[.918,1.006,2]]){
+   if(short&&type===1&&low<.2)continue;
+   patch(24,8,(u,v)=>{
+    const a=u*TAU,y=softPower(Math.cos(a),.727),z=-softPower(Math.sin(a),.655);
+    const s=lerp(low,high,v),{w,middle,t}=profile(Math.min(1,s));
+    const rim=.0024*Math.sin(Math.PI*v)**6;
+    const relief=type===2?.963*(1-ease((s-.99)/.016)):1;
+    return [len*s,middle+(w+.012+rim)*y*relief,z*(t+.011+rim)*relief,
+     type===1?[.254,.182,.144]:.77+.291*(v<.231||v>.762?1:0)]
+   })
+  }
+ });
+ const guard=tailor(patch=>contour(patch,[
+  [-1,.006,-.009,.007,.743],[-.97,.017,-.017,.016,.938],[-.88,.014,-.012,.012,.916],
+  [-.846,.011,-.009,.012,.643],[-.631,.008,-.009,.013,.989],
+  [-.28,.012,-.011,.015,.981],[-.193,.018,-.018,.021,.944],
+  [0,.019,-.021,.023,.859],[.193,.018,-.018,.021,.944],[.28,.012,-.011,.015,.981],
+  [.631,.008,-.009,.013,.989],[.846,.011,-.009,.012,.643],[.88,.014,-.012,.012,.916],
+  [.97,.017,-.017,.016,.938],[1,.006,-.009,.007,.743]
+ ],16,1,(x,y,z,t)=>[.109+x+(wide?.042*Math.sign(y):long?.012:.024)*y*y,arc*y,z,t],.694));
+ const grip=tailor(patch=>patch(16,long?56:36,(u,v)=>{
+  const a=u*TAU,f=softPower(Math.cos(a),.873),g=softPower(-Math.sin(a),.816);
+  const rib=.5+.5*Math.cos((v*(long?14:9)+u)*TAU);
+  const r=(short?.017:.021)+.004*v+.0019*rib;
+  return [.099-handle*(1-v),r*f,r*.877*g,.782+.317*rib]
+ }));
+ bladeSets[kind]={steelwork,sheath,mounts,guard,grip,handle,long,short,thorn}
+}
+function hilt(b,k){
+ const {guard,grip,handle,long,short,thorn}=bladeSets[k];
+ const metal=thorn?gilt:long?[.481,.522,.566]:[.701,.421,.172];
+ guard.add(b,metal,STEEL|2);
+ grip.add(b,thorn?wine:[.205,.094,.049],TANNED|2);
+ const end=.089-handle;
+ const pommel=mul(mul(b,T(end,0,0)),RX(1.571));
+ const r=short?.049:.071;
+ band.add(model(pommel,[0,0,0],[r,.042,r]),metal,2);
+ for(const q of [-1,1]){
+  joint.add(model(pommel,[0,.022*q,0],[r*.72,.015,r*.72]),thorn?wine:steel,2);
+  joint.add(model(pommel,[0,.031*q,0],[.016,.009,.016]),metal,2)
+ }
+ if(thorn)joint.add(model(b,[.115,0,0],[.06,.062,.055]),wine,2)
+}
+function sheathedBlade(waist,kind,show,shift){
+ const m=mul(mul(mul(waist,T(.035,.045,.24)),RY(-.074)),RZ(-2.342+shift));
+ const d=bladeSets[kind];
+ d.sheath.add(m,d.thorn?[.306,.076,.047]:[.243,.12,.077],TANNED|2);
+ d.mounts.add(m,d.long?[.492,.539,.582]:[.707,.477,.18],STEEL|2);
+ const strap=(dx,at)=>{
+  const end=xyz(mul(m,T(at,0,.007))),start=xyz(mul(waist,T(dx,.058,.176)));
+  spar(dB,start,end,.021,.027,[.233,.105,.043],HIDE|2);
+  joint.add(model(m,[at,0,.022],[.023,.023,.015]),brass,2)
+ };
+ strap(.063,.13*(handling[kind].length-.124));
+ if(!d.short)strap(-.125,.278*(handling[kind].length-.124));
+ if(show)hilt(mul(m,T(-.121,0,0)),kind)
+}
 function knifeModel(b){
  dB.add(model(b,[-.076,0,0],[.152,.047,.038]),timber,WOOD|2);
  dB.add(model(b,[.002,0,0],[.024,.095,.051]),brass,2);
@@ -11495,7 +11820,7 @@ function pairedGrip(sword,kind,trunk,hip,breath){
  const axis=mul(RY(sword[3]),RZ(sword[4])).slice(0,3);
  const offset=kind==='bill'?.373:-.178;
  const pivot=q=>{
-  const socket=mul(trunk,T(0,(.456+breath)*1.083,q*.194)).slice(12,15);
+  const socket=mul(trunk,T(0,(.442+breath)*1.083,q*.181)).slice(12,15);
   socket[1]-=hip;return socket
  };
  const near=pivot(1),far=vAlong(pivot(-1),axis,-offset);
@@ -11506,7 +11831,7 @@ function pairedGrip(sword,kind,trunk,hip,breath){
  }
  return {grip,off:vAlong(grip,axis,offset)}
 }
-const drawActors=(level=mode==='title'||P.inspect?.preview||cam.s<2.7?0:chart||cam.s>7?2:1)=>{
+const drawActors=(level=mode==='title'||P.inspect?.preview||cam.s<4.69?0:chart||cam.s>7?2:1)=>{
  for(const b of actors)b.draw(level)
 };
 function human(e,o){return onFoot(e,emitHuman,o)}
@@ -11565,13 +11890,17 @@ function emitHuman(e,o){
  const pelvisYaw=pose.hips+.261*raise+.146*wide-.122*wl-.053*pivot;
  const hipsX=-.045*seat+lunge*drive-.074*loaded+.105*bash-.054*flinch-.07*cr;
  const natural=(1-mv)*(1-stance)*(1-groundContact)*(1-seat)*(1-pose.power)*(1-raise)*(1-guard);
- const rest=natural*(.824+.176*Math.cos(G.time*.521+look.phase));
- const hipsZ=-.025*rest+.036*sway+.038*loaded-.044*drive-.052*bash-.021*pivot*mv;
+ const rest=natural*(.853+.117*Math.cos(G.time*.521+look.phase));
+ // Set the weight over one heel, let the other knee soften, and relax
+ // each wrist independently. The weight shift blends out before a step.
+ const settleWeight=natural*(o.preview?.81:Math.tanh(2.13*Math.cos(.474*G.time+look.phase)));
+ const looseHand=rest*(.67+.33*Math.sin(.937*G.time+look.phase));
+ const hipsZ=-.034*settleWeight+.036*sway+.038*loaded-.044*drive-.052*bash-.021*pivot*mv;
  const breath=o.dead?0:Math.sin(G.time*(2.19+look.phase*.065)+look.phase)*.0058;
  const thigh=.441,calf=.446;
  // Hip height follows the contact foot. During the flight phase of a run
  // the pelvis rises while the trailing heel folds up behind the body.
- let hip=.979-cr-limp-.234*slump-.027*settle-.068*wide-.021*guard-.059*drive-.064*bash-.135*evade
+ let hip=.976-cr-limp-.234*slump-.027*settle-.068*wide-.021*guard-.059*drive-.064*bash-.135*evade
   -mv*(.038+.022*run+(.027+.028*run)*Math.cos(phase*2-1.73))-.034*flinch;
  if(mounted){
   const rising=Math.sin(Math.PI*seat)*.136;
@@ -11582,12 +11911,27 @@ function emitHuman(e,o){
  for(const q of [-1,1]){
   const f=motion?.feet[q>0?1:0],heel=f?.h||0;
   const front=q===-1,reach=front?drive*lunge+bash*.123:-.032*loaded;
-  const x=lerp((f?.fx??(-q*.046))-.048*q*rest+reach*(1-mv),-.027+q*.016,groundContact);
-  const z=lerp((f?.fz??(q*.118))+.021*rest*q,q*(.21+.119*slump),groundContact);
+  const x=lerp((f?.fx??(-q*.046))-.061*q*rest+reach*(1-mv),-.027+q*.016,groundContact);
+  const z=lerp((f?.fz??(q*.118))+.012*rest*q,q*(.21+.119*slump),groundContact);
   const toe=lerp((f?.angle??q*.13)+.077*q*rest+pose.hips*(front?.24:.63),q*.536,groundContact);
   const root=[hipsX-q*.101*Math.sin(pelvisYaw),0,hipsZ+q*.101*Math.cos(pelvisYaw)];
   const lift=heel+(front?.044*Math.sin(Math.PI*drive)*(1-mv):.051*drive+.044*bash);
   const target=[x,.105+lift*(1-groundContact)+(front?.084:0)*settle,z];
+  let slope=0;
+  if(!mounted&&!o.preview&&!o.dead&&!studio){
+   const X=e.x+lower[0]*x+lower[8]*z,Z=e.z+lower[2]*x+lower[10]*z;
+   const dx=Math.cos(e.yaw+toe),dz=Math.sin(e.yaw+toe);
+   const level=terrainOffset(X,Z),base=terrainOffset(e.x,e.z);
+   if(surfacePatch&&!e.y&&!below){
+    const grade=(terrainOffset(X+dx*.15,Z+dz*.15)-terrainOffset(X-.1*dx,Z-.1*dz))/.25;
+    target[1]+=clamp((level-base)/build[1],-.201,.213);
+    slope=clamp(Math.atan(grade),-.45,.45)*(1-ease(lift/.192))
+   }
+   if(bootContacts&&hyp(P.x-X,P.z-Z)<9.23){
+    const contact=[X+dx*.038,floor+level,Z+dz*.038,1-.847*ease(Math.max(0,lift)/.261)];
+    if(hero)bootContacts.unshift(contact);else bootContacts.push(contact)
+   }
+  }
   if(mounted){
    const swinging=P.climb&&P.climb.side!==q;
    const u=ease((seat-(swinging?.362:.083))/(swinging?.586:.461));
@@ -11605,11 +11949,10 @@ function emitHuman(e,o){
   // Keep a grounded boot planted instead of stretching either bone.
   const limit=(thigh+calf-.003)**2-(x-root[0])**2-(z-root[2])**2;
   if(!mounted&&lift<.086)hip=Math.min(hip,target[1]+Math.sqrt(Math.max(.405,limit)));
-  feet.push({q,root,target,toe:mounted?.18*q:toe,pitch:mounted?-.098:(f?.pitch||0)-(front?0:.25*drive+.18*bash)})
+  feet.push({q,root,target,toe:mounted?.18*q:toe,pitch:mounted?-.098:slope+(f?.pitch||0)-(front?0:.25*drive+.18*bash)})
  }
- if(!o.dead&&!mounted)band.add(model(b,[0,.006,0],[.48+.29*mv,.011,.365]),[.145,.102,.091],2);
  for(const {q,root,target,toe,pitch} of feet){
-  root[1]=hip+q*(.019*sway-.011*drive-.005*rest);
+  root[1]=hip+q*(.019*sway-.011*drive-.008*settleWeight);
   const chain=twoLinks(root,target,mounted?[1,0,q*.943]:[Math.cos(toe),0,Math.sin(toe)+.11*q],thigh,calf);
   const leg=mul(lower,chain.upper);
   thighCloth.add(leg,boots==='chausses'?mail:o.legs,boots==='chausses'?MAIL|2:CLOTH|2);
@@ -11645,9 +11988,9 @@ function emitHuman(e,o){
   }
  }
  const lean=(mounted?.078+.327*ride.run-.95*ride.pitch-.184*ride.run*raise+.45*Math.sin(Math.PI*seat):0)+.198*slump+.026*settle+cr*.89+(motion?.lean??(o.lean||0))*.43+mv*(.065+.117*run)*Math.max(-.28,forward)
-  +.027*rest+.159*drive-.085*loaded+.167*bash+.215*evade-.243*flinch-.064*recoil+.041*stance;
- const turn=.077*rest+(o.hitSide||0)*(.32*slump+.106*settle)+pose.turn+.485*raise+.28*tension+.53*windArm-.48*sendArm+.159*wl+.194*wide+.254*bash+.032*pivot+.145*flinch;
- const roll=.037*rest+(mounted?ride.roll*.44+.062*mount.twitch:0)+.185*(o.hitSide||0)*slump-.044*sway+.115*lateral*mv+.032*pivot*mv-.063*drive*pose.sign;
+  +.022*rest+.159*drive-.085*loaded+.167*bash+.215*evade-.243*flinch-.064*recoil+.041*stance;
+ const turn=.094*rest-.062*settleWeight+(o.hitSide||0)*(.32*slump+.106*settle)+pose.turn+.485*raise+.28*tension+.53*windArm-.48*sendArm+.159*wl+.194*wide+.254*bash+.032*pivot+.145*flinch;
+ const roll=.058*settleWeight+(mounted?ride.roll*.44+.062*mount.twitch:0)+.185*(o.hitSide||0)*slump-.044*sway+.115*lateral*mv+.032*pivot*mv-.063*drive*pose.sign;
  const trunk=mul(mul(mul(T(hipsX,hip,hipsZ),RX(roll)),RZ(-lean)),RY(turn));
  let t=mul(b,trunk);
  // Narrow the rib cage and lengthen the waist independently of the limbs.
@@ -11713,7 +12056,7 @@ function emitHuman(e,o){
  throat.add(neck,skin.map((c,i)=>c*[.79,.736,.702][i]),FLESH|2);
  if(!e.armor||hat){
   const mantleColor=helmet?mail:red;
-  const underPlate=sleeves==='splints'||sleeves==='pauldrons';
+  const underPlate=sleeves==='pauldrons';
   const collar=mul(at(neck,0,.012,0),S(1.082,1,underPlate?.814:1.068));
   mantle.add(collar,mantleColor,(helmet?MAIL:CLOTH)|2);
   const pin=mul(at(neck,.201,-.096,-.055),RY(-.331));
@@ -11830,7 +12173,7 @@ function emitHuman(e,o){
  const arm=(q,hand,flare=.48,gripped=false,shaft=null)=>{
   // Shoulder sockets rotate with the ribs. Solve to the grip, in body space,
   // so a raised shield and the hilt stay in the hands through the entire cut.
-  const socket=at(trunk,0,(.456+breath)*1.083,q*.194);
+  const socket=at(trunk,0,(.442+breath)*1.083,q*.181);
   const start=socket.slice(12,15),target=[hand[0],hip+hand[1],hand[2]];
   // During unarmed locomotion the forearm swings in the shoulder plane.
   // A fixed bend vector becomes nearly parallel to the trailing wrist and
@@ -11843,27 +12186,37 @@ function emitHuman(e,o){
    q*lerp(flare,.128,swingWeight)];
   const chain=twoLinks(start,target,guide,.324,.348,true);
   const upper=mul(b,chain.upper),linked=sleeves==='mailarms';
-  upperSleeve.add(sleeves==='splints'||sleeves==='pauldrons'?mul(upper,S(.87,1,.868)):upper,linked?mail:coat,(linked?MAIL:CLOTH)|2);
-  disk(upper,0,-.251,0,.144,.012,.129,linked?bronze:edge);
-  if(sleeves==='splints'||sleeves==='pauldrons'){
-   const heavy=sleeves==='pauldrons',width=heavy?1.159:1.057;
-   const cap=mul(upper,S(width,width,width*q));
-   shoulderShell.add(model(cap,[0,.006,0],[1.074,1.121,1.114]),steel,STEEL|2);
-   for(let n=0;n<(heavy?3:2);n++){
-    const size=1-.069*n,y=-.067-.054*n;
-    lames.add(model(cap,[0,y,0],[size,1.163,size]),n%2?steel:[.344,.391,.453],STEEL|2);
-    lames.add(model(cap,[0,y-.041,0],[size*1.025,.119,size*1.025]),n===(heavy?2:1)?gilt:bright,STEEL|2)
+  const hard=sleeves==='pauldrons',split=sleeves==='splints',brace=sleeves==='bracers';
+  const protect=(cuff,on)=>{
+   const side=mul(on,S(1,1,q));
+   cuff.leather.add(side,dark,TANNED|2);
+   cuff.iron.add(side,[.331,.376,.428],STEEL|2);
+   cuff.studs.add(side,brass,STEEL|2)
+  };
+  upperSleeve.add(hard?mul(at(upper,0,-.024,0),S(.845,.934,.832)):split?mul(upper,S(.931,1,.91)):upper,linked?mail:coat,(linked?MAIL:CLOTH)|2);
+  disk(upper,0,-.251,0,.132,.011,.119,linked?bronze:edge);
+  if(split)protect(armSplints,upper);
+  if(hard){
+   const cap=mul(upper,S(1,1,q));
+   shoulderShell.add(model(cap,[0,.014,0],[1.047,1.087,1.068]),steel,STEEL|2);
+   for(let n=0;n<3;n++){
+    const size=1-.05*n,y=-.063-.047*n;
+    lames.add(model(cap,[0,y,0],[size,1.025,size]),n%2?steel:[.323,.368,.426],STEEL|2);
+    lames.add(model(cap,[0,y-.039,0],[size*1.029,.077,size*1.029]),n===2?gilt:bright,STEEL|2);
+    for(const a of [-1,1])j(cap,a*.067*size,y-.04,.056*size,.013,.013,.013,brass)
    }
-   for(const a of [-1,1])j(cap,a*.074,-.022,.056,.017,.017,.017,brass)
+   disk(upper,0,-.229,0,.151,.021,.141,leather)
   }
   if(q===-1){elbow=chain.lower.slice(12,15);leftWrist=chain.end}
   const fore=mul(b,chain.lower);
-  lowerSleeve.add(fore,linked?mail:coat,(linked?MAIL:CLOTH)|2);
-  const hard=sleeves==='pauldrons'||sleeves==='splints',brace=sleeves==='bracers';
-  if(!linked)vambrace.add(fore,hard?steel:brace?oak:sleeves==='guards'?moss:leather,(hard?STEEL:TANNED)|2);
-  if(sleeves==='pauldrons')kneeShell.add(mul(fore,S(-.91,.893,.913)),bright,STEEL|2);
-  disk(fore,0,-.246,0,.096,.018,.092,hard?bright:dark);
-  disk(fore,0,-.077,0,.148,.018,.133,hard?gilt:leather);
+  lowerSleeve.add(split?mul(fore,S(.9,1,.89)):fore,linked?mail:coat,(linked?MAIL:CLOTH)|2);
+  if(split)protect(wristSplints,fore);
+  else if(sleeves&&!linked)vambrace.add(fore,hard?steel:brace?oak:moss,(hard?STEEL:TANNED)|2);
+  if(hard)kneeShell.add(mul(fore,S(-.91,.893,.913)),bright,STEEL|2);
+  if(sleeves&&!linked){
+   disk(fore,0,-.246,0,.096,.018,.092,hard?bright:dark);
+   disk(fore,0,-.077,0,.148,.018,.133,hard?gilt:leather)
+  }else if(!sleeves)disk(fore,0,-.229,0,.089,.016,.078,coat);
   if(brace){
    disk(fore,0,-.161,0,.127,.016,.108,dark);
    for(const y of [-.095,-.185])j(fore,.016,y,q*(y>-.15?.055:.045),.018,.016,.015,brass)
@@ -11880,7 +12233,8 @@ function emitHuman(e,o){
     orientation=[...shaft,0,...up,0,...z,0]
    }
   }
-  const palm=mul(mul(wrist,[...orientation,0,0,0,1]),S(1,1,q));
+  const base=mul(wrist,[...orientation,0,0,0,1]);
+  const palm=mul(hold?base:mul(base,RY(q*(.207-.186*looseHand))),S(1,1,q));
   (hold?closedPalm:restingPalm).add(palm,complexion,FLESH|2);
   return wrist
  };
@@ -11898,9 +12252,9 @@ function emitHuman(e,o){
   const swing=-q*wl;
   const jog=run*mv;
   const lift=Math.max(0,swing);
-  return [lerp(.032+q*.063*rest+swing*.404,.251+swing*.286,jog),
-   lerp(-.147+q*.013*rest+.156*swing*swing+.078*lift,.143+.115*swing+.18*lift*lift,jog),
-   q*(.268+.01*mv-jog*(.012+.023*lift))+.023*lateral]
+  return [lerp(.032+.036*rest+q*(.084*looseHand+.017*rest)+swing*.404,.251+swing*.286,jog),
+   lerp(-.147+(.028+.027*q)*looseHand+.156*swing*swing+.078*lift,.143+.115*swing+.18*lift*lift,jog),
+   q*(.259+.019*mv-jog*(.012+.023*lift))+.023*lateral-.026*settleWeight]
  };
  // Hand coordinates relative to the pelvis, then weapon yaw, pitch and edge roll.
  let sword=blend([...swingArm(1),.19,-.67+.19*wl,0],
@@ -11973,7 +12327,7 @@ function emitHuman(e,o){
  sword=blend(sword,[.18,.264,.47,.43,.36,.54],flinch*.79+evade*.46);
  const draw=arch?0:hero&&!title&&!o.preview?Math.max(motion?.equip??stance,pose.power,guard,bash):1;
  // Reach to the belt, draw out along the scabbard, then bring the tip forward.
- const bladeWorn=hero&&e.R&&['sword','falchion','knife','longsword','thorn'].includes(e.R.k)&&!o.preview;
+ const bladeWorn=hero&&e.R&&bladed.has(e.R.k)&&!o.preview;
  const gripAtBelt=[.117,.141,.242,Math.PI-.08,-.84,0];
  if(bladeWorn&&draw<1){
   const clear=ease((draw-.22)/.47),present=ease((draw-.62)/.38);
@@ -12013,14 +12367,8 @@ function emitHuman(e,o){
   const grip=mul(mul(mul(hr,RY(sword[3])),RZ(sword[4])),RX(sword[5]));
   weapon(grip,e.R,false)
  }
- if(bladeWorn){
-  const scabbard=mul(at(waist,.035,.045,.225),RZ(-2.33));
-  const len=e.R.k==='knife'?.32:e.R.k==='longsword'?1.024:.81;
-  m(scabbard,[len/2,0,0],[len,.087,.068],leather);
-  m(scabbard,[len,0,0],[.058,.091,.073],brass);
-  if(draw<=.22||tossing&&throwTime>.05&&throwTime<.525)m(scabbard,[-.119,0,0],[.226,.054,.05],oak);
-  if(draw<=.22||tossing&&throwTime>.05&&throwTime<.525)m(scabbard,[0,0,0],[.041,.207,.081],brass);
- }
+ if(bladeWorn)sheathedBlade(waist,e.R.k,draw<=.22||tossing&&throwTime>.05&&throwTime<.525,
+  .039*wl+.037*sway+.087*seat-.032*cr);
  if(!bladeWorn&&hero&&showing&&e.R&&(draw<=.22||tossing&&throwTime>.05&&throwTime<.525)){
   if(staff){
    const back=mul(mul(at(waist,o.cloak?-.39:-.243,-.024,.174),RX(.317)),RZ(1.636));
@@ -12075,7 +12423,7 @@ function emitHuman(e,o){
     j(strapAxis,0,.084,z,.051,.027,.047,brass)
    }
   }
-  const back=mul(at(waist,o.sack||o.cloak?-.461:-.278,.298,0),RY(Math.PI));
+  const back=mul(at(t,o.sack||o.cloak?-.398:-.233,.292,-.029),RY(Math.PI));
   const seat=two?0:ease((draw-.16)/.285);
   const base=mount.map((v,n)=>lerp(back[n],v,seat));
   drawShield(mul(base,S(lerp(1.05,.97,seat),lerp(.89,.97,seat),lerp(1.07,.98,seat))),!hero,shieldKind(e))
@@ -12173,6 +12521,7 @@ function renderArmor(){
  gl.uniform3f(U('sc'),.885,.785,.709);gl.uniform3f(U('ac'),.355,.367,.413);
  gl.uniform4f(U('hr'),0,0,0,0);gl.uniform1i(U('nl'),0);gl.uniform1f(U('snow'),0);
  gl.uniform2f(U('res'),CW,CH);gl.uniform1f(U('asp'),asp);
+ gl.uniform1i(U('contactCount'),0);
  bindTextures(U);drawActors();dB.draw();gl.bindTexture(gl.TEXTURE_2D,null);
  finishImage(h);
  armorSheet()
@@ -12239,6 +12588,7 @@ function surveyFrame(v){
  gl.uniform3f(U('hole'),0,0,-1);gl.uniform4f(U('hr'),0,0,0,0);gl.uniform1i(U('below'),0);
  gl.uniform1f(U('worldSize'),W);gl.uniform2f(U('res'),width,height);
  gl.uniform1f(U('asp'),aspect);gl.uniform1f(U('snow'),snowAmt());gl.uniform1i(U('nl'),0);
+ gl.uniform1i(U('contactCount'),0);
  bindTextures(U);
  draw();sGrass.draw();pB.draw();
  if(working)return;
@@ -12446,6 +12796,7 @@ function render(){
  }
  sampleGround(hyp(vs*asp,vs/sp));
  scenery(hyp(vs*asp,vs/sp));
+ bootContacts=[];
  for(const b of actors)b.k=0;dB.k=pB.k=0;const H=houseAt(P.x,P.z);
  if(!surfacePatch)dB.add(box(W/2,-.05,W/2,W,.1,W),[.4,.4,.25],4);
  for(const[x,z,s,a,y=0]of decals)dB.add(box(x,y+(houseAt(x,z)?.075:.012),z,s,.012,s*.7,a),[.3,.04,.03],2);
@@ -12520,6 +12871,10 @@ function render(){
  gl.uniform1f(U('holeR'),H?.62:below?Math.max(.57,2.45/vs):Math.max(.28,1.32/vs));H?gl.uniform4f(U('hr'),H.x-.927,H.z-.927,H.x+H.w+.927,H.z+H.d+.927):gl.uniform4f(U('hr'),0,0,0,0);gl.uniform2f(U('nw'),H?(Math.cos(cam.yaw)>0?H.x+H.w:H.x):-99,H?(Math.sin(cam.yaw)>0?H.z+H.d:H.z):-99);gl.uniform1f(U('asp'),asp);gl.uniform2f(U('res'),CW,CH);gl.uniform1f(U('snow'),snowAmt());gl.uniform1i(U('nl'),nl);
  gl.uniform4fv(U('lt[0]'),L.flatMap(l=>l.slice(0,4)));gl.uniform3fv(U('lc[0]'),L.flatMap(l=>l.slice(4)));
  bindTextures(U,nearHearth,!!torchLight);
+ const count=Math.min(16,bootContacts.length);
+ gl.uniform1i(U('contactCount'),count);
+ if(count)gl.uniform4fv(U('footprints[0]'),bootContacts.slice(0,count).flat());
+ bootContacts=null;
  if(surfacePatch)surfacePatch.draw();
  for(const h of houses)if(h!==H&&onScene(h)){h.roof.draw();h.gable.draw()}sRound.draw();sGem.draw();sLeaf.draw();sGrass.draw();drawActors();sC.draw();sB.draw();dB.draw();fire.draw();pB.draw();
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
@@ -12654,7 +13009,7 @@ function bindSlope(u,use=true){
  if(use&&!below&&sceneRegion){
   gl.uniform4f(u('weather'),.459+.541*ease((borderDistance(P.x,P.z)+16)/24),morningHaze(),dayl(),1-ease(Math.min(Math.abs(G.h-6.919),Math.abs(G.h-17.889))/1.89));
   gl.uniform2f(u('surveyOffset'),sceneRegion.ox,sceneRegion.oz)
- }else gl.uniform4f(u('weather'),0,0,0,0);
+ }else{gl.uniform4f(u('weather'),0,0,0,0);gl.uniform2f(u('surveyOffset'),0,0)}
  gl.activeTexture(gl.TEXTURE0)
 }
 function forestCover(x,z){
@@ -12681,6 +13036,31 @@ function wildSolid(u,v){
  const t=trunkAt(Math.floor(u/4),Math.floor(v/4));
  return !!t&&(t.x-u)**2+(t.z-v)**2<.061
 }
+// Run each plough line in world coordinates, through the edges of the
+// streamed chunks. On either side of the cart track only stubble remains.
+function cropRows(grass,x0,z0,survey){
+ const {ox,oz}=sceneRegion,spacing=.83;
+ const roads=nearbyLanes(x0+8,z0+8,12);
+ for(let i=0;i<48;i++){
+  const x=x0+(i+.5)/3;
+  const bend=x*.267+.169*Math.sin(x*.724)+.118*Math.sin(x*.21);
+  const first=Math.ceil((z0+bend)/spacing);
+  for(let j=first;j<first+21;j++){
+   const z=j*spacing-bend;if(z>=z0+16)break;
+   if(landType(x,z)!==GRAIN||survey.rects.some(t=>districtDistance(x,z,t)<=.42))continue;
+   if(draft&&clearedTrees.has(offsetKey(Math.round(x-ox),Math.round(z-oz))))continue;
+   const a=mapGrain(Math.floor(x*3),j),b=mapGrain(Math.floor(x*3),j+611);
+   const distance=distanceToLane(roads,x,z);
+   if(distance<2.13)continue;
+   const crop=mapNoise(.105*x,.105*z)+.167*mapNoise(.36*x,.36*z);
+   const reaped=crop<.512+.162*(a-.42)||distance<3.26+.76*b;
+   if(reaped&&a<.19)continue;
+   const size=reaped?.098+a*.148:.758+.387*(crop-.5)+.267*(a-.35);
+   const stem=reaped?[.57,.444,.236]:[.571+.077*b,.453+.057*b,.198+.034*a];
+   grass.add(box(x+.142*(a-.5),size*.5,z+.219*(b-.5),.12,size,.12,b*TAU),stem,reaped?2:29<<4)
+  }
+ }
+}
 function woodLot(i,j){
  const survey=getSurvey(),key=i+'/'+j,tiles=survey.tiles;
  if(tiles.has(key))return tiles.get(key);
@@ -12699,7 +13079,7 @@ function woodLot(i,j){
  const colors=[[.43,.46,.193],[.692,.528,.227],[.49,.411,.21],[.464,.44,.251],[.586,.485,.143]];
  for(let k=0;k<195;k++){
   const x=x0+16*rand(),z=z0+16*rand(),type=landType(x,z);
-  if(type===TRACK||type===FORD||type===DEEP||survey.rects.some(t=>districtDistance(x,z,t)<=0))continue;
+  if(type===GRAIN||type===TRACK||type===FORD||type===DEEP||survey.rects.some(t=>districtDistance(x,z,t)<=0))continue;
   if(draft&&clearedTrees.has(offsetKey(Math.round(x-sceneRegion.ox),Math.round(z-sceneRegion.oz))))continue;
   if(type===SCARP){
    if(k<57){const h=1.81+3*rand();rocks.add(box(x,h*.314,z,2.84,h,2.99,rand()*5),rock,CRAG|1)}
@@ -12711,18 +13091,16 @@ function woodLot(i,j){
    rocks.add(box(x,s*.118,z,s*1.21,.688*s,s,rand()*TAU),rock,CRAG|2);
    continue
   }
-  if(type!==GRAIN&&mx<.19)continue;
-  const tone=type===GRAIN?[.614,.472,.195]:colors[Math.floor(5*rand())];
-  for(let l=0;l<3;l++){
-   const h=type===GRAIN?.729:rand()*(.21+mx*.576);
-   const r=box(x+rand()*.19,h*.437,z+rand()*.241,1,1,1,rand()*TAU);
-   grass.add(mul(mul(r,RZ(.19+rand()*.45)),S(.135,h,.123)),tone)
-  }
-  if(type===GRASS&&k%7===0&&mx>.552){
-   const c=thick>.57?[.664,.534,.286]:[.593,.391,.494];
-   for(let j=0;j<4;j++)rocks.add(box(x+.25*rand(),.32+.23*rand(),z+.29*rand(),.116,.177,.129,rand()),c,LEAF)
+  if(mx<.216)continue;
+  const tone=colors[Math.floor(5*rand())];
+  const count=2+Math.round(2.63*mx);
+  for(let l=0;l<count;l++){
+   const h=(.13+.873*rand())*(.167+mx*.449);
+   const u=x+(rand()-.5)*.81,v=z+(rand()-.5)*.61;
+   grass.add(box(u,h*.455,v,.113,h,.13,rand()*TAU),tone)
   }
  }
+ cropRows(grass,x0,z0,survey);
  treeRoot=old;
  const lot=parts.map(b=>b.a.slice(0,b.k));
  if(tiles.size>110)tiles.delete(tiles.keys().next().value);
@@ -12762,6 +13140,30 @@ function scenery(radius,focus=P){
     k+=20
    }
   }
+   if(b===sGrass){
+    // Reuse the seeded plants from the landscape builder, but give each
+    // species a different spread, growing habit and flowering frequency.
+    const a=b.visible;
+    let count=0;
+    const extent=r-5;
+    for(let i=0;i<k;i+=20){
+     if(Math.abs(a[i+12]-x)>extent||Math.abs(a[i+14]-z)>extent)continue;
+     const seed=mapGrain(Math.floor((a[i+12]+(sceneRegion?.ox||0))*29),Math.floor((a[i+14]+(sceneRegion?.oz||0))*29));
+     const h=hyp(a[i+4],a[i+5],a[i+6]),grain=(a[i+19]>>4)===29;
+     const kind=grain?29:a[i+19]===2?30:seed<.073?32:seed<.273?31:28;
+     const width=kind===29?.816:kind===30?.427:kind===31?.767:.446;
+     const size=width*(.68+.55*mapGrain(41,Math.floor(seed*1717)));
+     const height=grain?h:kind===30?.037+h*.842:kind===31?.154+h*.696:.063+h*.87;
+     const angle=seed*165.33,dx=size*Math.cos(angle),dz=size*Math.sin(angle);
+     a[i]=dx;a[i+1]=0;a[i+2]=dz;
+     a[i+4]=a[i+6]=0;a[i+5]=height;
+     a[i+8]=-dz;a[i+9]=0;a[i+10]=dx;
+     a[i+19]=kind*16+(a[i+19]&2);
+     if(kind===31){a[i+16]*=.694;a[i+17]*=.915;a[i+18]*=.761}
+     if(count!==i)a.copyWithin(count,i,i+20);count+=20
+    }
+    k=count;
+   }
   b.n=k/20;
   gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);
   gl.bufferData(gl.ARRAY_BUFFER,b.visible.subarray(0,k),gl.DYNAMIC_DRAW)
@@ -14419,15 +14821,7 @@ studioRoot.addEventListener('click',e=>{
 
 function designProjection(v,w,h){
  const a=Math.sin(v.yaw),b=Math.cos(v.yaw),s=Math.sin(v.pitch),c=Math.cos(v.pitch),unit=h/(2*v.span);
- const level=(x,z)=>{
-  if(!surfacePatch||!hillInfo[2])return 0;
-  const u=x-hillInfo[0]-.5,t=z-hillInfo[1]-.5,dim=Math.round(1/hillInfo[2]);
-  const i=Math.floor(u),j=Math.floor(t);
-  if(i<0||j<0||i>=dim-1||j>=dim-1)return 0;
-  const y=k=>(256*hillPixels[k*4]+hillPixels[k*4+1])/1024-8;
-  const p=i+j*dim;
-  return lerp(lerp(y(p),y(p+1),u-i),lerp(y(p+dim),y(p+dim+1),u-i),t-j)-hillInfo[3]
- };
+ const level=terrainOffset;
  const point=(x,z,y=0)=>[w*.5+unit*((x-v.x)*a-(z-v.z)*b),
   h*.5+unit*(s*((x-v.x)*b+(z-v.z)*a)-c*(y+level(x,z)))];
  const at=(u,t,y)=>{
