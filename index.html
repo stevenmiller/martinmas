@@ -2241,10 +2241,18 @@ function solarTower(h,faces){
  effects.push({t:'flag',x:px,y:15.32,z:pz,size:1.281,col:wine,owner:h.i});
  h.coverHeight=12.32;gable.up();roof.up()
 }
+const hallRows=[2.75,9.75];
 function hallLouvre(h,y){
  const {x,z,w,d,roof,gable}=h,cx=x+w/2,cz=z+d/2;
  const b=framing(roof,T(cx,y,cz));
  b(0,-.186,0,2.42,1.343,1.906,darkOak,WOOD|1);
+ // Charred lining and the grille visible from the open hearth below.
+ b(0,-.867,0,2.278,.077,1.697,charcoal,3);
+ for(let i=-3;i<=3;i++)b(.313*i,-.917,0,.046,.065,1.712,iron,3);
+ for(const q of [-1,1]){
+  b(1.176*q,-.903,0,.128,.176,1.953,oak);
+  b(0,-.903,q*.919,2.397,.176,.141,oak)
+ }
  b(0,.914,0,1.81,1.196,1.39,charcoal,1);
  for(const q of [-1,1]){
   for(const side of [-1,1])b(.946*q,.863,side*.728,.154,1.48,.149,oak,WOOD|1);
@@ -2262,6 +2270,85 @@ function hallLouvre(h,y){
  b(0,2.477,0,2.837,.121,.239,rock,STONE|1);
  effects.push({t:'smoke',x:cx,y:y+1.37,z:cz+.576,h:h.i});
  h.coverHeight=y+1.63
+}
+// The long axis of b follows the ridge. Joists span the short dimension
+// so their ends sit on the wall plates, including when a house is rotated.
+function roofFrame(h,b,rw,rd,rh,thatched,loft,platform){
+ const {roof,k,H}=h;
+ const great=k==='keep'||k==='church'||k==='chapel';
+ const t=framing(roof,mul(b,RY(Math.PI/2)));
+ const e=rw*.5-(great?.485:.381),half=rd*.5;
+ if(loft){
+  // Jettied chambers already have a boarded floor.
+  const base=H-b[13]-.087,n=Math.max(3,Math.round(rw/.919));
+  for(let i=0;i<=n;i++)t(0,base,(2*i/n-1)*e,rd-.431,.198,.146);
+  t(0,base-.144,0,.221,.21,rw-.438,oak);
+  return
+ }
+ // Match the stone bay spacing so the corbels land on the piers.
+ const bays=Math.max(2,Math.round(great?rw/3.26:(rw-.762)/2.563));
+ const pitch=Math.atan2(rh,half),slope=rh/half;
+ const peak=rh-(thatched?.193:.093)/Math.cos(pitch),base=peak-(half-.35)*slope;
+ const timber=great?.198:.146;
+ const length=hyp(half-.35,peak-base);
+ const joint=(u,v,X,Y,z,thick=timber,color=darkOak)=>{
+  t((u+X)/2,(v+Y)/2,z,hyp(X-u,Y-v)+.041,thick,thick,color,WOOD|1,Math.atan2(Y-v,X-u))
+ };
+ t(0,peak-.039,0,timber*1.4,timber*1.5,rw-.41);
+ for(const q of [-1,1]){
+  t(q*half*.54,peak-.54*rh-.116,0,timber,timber,rw-.39,oak,WOOD|1,-q*pitch);
+  // Board the underside of the slates. Thatch stays exposed.
+  if(!thatched)t(q*(half-.35)*.5,(peak+base)/2+.068,0,length+.06,.065,rw-.41,oak,FLOOR|1,-q*pitch)
+ }
+ for(let i=0;i<=bays;i++){
+  const z=(2*i/bays-1)*e,inside=i&&i<bays;
+  if(k==='keep'&&i*2===bays)continue; // Keep the central smoke vent clear.
+  for(const q of [-1,1]){
+   t(q*(half-.35)*.5,(peak+base)/2-.056,z,length+.075,timber*1.15,timber,darkOak,WOOD|1,-q*pitch);
+   if(!inside)continue;
+   const run=half-.493,heel=great?.361:.144;
+   joint(q*run,heel,q*half*.541,peak-.541*rh-.132,z,timber*.83,oak);
+   if(great){
+    joint(q*run,-.925,q*(run-.958),.034,z,timber*1.03);
+    t(q*run,-.573,z,.217,1.452,.264,oak);
+    t(q*run,-1.341,z,.41,.157,.433,dressed,STONE|1)
+   }
+  }
+  if(!inside)continue;
+  t(0,.05,z,rd-.62,timber*1.28,timber*1.111);
+  const collar=.552*peak;
+  t(0,collar,z,2*(peak-collar)/slope,timber*.843,timber,oak);
+  if(rh>2.1){
+   t(0,peak*.5,z,timber,peak,timber);
+   t(0,.18,z,timber*1.413,.118,timber*1.42,oak)
+  }
+ }
+ // Greywake's two rows of stone piers carry timber wall plates.
+ // Keep the upper sections with the roof for the isometric cutaway.
+ if(k==='keep'&&area==='vale'&&!h.draftId){
+  for(const at of hallRows){
+   const brace=framing(roof,T(h.x+h.w*.5,0,h.z+at));
+   brace(0,H-.234,0,rw-.556,.292,.34,darkOak);
+   for(const x of [-3.25,3.25]){
+    brace(x,2.736,0,.739,.153,.753,dressed,STONE|1);
+    brace(x,2.869,0,.579,.157,.603,oak);
+    brace(x,(H+2.497)*.5,0,.367,H-3.08,.369);
+    brace(x,H-.472,0,.58,.217,.471,oak);
+    for(const q of [-1,1]){
+     const rise=H-3.629;
+     brace(x+q*.805,H-.36-rise*.5,0,hyp(1.61,rise),.233,.237,oak,WOOD|1,q*Math.atan2(rise,1.61));
+     brace(x,H-.808+q*.047,0,.412,.057,.406,iron,3)
+    }
+   }
+  }
+ }
+ if(!platform)return;
+ // Storage loft over the service end. The flue now begins above boards.
+ const span=rw<4.4?rw-.379:Math.min(2.524,rw*.485),end=-rw*.5+.198;
+ t(0,.113,end+span*.5,rd-.474,.132,span,oak,FLOOR|1);
+ for(let i=0;i<=3;i++)t(0,-.045,end+.132+(span-.247)*i/3,rd-.598,.196,.162);
+ for(const q of [-1,1])t(q*(half-.492),-.041,end+.5*span,.172,.211,span,oak);
+ t(0,.136,end+span,rd-.602,.176,.104,oak)
 }
 function makeRoof(h,st,faces){
  const {x,z,w,d,H,k,door}=h;
@@ -2316,12 +2403,15 @@ function makeRoof(h,st,faces){
   }
  }
  roof.add(model(b,[0,rh+.087,0],[roofWidth+.173,thatched?.471:.228,thatched?.569:.289]),rc.map(v=>v*1.177),mat|1);
- if(!['barn','church','chapel','store','byre','tower'].includes(k)&&(k!=='cot'||h.i%2)){
-  const X=x+w-1.291,Z=z+d-1.603;
+ const stack=!['barn','church','chapel','store','byre','tower','keep','mill'].includes(k)&&(k!=='cot'||h.i%2);
+ roofFrame(h,b,rw,rd,rh,thatched,loft,stack&&k!=='home');
+ if(stack){
+  const X=x+w-(k==='home'?1.077:1.291),Z=z+d-1.603;
   const at=long?Math.abs(Z-cz):Math.abs(X-cx);
-  const top=y+rh*(1-2*at/rd)+(k==='kitchen'||hall?2.023:1.287);
+  const top=y+rh*(1-2*at/rd)+(k==='kitchen'?2.023:1.287);
   const block=(yy,a,hh,b,c)=>roof.add(box(X,yy,Z,a,hh,b),c,STONE|1);
-  block((top+y-.28)/2,.791,top-y+.28,.746,rock);
+  const base=k==='home'?2.17:y+.077;
+  block((top+base)/2,.791,top-base,.746,rock);
   block(top-.303,.879,.122,.855,ashlar);
   block(top,.986,.176,.964,dressed);block(top+.094,.582,.047,.577,charcoal);
   if(['home','inn','kitchen','smithy','shop'].includes(k))effects.push({t:'smoke',x:X,z:Z,y:top+.17,h:h.i})
@@ -2362,6 +2452,7 @@ function architecture(h,st){
  }
  makeRoof(h,st,faces)
 }
+const candleLine=-.386;
 // Apply the same camera fade to the fittings on a wall as to its stonework.
 function furnish(){
  treeRoot=[0,0,-1];
@@ -2375,14 +2466,19 @@ function furnish(){
  }
  m(.13,1.44,0,1.01,.34,1.89,rock,STONE|3);
  m(.08,1.68,0,1.2,.16,2.13,timber,WOOD|3);
+ // A corbelled throat joins the firebox to the stack above the mantel.
+ for(let i=0;i<4;i++){
+  const span=1.557-.206*i;
+  m(.224,1.813+i*.117,0,.979-.046*i,.124,span,rock,STONE|3)
+ }
  m(-.31,1.24,.31,.04,.58,.04,iron,2);
  m(-.67,.2,0,.22,.31,1.42,rock,STONE|2);
  sRound.add(model(b,[-.31,.91,.31],[.41,.32,.42]),iron,2);
  sRound.add(model(b,[-.31,1.08,.31],[.48,.07,.47]),[.31,.28,.23],2);
  for(let i=0;i<3;i++){
   const y=.21+i*.084;
-  sRound.add(model(b,[-.23,1.77+y/2,-.61+.17*i],[.1,y,.1]),[.98,.81,.51],2);
-  sB.add(model(b,[-.23,1.782+y,-.61+.17*i],[.014,.034,.014]),[.15,.1,.07],2);
+  sRound.add(model(b,[candleLine,1.77+y/2,-.61+.17*i],[.1,y,.1]),[.98,.81,.51],2);
+  sB.add(model(b,[candleLine,1.782+y,-.61+.17*i],[.014,.034,.014]),[.15,.1,.07],2);
  }
  sB.add(box(26.36,.071,41.12,3.42,.02,2.42),[1,1,1],RUG|2);
  for(let i=0;i<26;i++)for(const q of [-1,1])sB.add(box(26.36+q*1.75,.069,39.98+i*.09,.11,.019,.042),[.88,.66,.39],2);
@@ -3192,7 +3288,7 @@ function outbuilding(h){
  if(k==='keep'){
   // Great hall. The gatehouse and the prison stairs are visible from the dais.
   for(const q of [-1,1]){
-   for(const y of [17.75,24.75])pillar(a+q*3.25,y);
+   for(const at of hallRows)pillar(a+q*3.25,z+at);
    standard(a+q*2.63,15.743,3.91,0,wine,1.19,2.67);
    standard(a+q*5.13,15.743,3.91,0,teal,1.19,2.67);
    setSupper(a+q*5.46,21.12);
@@ -3528,6 +3624,64 @@ function growTree(t,wood=sRound,leaves=sLeaf){
   if(!dry)leaf(pos(height-.289),1.823,pine?1.38:1.986,1.861,phase,1.218,birch?21:pine?19:18)
  }
  treeRoot=mark
+}
+// Find the outermost branch on each side of a tree. A crown beside a
+// wall grows into the available space. Keep every joint and leaf attached
+// and leave the trunk footprint, paths and tree seeds alone.
+function clearEaves(){
+ if(!houses.length)return;
+ const limits=new Map();
+ for(const b of [sRound,sLeaf]){
+  const a=b.a;
+  let lastX,lastZ,tree;
+  for(let i=0;i<b.k;i+=20){
+   const size=a[i+11];
+   if(size<=0)continue;
+   const x=a[i+3],z=a[i+7];
+   if(x!==lastX||z!==lastZ){
+    lastX=x;lastZ=z;
+    const key=x+'/'+z;
+    tree=limits.get(key);
+    if(tree===undefined){
+     tree=null;
+     for(const h of houses){
+      if(!inH(h,x,z,5.6*size))continue;
+      const d=[h.x-x,x-h.x-h.w,h.z-z,z-h.z-h.d],room=Math.max(...d);
+      if(room<=0)continue;
+      if(!tree)tree={x,z,cap:[Infinity,Infinity,Infinity,Infinity],span:[0,0,0,0],runs:[]};
+      const k=d.indexOf(room);
+      tree.cap[k]=Math.min(tree.cap[k],Math.max(.12,room-.39))
+     }
+     limits.set(key,tree)
+    }
+   }
+   if(!tree)continue;
+   const prev=tree.runs.at(-1);
+   if(prev&&prev.a===a&&prev.end===i)prev.end+=20;
+   else tree.runs.push({a,start:i,end:i+20});
+   for(const j of [0,2]){
+    const u=i+j;
+    const radius=b===sLeaf?.853*hyp(a[u],a[u+4],a[u+8]):
+     .51*Math.abs(a[u+4])+.562*hyp(a[u],a[u+8]);
+    const offset=a[u+12]-(j?z:x);
+    tree.span[j]=Math.max(tree.span[j],radius+offset);
+    tree.span[j+1]=Math.max(tree.span[j+1],radius-offset)
+   }
+  }
+ }
+ for(const t of limits.values())if(t){
+  for(const j of [0,2]){
+   const shrink=Math.min(1,t.cap[j]/t.span[j],t.cap[j+1]/t.span[j+1]);
+   if(shrink>=1)continue;
+   const origin=j?t.z:t.x;
+   for(const {a,start,end} of t.runs){
+    for(let u=start+j;u<end;u+=20){
+     a[u]*=shrink;a[u+4]*=shrink;a[u+8]*=shrink;
+     a[u+12]=origin+(a[u+12]-origin)*shrink
+    }
+   }
+  }
+ }
 }
 function estateTree(x,z,pine,size){
  if(draft&&!below&&clearedTrees.has(offsetKey(Math.round(x),Math.round(z)))){
@@ -6504,6 +6658,7 @@ function landscapeOf(key){
   if(draft)draftPrep();
   buildRegion(key);
   if(draft)raiseDraft();
+  clearEaves();
   return captureLandscape(false)
  }finally{
   [area,W,below,grid,seed,houses,doors,cont,stacks,ground,POI,features,braziers,effects,people,routes,
@@ -8392,6 +8547,7 @@ function startArea(key){
   if(below)buildInterior(key);else buildRegion(key)
  }
  if(draft&&!below)raiseDraft();
+ if(!below)clearEaves();
  if(!below)settlements();
  for(const v of people){
   if(/^(Agnes|Edith|Cecily)/.test(v.name))v.kerchief=true;
@@ -12633,8 +12789,8 @@ function firelight(){
  hearthLight=[x-.21+.054*Math.cos(t*4.6),1.02+.098*k,z+draft,7.35,1.83*f,.81*f,.28*f];
  for(let i=0;i<3;i++){
   const y=1.982+i*.084,cz=hearth.z-.61+.17*i,pulse=flare(.63*t+i);
-  tongue(hearth.x-.23,y,cz,.059,.129+.024*pulse,i*2.1,0,draft*.12);
-  halo(hearth.x-.23,y+.05,cz,.49,.54,.26+.05*pulse);
+  tongue(hearth.x+candleLine,y,cz,.059,.129+.024*pulse,i*2.1,0,draft*.12);
+  halo(hearth.x+candleLine,y+.05,cz,.49,.54,.26+.05*pulse);
  }
 }
 // Pose values are shared by the arm, torso, and footwork. At impact
