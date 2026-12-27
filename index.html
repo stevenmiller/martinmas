@@ -24,21 +24,14 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rende
 #wheel div{position:absolute;transform:translate(-50%,-50%);text-align:center;padding:4px 8px;background:#1b1812e8;border:1px solid #57492f;font-size:14px}
 #wheel div.on{border-color:#e2a24a;background:#4a3518}
 #wheel svg{width:26px;height:26px;display:block;margin:0 auto}
-#carry{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:4px;align-items:flex-end;transition:opacity .5s;pointer-events:none}
-#carry .cell{width:40px;height:40px}#carry .cell svg{width:26px;height:26px}
-#carry span{display:block;font-size:12px;text-align:center;opacity:.8;text-shadow:0 1px 2px #000}
-#carry .gap{width:12px}
 #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);text-align:center;font-size:18px;text-shadow:0 1px 3px #000,0 0 10px #000;transition:opacity .4s;pointer-events:none;width:min(90vw,640px)}
-#when{position:fixed;left:22px;top:16px;text-shadow:0 1px 3px #000;pointer-events:none}
 #check{position:fixed;left:22px;top:50px;font-size:17px;line-height:1.6;text-shadow:0 1px 3px #000,0 0 8px #000;transition:opacity .4s;pointer-events:none}
 #menu{position:fixed;inset:0;background:#14130fd9;display:grid;place-items:center;overflow:auto;padding:24px}
 #menu .in{max-width:760px}
 #menu h1{font-size:52px;font-weight:400;line-height:1.1}
 #menu p{margin:10px 0;max-width:62ch}
-#menu dl{display:grid;grid-template-columns:repeat(2,auto 1fr);gap:5px 12px;margin:18px 0;font-size:15px}
-#menu dt .key{margin:0;border-radius:6px;white-space:nowrap}
-#menu .go{font-size:20px;color:#f0b761;margin-top:14px}
-@media(max-width:640px){#menu dl{grid-template-columns:auto 1fr}#menu h1{font-size:36px}}
+#menu dt .key{margin:0;white-space:nowrap}
+@media(max-width:640px){#menu h1{font-size:36px}}
 
 /* Brass and dark oak UI, with crisp text above the low resolution framebuffer. */
 #vig{box-shadow:inset 0 0 13vmin #130f1e60}
@@ -58,27 +51,27 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rende
 #menu .go:before{content:"";width:8px;height:8px;border:1px solid #efbf75;background:#ffda8d;box-shadow:0 0 0 3px #311e1a,0 0 0 4px #936138;transform:rotate(45deg);margin:0 3px}
 #menu .go:hover{color:white}
 #menu .key,.lab .key{font:normal 14px/1.5 Georgia,serif;letter-spacing:normal;border:1px solid #b5955e;border-radius:3px;color:#fae6bb;background:#2d2321;padding:1px 7px;box-shadow:0 2px #604529}
-#menu .guide{font-size:16px;color:#e4d3b7;letter-spacing:.04em;border-bottom:1px solid #8d764e;padding-bottom:2px;margin:0 0 0 29px}
 #menu .guide:hover{color:white}
-#menu .help{margin:0 auto;width:min(100%,790px)}
-#menu.title:has(.help){background:#110e13ed;justify-items:center}
-#menu dl{gap:10px 15px}
-#when:not(:empty),#toast:not(:empty),#prompt:not(:empty),#carry:not(:empty){background:linear-gradient(#262026f2,#181417f5);border:1px solid #9c7845;box-shadow:0 0 0 2px #181217ce,inset 0 0 0 2px #171319,0 3px 12px #180e1759;color:#ffefd4}
-#when:not(:empty){padding:6px 14px;font:17px Georgia,serif;letter-spacing:.02em}
-#when:before{color:#e2aa56}
-#when:not(:empty):before{content:"◆";font-size:12px;margin-right:9px;vertical-align:2px}
-#check{top:61px}
-#carry:not(:empty){padding:6px 10px 9px;gap:5px}
-#carry span{margin-bottom:2px;color:#ffedc6;opacity:.95}
-#carry .cell{background:#110e13;border-color:#614f38}
-#carry .cell.on{background:#472d1f;border:1px solid #ffd37b;box-shadow:inset 0 0 0 2px #a16d32}
-#toast:not(:empty){width:max-content;max-width:88vw;padding:7px 18px;bottom:112px;font-size:16px}
-#prompt:not(:empty){padding:7px 12px}
+#prompt:not(:empty),#beltInfo:not(:empty),#row{background:linear-gradient(112deg,#2b231de8,#100f12f7 56%,#221c1ae8);border-color:#aa8553;color:#fff1d9;box-shadow:0 0 0 2px #110e0dde,inset 0 0 0 2px #171514,0 4px 12px #180e1759}
+#toast:not(:empty){width:max-content;max-width:min(94vw,660px);padding:9px 38px;bottom:105px;background:linear-gradient(90deg,transparent,#171111d9 6%,#171412ec 50%,#171111d9 94%,transparent);color:#fff2d6;font:16px/1.5 Georgia}
+#toast:after,#toast:before{content:"";position:absolute;width:100%;height:1px;left:0;top:0;background:linear-gradient(90deg,transparent 1%,#b5894b70 15%,#dfbf7e 50%,#b5894b70 85%,transparent 99%)}
+#toast:after{top:auto;bottom:0}
+#prompt:not(:empty){padding:6px 12px 7px 7px;border:1px solid #b4996c;font:16px/1.3 Georgia}
+#prompt small{color:#f5ddb5;font-size:14px}
+#prompt .key,#row .key{background:#443222;box-shadow:none;min-width:24px;color:#fff1c0;margin-right:8px}
+#row{padding:10px 16px;max-width:min(97vw,640px)}
+#row .cell svg{width:88%;height:88%;pointer-events:none}
+#row .cells{margin:9px 0 12px}
+#row .hint{font-size:14px}
+#row .hint .key{font-size:13px}
+#row .desc{margin:3px 0}
+#wheel div{box-shadow:0 0 0 2px #151311;white-space:normal;min-width:76px}
+#wheel div.on{box-shadow:0 0 0 2px #120d0d,inset 0 0 12px #b987465a;color:#ffdf96}
+#wheel .art{width:36px;height:36px}
 @media(max-width:720px),(max-height:530px){
  #menu.title{padding:24px 6vw}
  #menu.title h1{font-size:clamp(37px,7.6vw,56px)}
  #menu.title p{font-size:15px}
- #menu dl{font-size:14px;gap:6px 8px}
  #menu .go{margin:20px 0 12px}
  .rule{margin:8px 0 14px}
 }
@@ -89,34 +82,19 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rende
  #menu.title p{max-width:48ch}
  .rule{margin:4px 0}
  .rule svg{height:16px}
- #carry{scale:.85;transform-origin:left bottom}
 }
 
 #prompt:not(:empty),#row,#carry .cell,#when:not(:empty){pointer-events:auto;cursor:pointer}
 #row .cell:hover,#carry .cell:hover,#prompt:not(:empty):hover{border-color:#ffce74;background:#513420}
 #check{max-width:360px;background:#161219e8;border-left:2px solid #e5b167;padding:8px 12px;opacity:0}
 #toast{pointer-events:none}
-#carry:hover{opacity:1!important}
-#menu.title .help h1{font-size:54px}
-#menu.title .help p{max-width:65ch;font-size:16px}
-#menu .help dl{gap:6px 14px}
-#menu .help .go{margin:14px 0}
-#carry .cell svg{pointer-events:none}
 #menu .go .key{pointer-events:none}
-#stance{position:fixed;right:21px;top:16px;pointer-events:none}
-#stance:not(:empty){font:16px Georgia,serif;background:#181418eb;color:#f5e3be;padding:8px 13px;border:1px solid #9c7845;box-shadow:0 0 0 2px #181217ce}
-#stance b{color:#efb968;font-weight:normal}
-#stance i{display:block;height:4px;background:#3b2c2d;margin-top:6px}
-#stance em{display:block;height:100%}
-@media(max-width:520px){#stance{top:61px;right:10px}#check{top:131px}}
-#carry .cell.lit{box-shadow:inset 0 0 13px #ffd3627a,0 0 9px #eea3434f;background:#573519;border-color:#ffcc73}
 #beltInfo:not(:empty){position:fixed;left:50%;bottom:118px;transform:translateX(-50%);background:#19141afa;border:1px solid #ad915c;color:#f2e4cb;padding:9px 14px;width:max-content;max-width:90vw;text-align:center;pointer-events:none}
 #beltInfo b{color:#ffcf84}
 #row .desc{color:#eebc73;font-size:14px;min-height:20px}
 #row{max-width:calc(100vw - 18px);white-space:normal}
 #row .cells{flex-wrap:wrap}
 @media(max-width:440px){#row .cell{width:35px;height:38px}#row .cells{gap:3px}#row .hint{font-size:12px}}
-#carry .cell{transition:background .14s}
 #duel{pointer-events:none}
 .bowThreat{position:fixed;transform:translate(-50%,-50%);width:34px;height:34px;color:#ffd99e;filter:drop-shadow(0 1px 2px #160b07)}
 .bowThreat.committed{color:#ff814a}
@@ -125,8 +103,6 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rende
 .bowSight.locked{color:#ffd586}
 .bowSight b{display:block;position:absolute;top:calc(100% + 3px);font:600 13px Georgia;white-space:nowrap;left:50%;transform:translateX(-50%);text-shadow:0 1px 3px #100800}
 .bowSight svg{display:block;height:100%;width:100%}
-#stance .bowstring{background:#241b12;height:4px}
-#stance .bowstring em{background:#e8bc6e;transition:none}
 .enemy,.contact{position:fixed;left:50%;transform:translateX(-50%);text-align:center;color:#ffe4b2;white-space:nowrap;text-shadow:0 2px 3px black,0 0 6px #170a06}
 .enemy{top:18px;background:linear-gradient(90deg,transparent,#1e1317eb 15%,#1e1317eb 85%,transparent);padding:6px 36px 7px;font:small-caps 19px Georgia;letter-spacing:.07em}
 .enemy .health{width:158px;border:1px solid #c69d67;background:#230f10;margin:4px auto;height:7px}
@@ -137,10 +113,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rende
 .enemy span{font:16px Georgia;letter-spacing:.03em}
 .warning{color:#ff9568}.opening,.contact{color:#ffdf84}
 .contact{font:600 18px Georgia;transform:translate(-50%,-100%)}
-@media(max-width:630px){.enemy{top:57px;left:30%;scale:.82}}
 
 /* Inventory. Layout dimensions follow the width of the carved panel. */
-#stance{pointer-events:auto;cursor:pointer}
 #outfit{display:none}
 body.inspecting>div:not(#outfit){display:none!important}
 body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;touch-action:none;cursor:default;--panel:min(68vh,66vw);--gold:#efcd89;color:#f3e6ce;text-shadow:0 2px 2px #000,0 0 4px #000}
@@ -158,7 +132,8 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
 #outfit .vine.foot{top:auto;bottom:0;transform:scaleY(-1)}
 #outfit h2{position:absolute;top:3.6cqw;width:100%;text-align:center;color:#ffdfa2;letter-spacing:.13em;font:small-caps 6.1cqw/1 Georgia,serif}
 #outfit .closeInv{position:absolute;right:6cqw;top:5cqw;line-height:4.5cqw;padding:0;width:5.4cqw;height:5.4cqw;font-size:4cqw}
-#outfit .stats{display:flex;justify-content:center;gap:3cqw;position:absolute;top:11.7cqw;width:100%;font-size:2.9cqw;color:#dfcfb6}
+#outfit .stats{display:flex;justify-content:center;align-items:baseline;gap:2.3cqw;position:absolute;top:9.72cqw;width:100%;font:2.92cqw/1.1 Georgia;color:#f2e0c6}
+#outfit .stats i{font:2.14cqw Georgia;color:var(--gold)}
 #outfit .stats b{color:var(--gold);font-weight:normal}
 #outfit .gear,#outfit .bag{left:7.5cqw;position:absolute;width:85cqw}
 #outfit .gear{top:17.5cqw;height:50cqw}
@@ -188,16 +163,28 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
 #outfit .invalid{outline:.4cqw solid #be5240;outline-offset:-.4cqw;background:#58231b}
 #outfit .moving{opacity:.45}
 #outfit .ghost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);width:10cqw;height:10cqw;z-index:8}
-#outfit .info{position:absolute;left:6cqw;width:88cqw;top:123.6cqw;height:12.8cqw;text-align:center;background:linear-gradient(90deg,transparent,#100f0ee0 12%,#100f0ee0 88%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center}
-#outfit .info strong{font:small-caps 4cqw/1.2 Georgia;color:#ffda8a;letter-spacing:.04em}
-#outfit .info strong.long{font-size:3cqw;letter-spacing:.01em}
-#outfit .info span{font-size:2.87cqw;color:#f1e6ce}
-#outfit .info small{color:#d0b996;font-size:2.63cqw;margin-top:.34cqw}
-#outfit .actions{position:absolute;bottom:4.7cqw;left:15%;width:70%;text-align:center;display:flex;gap:3cqw;justify-content:center;align-items:center;color:#edd19d;font:small-caps 2.95cqw Georgia}
+#outfit .info{position:absolute;left:6cqw;width:88cqw;top:122.43cqw;height:13.89cqw;text-align:center;background:linear-gradient(90deg,transparent,#100f0ee0 12%,#100f0ee0 88%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#outfit .info strong{font:small-caps 4cqw/1.16 Georgia;color:#ffda8a;letter-spacing:.04em}
+#outfit .info strong.long{font-size:2.91cqw;letter-spacing:0}
+#outfit .info span{font-size:3.02cqw;color:#f1e6ce}
+#outfit .info small{color:#e2c292;font-size:2.85cqw;margin-top:.49cqw}
+#outfit .actions{position:absolute;bottom:4.47cqw;left:10%;width:80%;text-align:center;display:flex;gap:3cqw;justify-content:center;align-items:center;color:#edd19d;font:small-caps 3.15cqw Georgia}
 #outfit .actions button{text-decoration:underline;text-underline-offset:.55cqw}
-#outfit .discard{color:#9b8e73;cursor:default;padding:1cqw 0}
+#outfit .discard{color:#c2af8f;cursor:default;padding:1cqw 0}
 #outfit .discard.ready{color:#ffdb96;border-bottom:1px solid #b88646}
 #outfit .discard.ready:hover{color:#ffac68}
+#outfit .info strong,#outfit .info span,#outfit .info small{max-width:100%;white-space:nowrap;font-weight:normal}
+#outfit .info .gain{color:#b3e09e}
+#outfit .info .loss{color:#ff9d83}
+#outfit .info b{font-weight:normal}
+#outfit .info small.tight,#outfit .info span.tight{font-size:2.62cqw}
+#outfit .actions button:hover{color:white}
+#outfit .actions .discard.ready:hover{cursor:pointer}
+#outfit .actions .discard.ready{pointer-events:auto}
+@media(max-aspect-ratio:89/100){
+ #outfit .actions{bottom:4.36cqw;gap:2.3cqw;white-space:nowrap;font-size:2.87cqw}
+ #outfit .slab{height:min(100%,148vw);align-self:center}
+}
 #outfit .actions .mobileView{display:none}
 @media(max-aspect-ratio:89/100){
  body.inspecting #outfit{--panel:min(100vw,68vh);justify-content:center;background:#100e0b}
@@ -207,9 +194,11 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
  #outfit .actions .mobileView{display:block}
 }
 #outfit .well:is([data-key="C"],[data-key="B"]) .caption{font-size:2.2cqw}
-#outfit .stats{top:9.97cqw;gap:1.35cqw;font-size:2.54cqw}
-#outfit .mobility{position:absolute;top:13.43cqw;width:100%;text-align:center;color:#ffd388;font:normal 2.58cqw/1.1 Georgia;white-space:nowrap}
-#outfit .stats .funds{color:#f3cc88}
+#outfit .mobility{position:absolute;top:13.42cqw;width:100%;text-align:center;color:#ffd388;font:normal 2.82cqw/1.1 Georgia;white-space:nowrap}
+#outfit .packTitle .funds{display:flex;align-items:center;gap:1cqw;position:absolute;left:50%;transform:translateX(-50%);font:3cqw Georgia;color:#f8e1ba;letter-spacing:.035em}
+#outfit .funds .art{position:static;width:4.2cqw;height:4.2cqw}
+#outfit .qty{position:absolute;bottom:.12cqw;right:.18cqw;padding:0 .48cqw .24cqw;font:2.64cqw/1 Georgia;color:#fff2ce;background:#0b0a09e0;pointer-events:none}
+#outfit .well.light{box-shadow:0 0 1.8cqw #cf883d,inset 0 0 3cqw #ea932783;border-color:#efd192}
 #outfit .scene .wardrobe{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;max-width:100%}
 #outfit .wardrobe button{padding:9px 15px;font-size:clamp(12px,1.23vw,17px)}
 #outfit .miniature{cursor:grab}
@@ -252,12 +241,7 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
 #arrivalSub{font:16px/1.5 Georgia;color:#ffe7bd}
 @keyframes arrival{0%{opacity:0;top:9%}15%,70%{opacity:1;top:10.5%}100%{opacity:0;top:11.5%}}
 /* Maps and journal */
-#wayfinder{position:fixed;left:22px;top:55px;display:flex;align-items:center;gap:8px;background:#191315d6;color:#ead8bf;border:1px solid #625037;cursor:pointer;padding:3px 9px 4px;font:15px/1.5 Georgia;text-shadow:0 1px 2px #000;max-width:min(385px,39vw)}
 #wayfinder[hidden],#atlas[hidden]{display:none}
-#wayfinder:hover{border-color:#ddb370;color:#ffedb3}
-#wayfinder b{font:small-caps 15px Georgia;color:#ecc273}
-#wayfinder i{display:inline-block;font-style:normal;color:#ffd77e;font-size:18px;line-height:1}
-#check{top:95px}
 #atlas{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:radial-gradient(#201910,#0e0b09 79%);color:#edd7b3;pointer-events:auto;user-select:none}
 #atlas .folio{display:flex;flex-direction:column;width:min(96vw,151vh,1800px);height:min(95vh,82vw);min-height:min(500px,98vh);gap:10px;position:relative}
 #atlas header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:45px}
@@ -300,7 +284,6 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
  #atlas .journal article{display:block}
  #atlas .journal p{font-size:15px}
  #atlas .journal button{margin-top:8px}
- #wayfinder{left:12px;top:50px;font-size:13px}
 }
 @media(max-height:500px){
  #atlas .folio{min-height:0;gap:4px}
@@ -329,8 +312,97 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
 #atlas.relief #mapSurvey{background:#201a12;border-color:#9b8249}
 @media(max-width:760px){#atlas.relief .folio{gap:4px}#atlas.relief footer p{font-size:13px}}
 #atlas [hidden]{display:none!important}
-#wayfinder{pointer-events:auto}
 body.inspecting #wayfinder{display:none}
+/* The watch, player arms and belt share the metal and leather palette in the inventory. */
+body{--edge:clamp(13px,1.7vw,36px);--ink:#191411;--parchment:#fff0cf;--brass:#e4c28b}
+:is(#stance,#carry,#when,#wayfinder){font:16px/1.25 Georgia;user-select:none;transition:opacity .38s;color:var(--parchment);text-shadow:0 1px 2px #080505,0 0 4px #100a03}
+:is(#when,#stance):not(:empty){top:var(--edge);position:fixed;pointer-events:auto;cursor:pointer}
+#when:not(:empty){left:var(--edge);display:flex;align-items:center;gap:10px;min-width:245px;padding-right:48px;background:linear-gradient(90deg,transparent,#131111be 13%,#131111a6 66%,transparent)}
+#when .watch{width:62px;height:62px;filter:drop-shadow(0 2px 2px #09060599)}
+#when strong{display:block;width:max-content;max-width:260px;letter-spacing:.04em;font:small-caps 22px/1.14 Georgia}
+#when small{display:block;white-space:nowrap;font-size:15px;color:#f1d8ab;margin-top:2px}
+#when:hover strong,#stance:hover .tip,#wayfinder:hover{color:white}
+#wayfinder{position:fixed;left:calc(var(--edge) + 45px);top:calc(var(--edge) + 60px);display:flex;gap:8px;align-items:center;white-space:nowrap;padding:4px 27px;border:0;background:linear-gradient(90deg,transparent,#181513ae 17%,#181513ae 78%,transparent);cursor:pointer;max-width:min(420px,41vw);font:15px Georgia;color:#f7e1b9}
+#wayfinder.tracking{left:var(--edge);padding-inline:16px;background:linear-gradient(90deg,transparent,#181513d4 6%,#181513d4 94%,transparent)}
+#wayfinder span{overflow:hidden;text-overflow:ellipsis}
+#wayfinder svg{display:block;width:18px;height:18px;flex:none;color:#f3ce8c}
+#wayfinder i svg{width:22px;height:21px}
+#check{left:var(--edge);top:calc(var(--edge) + 98px);font-size:16px;max-width:min(360px,95vw)}
+#wayfinder b,#stance kbd,#carry kbd{display:inline-grid;place-items:center;width:max-content;min-width:20px;height:20px;box-sizing:border-box;padding:0 4px;font:14px/1 Georgia;letter-spacing:0;border:1px solid #ac8c59;border-radius:2px;color:#ffdb96;background:#231e18eb;box-shadow:0 1px 1px #120c08}
+#stance:not(:empty){right:var(--edge);text-align:right}
+#stance .gauges{display:flex;justify-content:flex-end;align-items:center;filter:drop-shadow(0 2px 2px #09060594)}
+#stance .gauges>div{background:#130e0d;border:1px solid #d8b375;border-right:none;padding:3px 14px 3px 3px;width:clamp(145px,13.5vw,218px);margin-right:-12px;box-shadow:0 0 0 2px #120e0c}
+#stance .crest{position:relative;width:48px;height:55px}
+#stance i,#stance em{display:block}
+#stance i{height:10px;background:#402321}
+#stance i+i{height:7px;margin-top:3px;background:#27302b}
+#stance em{height:100%;background:linear-gradient(#ee8266,#c0422c 37%,#992e23 80%,#581818);box-shadow:inset -1px 0 #ffbe9480}
+#stance .frail em{background:linear-gradient(#ffa188,#eb3121 53%,#a60e0c)}
+#stance .wind em{background:linear-gradient(#cde6aa,#7eaa74 45%,#568361 65%,#406340)}
+#stance .bowstring{background:#342a20;height:4px}
+#stance .bowstring em{background:#eebd6e}
+#stance .tip{display:flex;justify-content:flex-end;align-items:baseline;gap:14px;margin:-1px 0 0;padding:5px 9px 5px 28px;background:linear-gradient(90deg,transparent,#151214b5 21%,#151214ae 94%,transparent);font-size:15px}
+#stance .tip strong{font-weight:normal;color:#fed893}
+#stance kbd{margin-right:6px}
+#carry:not(:empty){left:50%;bottom:var(--edge);transform:translateX(-50%);position:fixed;display:flex;gap:5px;align-items:center;justify-content:center;padding:6px 12px;background:linear-gradient(#29211bf2,#231e18f5 64%,#13110ef9);pointer-events:none;border:1px solid #ad8a58;box-shadow:inset 0 0 0 2px #17130f,0 0 0 2px #17130fec,0 2px 14px #07050488;--slot:clamp(41px,5.9vh,55px)}
+#carry:empty{display:none}
+body.options #check,body.options #toast{visibility:hidden}
+#carry:before,#carry:after{content:"";position:absolute;left:-4px;width:7px;height:7px;transform:rotate(45deg);background:linear-gradient(145deg,#f8e5a5,#b68845 50%,#785423 51%,#543912);box-shadow:0 0 0 1px #251812,0 0 0 2px #b59159}
+#carry:after{left:auto;right:-4px}
+#carry .cell{position:relative;width:var(--slot);height:var(--slot);background:radial-gradient(ellipse at 50% 53%,#362d27,#141110 77%);border:1px solid #8a704c;box-shadow:inset 0 0 6px #000c,0 0 0 1px #110e0b;transition:background .14s}
+#carry .cell[data-slot="-1"],#carry .cell:first-child:has(+ .gap){width:calc(2 * var(--slot) + 5px)}
+#carry .cell svg{position:absolute;inset:6%;height:88%;width:88%;pointer-events:none;filter:drop-shadow(1px 2px 1px #090707)}
+#carry .cell.on{background:radial-gradient(ellipse at center,#6a4628,#35241c);outline:1px solid #fac978;outline-offset:1px}
+#carry .cell.on:after{content:"";width:8px;height:8px;transform:rotate(45deg);background:#ffda85;position:absolute;top:-11px;box-shadow:0 0 0 2px #251812}
+#carry .cell.lit{box-shadow:inset 0 0 15px #ffca6e99,0 0 8px #eea34370;background:#603920;border-color:#ffcb67}
+#carry .gap{height:calc(var(--slot) * .82);width:1px;margin:0 5px;background:linear-gradient(transparent,#ad896480 14%,#c49c76c9 50%,#946f4e75 86%,transparent)}
+#carry .cell:empty{background:#15131194;border-color:#554633}
+#carry .cell:empty:before{content:"";width:4px;height:4px;background:#423629;transform:rotate(45deg)}
+#carry .cell:hover{border-color:#ffe197;background-color:#523624;box-shadow:inset 0 0 12px #e2a95a8f}
+#carry kbd,#carry small{position:absolute;z-index:1;pointer-events:none}
+#carry kbd{left:-2px;top:-3px;min-width:17px;height:17px;padding:1px 3px;font-size:12px}
+#carry small{right:0;bottom:0;font:14px/1.1 Georgia;padding:1px 3px;color:#fff3d4;background:#130f0dde}
+#carry.rest{opacity:.79}
+#carry:hover{opacity:1}
+body.noHud>:is(#carry,#when,#wayfinder,#stance,#duel,#toast,#prompt,#says,#check,#placard,#autosaved),#carry.quiet,#wayfinder.quiet:not(.tracking),#when.quiet,#stance.quiet{opacity:0!important;pointer-events:none!important;visibility:hidden}
+body.noHud #carry .cell,#carry.quiet .cell{pointer-events:none}
+#wayfinder.quiet.tracking{top:var(--edge)}
+@media(max-width:870px),(max-height:610px){
+ #when:not(:empty),#stance:not(:empty),#wayfinder{scale:.86;transform-origin:top left}
+ #stance:not(:empty){transform-origin:top right}
+ #wayfinder{top:calc(var(--edge) + 52px);left:calc(var(--edge) + 32px)}
+ #carry:not(:empty){--slot:40px}
+ #toast:not(:empty){font-size:15px;bottom:88px}
+ #beltInfo:not(:empty){bottom:88px;font-size:14px}
+ .enemy{top:12px;scale:.86;transform-origin:left top}
+ #autosaved{bottom:79px;right:12px}
+}
+@media(max-width:700px){
+ .enemy{top:86px;left:50%}
+ #placard{top:22%}
+ #stance .gauges>div{width:120px}
+ #when:not(:empty){gap:4px;min-width:0;padding-right:15px}
+ #when strong{font-size:18px;letter-spacing:0}
+ #when small{font-size:14px}
+ #wayfinder.tracking{max-width:92vw}
+}
+@media(max-width:500px){
+ #carry:not(:empty){--slot:min(10vw,39px);padding-inline:7px;gap:3px}
+ #carry .gap{margin-inline:2px}
+ #carry kbd{font-size:11px;top:-5px}
+ #carry small{font-size:12px}
+ #carry .cell:first-child:has(+ .gap){width:calc(2 * var(--slot) + 3px)}
+ #stance:not(:empty),#when:not(:empty){scale:.75}
+ #when strong{max-width:144px}
+ #when small{max-width:145px;overflow:hidden;text-overflow:ellipsis}
+ #wayfinder{top:calc(var(--edge) + 46px);left:calc(var(--edge) + 21px)}
+ #stance .tip{gap:8px;padding-left:13px;max-width:200px;flex-wrap:wrap}
+ #toast:not(:empty){bottom:78px;padding:7px 24px}
+}
+@media(max-height:460px){
+ #carry:not(:empty){bottom:10px;scale:.85;transform-origin:left bottom}
+ #toast:not(:empty){bottom:65px}
+}
 #atlas .folio h2,#atlas .journal h3,#atlas .journal p,#atlas footer p{margin:0}
 #atlas .journal p{margin-top:5px;grid-column:1}
 #atlas .journal article.finished{grid-template-columns:1fr}
@@ -424,6 +496,81 @@ body.inLists #wayfinder{display:none}
 #menu .extras{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:16px 0}
 #menu .extras button{margin:0;border:0;padding:0;color:#e2cca8;letter-spacing:.015em;font:16px Georgia}
 #menu .extras button:hover{color:white;text-decoration:underline;text-underline-offset:5px}
+#menu:is(.paused,.lost){padding:4vh 7vw;justify-items:start;background:linear-gradient(90deg,#0f0e10fa 0%,#151214f2 24%,#130f12bc 40%,#0a080956 69%),linear-gradient(0deg,#0f0c1163,transparent)}
+#menu:is(.paused,.lost) .in{width:min(500px,47vw);text-shadow:0 1px 4px #120d09}
+#menu.paused h1,#menu.lost h1{font:small-caps clamp(40px,5.1vw,72px)/1.18 Georgia;letter-spacing:.035em;color:#fff1cf;margin-top:8px}
+#menu.paused .rule{margin:5px 0 20px;max-width:81%}
+#menu.paused h2{font:small-caps 25px/1.15 Georgia;letter-spacing:.065em;color:#f6d295}
+#menu.paused p{font:17px/1.45 Georgia;max-width:40ch}
+#menu.paused .go{margin-top:26px}
+#menu.paused .extras{width:min(350px,100%);display:grid;gap:2px;font-size:16px;border-top:1px solid #e5ac5847;padding-top:13px}
+#menu.paused .extras button{display:flex;align-items:center;gap:8px;padding:7px 0;text-align:left}
+#menu.paused .extras button:hover{background:linear-gradient(90deg,#d180353a,transparent);text-decoration:none}
+#menu.paused .extras .key{min-width:36px}
+#menu.paused .saveStatus{margin-top:4px;color:#c7b698}
+#menu .saveStatus:empty{display:none}
+#menu.reading{display:flex;flex-direction:column;justify-content:flex-start;background:radial-gradient(ellipse at 48% -30%,#3e3028de,#141318f7 67%,#100f12f7);padding:5vh 6vw}
+#menu .help{width:100%;max-width:1280px;margin:auto;min-height:min-content;line-height:1.28}
+#menu .help header{display:flex;justify-content:space-between;align-items:center;padding-bottom:22px}
+#menu .help h1{font:small-caps clamp(32px,4.5vw,60px) Georgia;letter-spacing:.05em;color:var(--parchment)}
+#menu .help .guide{display:flex;align-items:center;gap:12px;letter-spacing:.05em}
+#menu .bindings,#menu .technique{display:grid;gap:3.3vw;grid-template-columns:repeat(3,minmax(0,1fr))}
+#menu .help h2{font:small-caps 23px Georgia;letter-spacing:.05em;color:#ffd893;padding:10px 0;border-block:1px solid #ebbf7b52}
+#menu .help dl{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;margin:20px 0 26px;font:clamp(14px,1.28vw,17px)/1.34 Georgia}
+#menu .help dt{justify-self:start}
+#menu .help dt .key{margin:0;min-width:28px}
+#menu .technique{padding-top:20px;border-top:1px solid #ebbf7b52}
+#menu .technique p{margin:0;color:#d3c3a9;font:clamp(15px,1.28vw,17px)/1.48 Georgia}
+#menu .technique strong{color:#f3c877;font-weight:normal;font-variant:small-caps;font-size:1.17em;letter-spacing:.04em;margin-right:5px}
+#preferences #hudExplain{line-height:1.3;min-height:2.6em;margin-bottom:0}
+#preferences #padHelp{color:#f3d7a2;margin:8px 0;font-size:14px}
+#preferences select:focus-visible,#preferences input:focus-visible{outline:2px solid #ffdb8a;outline-offset:2px}
+@media(max-width:1100px),(max-height:720px){
+ #menu.reading{padding:4vh 3.5vw}
+ #menu .help header{padding-bottom:12px}
+ #menu .help dl{gap:8px;margin:12px 0 18px}
+ #menu .help h2{padding-block:6px}
+ #menu .help dt .key{font-size:13px;min-width:24px;padding:0 4px}
+ #menu .technique{padding-top:10px}
+ #menu .bindings,#menu .technique{gap:2vw}
+ #menu.paused .rule{margin:3px 0 10px}
+ #menu.paused .go{margin:15px 0}
+ #menu.paused .extras{margin:7px 0 0;padding-top:6px}
+ #menu.paused .extras button{padding:4px 0}
+}
+@media(max-width:910px){
+ #menu .bindings,#menu .technique{grid-template-columns:1fr}
+ #menu .help dl{grid-template-columns:repeat(2,auto 1fr)}
+}
+@media(max-width:690px){
+ #menu:is(.paused,.lost){background:linear-gradient(90deg,#121013f5,#151114b5)}
+ #menu:is(.paused,.lost) .in{width:100%}
+ #menu .help dl{grid-template-columns:auto 1fr}
+ #menu.reading{padding:3vh 6vw}
+ #menu .help header{position:sticky;top:-3vh;padding-top:3vh;background:#181416fa}
+}
+@media(max-height:575px) and (min-width:700px){
+ #menu.paused{padding:3vh 6vw}
+ #menu.paused .in{width:min(540px,66vw)}
+ #menu.paused .rule{height:13px;margin-top:1px}
+ #menu.paused .rule svg{width:65px}
+ #menu.paused h1{font-size:36px;margin-top:2px}
+ #menu.paused h2{font-size:21px}
+ #menu.paused p{font-size:16px;margin-block:6px}
+ #menu.paused .go{margin:14px 0;font-size:23px}
+ #menu.paused .extras{display:flex;width:100%;gap:9px 18px;align-items:flex-start}
+ #menu.paused .extras button{font-size:15px;gap:2px}
+ #menu.paused .extras .key{min-width:26px}
+ #menu.paused .saveStatus{margin:1px 0}
+ #menu.paused .saves{gap:4px}
+ #menu.paused .saves button{padding:4px 12px}
+ #menu.paused .saves small{display:inline;margin-left:8px}
+ #menu.title .go{margin-block:12px}
+ #menu.title p{font-size:15px;margin-block:6px}
+ #menu.title .rule{margin:0 0 8px}
+ #menu.title{padding:4vh 5vw}
+ #menu.title .in{width:min(52vw,460px)}
+}
 /* Display and audio use one live preview in the existing view. */
 #preferences{position:fixed;z-index:40;width:min(430px,95vw);max-height:94vh;overflow:auto;left:clamp(8px,4.3vw,70px);top:50%;transform:translateY(-50%);padding:24px 27px;box-sizing:border-box;background:radial-gradient(ellipse at 28% 0%,#41332be8,transparent 69%),#141417fa;box-shadow:0 10px 80px #05030592,inset 0 0 0 4px #191517,inset 0 0 0 5px #dfc49143;border:1px solid #bb9658;color:#ffefd5}
 #preferences [hidden],#preferences[hidden],body.options #menu{display:none!important}
@@ -522,7 +669,8 @@ body.designing #c{position:fixed;inset:var(--tools) 0 var(--notes) var(--panel);
 </head>
 <body>
 <canvas id="c"></canvas><div id="vig"></div>
-<div id="stance" title="Inventory"></div><div id="when" title="Health and current lead"></div><div id="check"></div><div id="toast"></div>
+<div id="stance" title="Inventory"></div>
+<div id="when" title="Health and current lead"></div><div id="check"></div><div id="toast"></div>
 <div id="says"></div>
 <div id="prompt" class="lab"></div><div id="row" class="lab"></div><div id="wheel" class="lab"></div>
 <div id="placard"><div id="arrival"></div><div id="arrivalSub"></div></div>
@@ -566,12 +714,15 @@ body.designing #c{position:fixed;inset:var(--tools) 0 var(--notes) var(--panel);
  <header><h2>Display &amp; sound</h2><button type="button" id="prefsClose" aria-label="Return">×</button></header>
  <div class="prefTop">Picture</div>
  <label>Resolution <select id="resChoice"><option value="0">Balanced</option><option value="1">High</option><option value="2">Low</option></select></label>
+ <label>Interface <select id="hudChoice"><option value="0">Always visible</option><option value="1">Contextual</option></select></label>
+ <p id="hudExplain"></p>
  <div class="prefTop">Sound</div>
  <label for="airLevel">Ambience <input type="range" id="airLevel" min="0" max="100" step="5"><output id="airValue"></output></label>
  <label for="fxLevel">Effects <input type="range" id="fxLevel" min="0" max="100" step="5"><output id="fxValue"></output></label>
  <label id="scoreMix" hidden>Music <input type="range" id="scoreLevel" min="0" max="100" step="5"><output id="scoreValue"></output></label>
  <div class="personal"><label for="localTrack" tabindex="0">Choose local music…</label><input type="file" accept="audio/*" id="localTrack" hidden><button type="button" id="unloadTrack" hidden>Stop</button></div>
  <p id="trackInfo">Optional for this session. Stays on your device.</p>
+ <p id="padHelp" hidden>↑ ↓ Choose &nbsp; ← → Adjust &nbsp; Y Defaults &nbsp; B Done</p>
  <footer><button id="prefsReset" type="button">Defaults</button><button type="button" id="prefsDone">Done</button></footer>
 </section>
 <section id="studio" aria-label="World editor" hidden>
@@ -6924,12 +7075,13 @@ function pinHud(play){
   else G.pin=null
  }
  const m=followRoute(pinTarget(G.pin)),k=I.dev==='pad'?'LB + Start':'M';
- let out='<b>✧ &nbsp;'+k+'</b> Map';
+ let out='<svg viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 4 8 1 14 4 21 1V16L14 19 8 16 1 19Z M8 1V16 M14 4V19"/></svg> Map <b>'+k+'</b>';
+ el.classList.toggle('tracking',!!m);
  if(m){
   const n=wayfinderVector(m),x=n.x-P.x,z=n.z-P.z,d=n.distance,a=cam.yaw;
   const dx=x*Math.sin(a)-z*Math.cos(a),dy=(x*Math.cos(a)+z*Math.sin(a))*Math.sin(pitchAngle());
   const angle=Math.round(Math.atan2(dy,dx)*180/Math.PI/3)*3;
-  out='<i style="transform:rotate('+angle+'deg)">➤</i> '+m.name+' · '+Math.round(d)+' m &nbsp;<b>'+k+'</b>';
+  out='<i style="transform:rotate('+angle+'deg)"><svg viewBox="0 0 24 20" fill="currentColor"><path d="M2 1 23 10 2 19 7 10Z"/></svg></i><span>'+m.name+'</span> '+Math.round(d)+' m<b>'+k+'</b>';
   if(!m.stage&&d<1.63&&G.pin.a===area&&!G.pin.job){G.pin=null;toast(m.name+' reached.',1.6)}
  }
  html('wayfinder',out)
@@ -8054,12 +8206,15 @@ function rumble(a,ms){const p=padNow();if(I.dev=='pad'&&p?.vibrationActuator?.pl
 
 /* ---------- input ---------- */
 const BT=['a','b','x','y','lb','rb','lt','rt','back','start','l3','r3','up','down','left','right'];
-const KB={KeyH:'whistle',KeyZ:'survey',KeyU:'undo',KeyM:'map',KeyJ:'journal',Minus:'minus',Equal:'plus',ArrowLeft:'west',ArrowRight:'east',ArrowUp:'north',ArrowDown:'south',KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
+const KB={F1:'guide',KeyH:'whistle',KeyZ:'survey',KeyU:'undo',KeyM:'map',KeyJ:'journal',Minus:'minus',Equal:'plus',ArrowLeft:'west',ArrowRight:'east',ArrowUp:'north',ArrowDown:'south',KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
 const GL={pad:{bow:'D-pad ↓',armor:'D-pad ↑',back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
  kb:{bow:'B',armor:'I',back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
 const I={dev:'kb',mx:0,my:0,ax:0,ay:0,aim:0,now:{},pre:{},t:{}};const K={},Mo={x:0,y:0,b:{}};
 const hit=b=>I.now[b]&&!I.pre[b],rel=b=>!I.now[b]&&I.pre[b],g=b=>`<span class="key">${GL[I.dev][b]}</span>`;
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;
+ if(e.code==='F8'&&!e.repeat&&mode==='play'&&!meet&&!chart&&!P.inspect&&!shop&&!choosing){
+  e.preventDefault();hiddenHud=!hiddenHud;return
+ }
  if(e.code==='KeyO'&&!e.repeat){e.preventDefault();audio();togglePrefs(!choosing);return}
  if(choosing){
   if(e.code==='Escape'){e.preventDefault();togglePrefs(false)}
@@ -8103,9 +8258,10 @@ addEventListener('mousedown',e=>{
  const slot=e.target.closest('#carry .cell');
  if(slot){
   if(P.chan||P.sw||P.throwing)return;
-  const n=[...$('carry').querySelectorAll('.cell')].indexOf(slot);
+  const n=Number(slot.dataset.slot);
   carryT=5;
-  if(n===6){openArmor()}
+  if(n===-1){putDown()}
+  else if(n===6){openArmor()}
   else if(n<2&&P.archery){toggleBow()}
   else if(n<2){
    if(n===0&&P.L?.k==='torch')light();
@@ -8243,7 +8399,7 @@ function openTrade(v){
  shop={v,spent:G.markets[v.name],sell:false,i:0,history:[],dev:I.dev,dir:0};
  P.row=P.nock=P.bowAim=awheel=null;bwheel=0;P.queueShot=Mo.raise=Mo.attack=false;Mo.b={};aUsed=1;
  $('wayfinder').hidden=true;$('trade').hidden=false;
- // Only one set of the etched artwork's gradients may be in the DOM.
+ // Drop the previous inventory before browsing the trader’s stock.
  $('outfit').replaceChildren();$('shopName').textContent=v.name;
  paintTrade()
 }
@@ -8270,7 +8426,7 @@ function paintTrade(note=''){
  button('sell').setAttribute('aria-pressed',s.sell);
  button('undo').disabled=!s.history.length;
  button('undo').textContent=pad?'Y · Undo':'U · Undo';
- $('purse').innerHTML=ornamentDefs()+itemArt('coin',true)+G.silver+' silver';
+ $('purse').innerHTML=itemArt('coin',true)+G.silver+' silver';
  $('tradePack').textContent='Pack '+packCount()+' / '+capacity+'  ·  Arrows '+P.arrows;
  $('tradeKeys').textContent=pad?'↑ ↓ Select   ·   LB / RB Switch   ·   B Leave':'↑ ↓ Select   ·   Tab Switch   ·   Esc Leave';
  const el=$('goods'),offset=el.scrollTop;
@@ -12655,13 +12811,14 @@ function districtDoors(eye,range,source=doors){
 function onScene(h){return Math.abs(h.x+h.w/2-cam.x)<39&&Math.abs(h.z+h.d/2-cam.z)<39}
 // Display and audio preferences are independent of the campaign.
 const preferenceKey='martinmas.display.2';
-const defaults={resolution:0,ambient:65,effects:83,music:30};
+const defaults={resolution:0,interface:0,ambient:65,effects:83,music:30};
 const settings={...defaults};
 try{
  const old=JSON.parse(localStorage.getItem(preferenceKey));
- for(const k of Object.keys(settings))if(Number.isFinite(old?.[k]))settings[k]=clamp(Math.round(old[k]),0,k==='resolution'?2:100)
+ for(const k of Object.keys(settings))if(Number.isFinite(old?.[k]))settings[k]=clamp(Math.round(old[k]),0,k==='resolution'?2:k==='interface'?1:100)
 }catch{}
 let choosing=false,soundtrack=null;
+let prefIndex=0,hiddenHud=false;
 function savePrefs(){
  try{localStorage.setItem(preferenceKey,JSON.stringify(settings))}catch{}
  if(soundtrack)soundtrack.volume=settings.music*.01;
@@ -12669,6 +12826,11 @@ function savePrefs(){
 }
 function showPrefs(){
  $('resChoice').value=settings.resolution;
+ $('hudChoice').value=settings.interface;
+ $('hudExplain').textContent=settings.interface?
+  'The belt and your bearings fade as you travel. Health and stamina appear in danger.':
+  'Your bearings, health and belt stay in view.';
+ $('padHelp').hidden=I.dev!=='pad';
  for(const [id,k] of [['air','ambient'],['fx','effects'],['score','music']]){
   $(id+'Level').value=settings[k];$(id+'Value').textContent=settings[k]+'%'
  }
@@ -12678,7 +12840,8 @@ function togglePrefs(on){
  choosing=on;document.body.classList.toggle('options',on);
  $('preferences').hidden=!on;Mo.attack=Mo.raise=false;Mo.b={};I.now=I.pre={};
  for(const k in K)K[k]=0;
- if(on)showPrefs();else document.activeElement?.blur?.()
+ if(on){prefIndex=0;showPrefs();if(I.dev==='pad')$('resChoice').focus()}
+ else document.activeElement?.blur?.()
 }
 $('preferences').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -12688,6 +12851,24 @@ $('preferences').addEventListener('click',e=>{
  togglePrefs(false)
 });
 $('resChoice').onchange=()=>{settings.resolution=+$('resChoice').value;savePrefs()};
+$('hudChoice').onchange=()=>{settings.interface=+$('hudChoice').value;showPrefs();savePrefs()};
+function navigatePrefs(){
+ if(hit('start')||hit('b')){togglePrefs(false);return}
+ const pad=I.dev==='pad';
+ $('padHelp').hidden=!pad;
+ if(!pad)return;
+ const order=['resChoice','hudChoice','airLevel','fxLevel'];
+ if(soundtrack)order.push('scoreLevel');
+ prefIndex=(prefIndex+(hit('down')?1:hit('up')?-1:0)+order.length)%order.length;
+ const el=$(order[prefIndex]);
+ if(el!==document.activeElement)el.focus();
+ if(hit('y')){Object.assign(settings,defaults);savePrefs();showPrefs()}
+ const dx=hit('right')?1:hit('left')?-1:0;
+ if(!dx)return;
+ if(el.tagName==='SELECT')el.selectedIndex=(el.selectedIndex+dx+el.length)%el.length;
+ else{el.value=clamp(+el.value+5*dx,0,100);el.dispatchEvent(new Event('input'))}
+ el.dispatchEvent(new Event('change'))
+}
 for(const [id,k] of [['air','ambient'],['fx','effects'],['score','music']]){
  $(id+'Level').oninput=e=>{settings[k]=Number(e.target.value);$(id+'Value').textContent=settings[k]+'%';savePrefs()};
  if(k==='effects')$('fxLevel').onchange=()=>snd(570,.19,.147)
@@ -13247,24 +13428,98 @@ function duelHud(){
  }
  html('duel',line+bowThreats()+bowSight())
 }
+const keycap=k=>'<kbd>'+k+'</kbd>';
+const hourName=()=>G.h<5.5?'Deep night':G.h<8?'First light':G.h<11.5?'Morning':G.h<13.5?'Midday':G.h<17?'Afternoon':G.h<19.5?'Dusk':'Night';
+// The red tip follows north on the projected ground, including camera pitch.
+function watchFace(){
+ const a=cam.yaw,north=90-Math.round(Math.atan2(Math.sin(a)*Math.sin(pitchAngle()),Math.cos(a))*180/Math.PI);
+ const sky=night()?'<path fill="#e3ecf3" d="M33 22 A11.6 11.6 0 1 0 43 37 Q27 40 33 22Z"/><path d="M39 22 40 26 44 27 40 28 39 32 38 28 34 27 38 26Z" fill="#9dafc3"/>':
+  '<g fill="url(#inv-gold)"><path d="M32 17 35 25 42 22 39 29 47 32 39 35 42 42 35 39 32 47 29 39 22 42 25 35 17 32 25 29 22 22 29 25Z"/><circle cx="32" cy="32" r="7.5" fill="#fdd38a" stroke="#643414"/></g>';
+ return '<svg class="watch" viewBox="0 0 64 64" fill="none" aria-hidden="true">'+
+  '<circle cx="32" cy="32" r="27" stroke="#181410" fill="'+(night()?'#17212e':'#201d1a')+'" stroke-width="4"/>'+
+  '<g stroke="url(#inv-gold)"><circle cx="32" cy="32" r="27"/><circle cx="32" cy="32" r="19"/><circle cx="32" cy="32" r="23" stroke-width="3" pathLength="36" stroke-dasharray=".2 .8"/></g>'+
+  '<g transform="rotate('+north+' 32 32)"><path d="M22 6 32 0 42 6 32 18Z" fill="#771f1a" stroke="#271515" stroke-width="1.5"/>'+
+  '<path d="M32 1 39 7 32 16 25 7Z" fill="#c05430" stroke="#ffd796"/><path d="M32 1V16L25 7Z" fill="#ffbe75"/>'+
+  '<path fill="#e4c688" d="M32 63 28 56 32 52 36 56Z M1 32 8 29 12 32 8 35Z M63 32 56 29 52 32 56 35Z"/></g>'+sky+'</svg>'
+}
+const healthCrest='<svg class="crest" aria-hidden="true" viewBox="0 0 54 64">'+
+ '<path d="M2 4 Q27 0 52 4 V24 Q51 49 27 62 Q3 49 2 24Z" fill="url(#inv-gold)" stroke="#16110c" stroke-width="2"/>'+
+ '<path d="M6 8 Q27 4 48 8 V24 Q47 45 27 57 Q7 45 6 24Z" fill="#202d34" stroke="#28170e" stroke-width="2"/>'+
+ '<path d="M7 9 Q20 6 27 7 V56 Q7 44 7 24Z" fill="#354952"/>'+
+ '<path d="M7 18 27 27 47 18V26L27 35 7 26Z M27 10 29 15 34 16 29 18 27 23 25 18 20 16 25 15Z M27 38 29 42 27 47 25 42Z" fill="url(#inv-gold)"/></svg>';
+function lifeStrip(hp,hint){
+ const meter=(k,label,n)=>'<i class="'+k+'" role="meter" aria-label="'+label+'" aria-valuenow="'+n+'" aria-valuemin="0" aria-valuemax="100"><em style="width:'+n+'%"></em></i>';
+ const st=clamp(Math.round(P.st),0,100);
+ return '<div class="gauges"><div>'+meter(hp<26?'health frail':'health','Health',hp)+meter('wind','Stamina',st)+
+  (P.archery?meter('bowstring','Bow draw',Math.round(drawPower()*100)):'')+'</div>'+healthCrest+'</div><div class="tip">'+hint+'</div>'
+}
+function actionLine(){
+ const pad=I.dev==='pad',label=(b,t)=>'<span>'+keycap(GL[I.dev][b])+t+'</span>';
+ if(P.climb)return (P.climb.up?'Mounting ':'Leaving ')+mount.name;
+ if(P.riding)return (P.archery?P.arrows+' arrows':label('bow','Bow'))+label('a','Dismount');
+ if(butts?.round)return label('a','End round');
+ if(P.arms)return label('a','Put down');
+ if(P.archery)return P.arrows+' arrows'+label('bow','Melee');
+ if(P.sw&&P.cut.guided&&!P.cut.released&&P.sw>.115)
+  return '<strong>'+({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir])+'</strong>Release to strike';
+ if(P.drawn)return label(pad?'rb':'a',shielding()?'Bash':'Shove')+label('back','Sheathe');
+ return label('back','Draw')+(P.B?label('bow','Bow'):'')
+}
+const miniatures=new Map();
+function etched(i){
+ if(!i)return '';
+ if(!miniatures.has(i.k))miniatures.set(i.k,itemArt(i.k,true));
+ return miniatures.get(i.k)
+}
+const satchelArt='<svg class="art" viewBox="0 0 48 48" aria-hidden="true">'+
+ '<g stroke="#211408" stroke-width="1.7" fill="url(#inv-hide)"><path d="M16 10C16 0 32 0 32 10" fill="none" stroke="#cc9252" stroke-width="3"/>'+
+ '<path d="M7 10H41L44 38 Q24 46 4 38Z"/><path d="M5 11 Q24 5 43 11V23Q24 31 5 23Z"/>'+
+ '<path d="M8 21Q24 27 40 21M9 37Q24 40 39 37" fill="none" stroke="#ebb273"/><path d="M21 8H27V35L24 37 21 35Z"/>'+
+ '<path d="M18 22H30V30H18Z" fill="none" stroke="#fdd689" stroke-width="2.4"/></g></svg>';
+function beltHud(){
+ const pad=I.dev==='pad',belt=P.belt;
+ const slot=(n,i,key='',note='',selected=false,art=etched(i))=>{
+  const name=n===6?'Inventory · '+packCount()+' / 40':i?IT[i.k].n+' '+gearHint(i):'Empty';
+  const on=i?.on||i?.k==='torch'&&P.lit&&n===0;
+  const caption=key?'<kbd>'+key+'</kbd>':'';
+  const marker=note!==''?'<small>'+note+'</small>':'';
+  return '<div data-slot="'+n+'" title="'+name+'" class="cell'+(selected?' on':'')+(on?' lit':'')+'">'+art+caption+marker+'</div>'
+ };
+ const hands=P.arms?slot(-1,P.arms,GL[I.dev].a):P.archery?slot(0,P.B)+slot(1,arrowBundle(P.arrows),'',P.arrows):
+  bothHands()?slot(0,P.R):slot(0,slotItem('L'))+slot(1,P.R);
+ const gap='<div class="gap"></div>';
+ return hands+gap+belt.map((i,n)=>{
+  const k=i?.k,key=k==='throwers'?(pad?'LB+RT':'T'):k==='lantern'?(pad?'←':'L'):n===P.sel&&i?GL[I.dev].x:'';
+  return slot(n,i,key,k==='throwers'?i.count:k==='lantern'&&i.on?'Lit':'',n===P.sel)
+ }).join('')+gap+slot(6,null,pad?'↑':'I',packCount()+'/40',false,satchelArt)
+}
+function drawTravelUI(play){
+ $('check').hidden=!play||!!G.sleep;
+ const hp=Math.max(0,Math.ceil(P.hp)),shown=play&&!G.sleep,peek=P.ckT>0;
+ const cost=settings.interface===1&&!peek;
+ document.body.classList.toggle('noHud',hiddenHud&&shown&&!P.row&&!awheel&&!bwheel);
+ $('when').classList.toggle('quiet',cost);
+ $('wayfinder').classList.toggle('quiet',cost);
+ $('stance').classList.toggle('quiet',cost&&!P.drawn&&hp>45&&P.st>93&&!(P.hurt>0));
+ $('carry').classList.toggle('quiet',cost&&carryT<=0&&!P.drawn&&!bwheel);
+ $('carry').classList.toggle('rest',!peek&&carryT<=0&&!P.drawn&&!bwheel);
+ html('stance',shown?lifeStrip(hp,actionLine()):'');
+ html('when',play?watchFace()+'<div><strong>'+district[area]+'</strong><small>Day '+G.day+' &nbsp;·&nbsp; '+hourName()+
+   (P.y>.28?(P.y>=deckH-.01?' · Battlements':' · Stairs'):'')+'</small></div>':'');
+ html('carry',shown?beltHud():'')
+}
 function hud(){if(meet){listsHud();return}duelHud();const play=mode=='play';
  pinHud(play);
  cv.style.cursor=play&&I.dev==='kb'&&P.drawn?(P.archery&&P.nock?'none':'crosshair'):'default';
- const battle=P.drawn,health=Math.max(0,Math.ceil(P.hp));
- const ready=P.sw&&P.cut.guided&&!P.cut.released&&P.sw>.115;
- const hint=P.climb?(P.climb.up?'Mounting ':'Leaving ')+mount.name:P.riding?
-  (P.archery?'Arrows '+P.arrows:mount.name+' · '+GL[I.dev].bow+' bow')+' · '+GL[I.dev].a+' dismount':butts?.round?GL[I.dev].a+' end round':P.archery?('Arrows '+P.arrows+' · '+GL[I.dev].bow+' melee'):ready?({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir]+' · Release to strike'):battle?(I.dev==='kb'?'E '+(shielding()?'bash':'shove')+' · ':'')+GL[I.dev].back+' sheathe':GL[I.dev].back+' draw weapon · '+GL[I.dev].bow+' bow';
- html('stance',play&&!G.sleep?'<b>'+hint+'</b>'+(battle||health<100?'<i><em style="background:#c5523b;width:'+health+'%"></em></i><i><em style="background:#a5b471;width:'+Math.max(0,Math.round(P.st))+'%"></em></i>'+(P.archery?'<i class="bowstring"><em style="width:'+Math.round(drawPower()*100)+'%"></em></i>':''):''):'');
- html('when',play?`Day ${G.day}, ${G.h<5.5?'deep night':G.h<8?'first light':G.h<11.5?'morning':G.h<13.5?'midday':G.h<17?'afternoon':G.h<19.5?'dusk':'night'}${P.y>.28?(P.y>=deckH-.01?' · Battlements':' · Stairs'):''}`:'');
+ drawTravelUI(play);
  let p='';if(play&&!G.sleep){if(P.chan){p=`${P.chan.label}<div id="bar"><i style="width:${P.chan.t/P.chan.dur*100|0}%"></i></div>`;put('prompt',P.x,P.y+2.5,P.z)}else if(tgt&&!awheel&&!P.row){const l=opts(tgt);if(l.length){p=g('a')+l[0][0]+(l.length>1?`<small>hold for more</small>`:'');put('prompt',tgt.x,(tgt.y||0)+(tgt===trainer||tgt===mount?2.35:1.9),tgt.z)}}else if(P.arms&&!awheel&&!P.row){p=g('a')+'Put down';put('prompt',P.x,P.y+2.5,P.z)}}html('prompt',p);
- let r='';if(play&&P.row){const q=P.row,l=q.o.items;q.o.seen=1;r=`<div>${l.length?IT[l[q.i].k].n:'Empty'}</div>${l[q.i]&&(q.full||gearHint(l[q.i])||q.o?.fresh)?'<div class="desc">'+(q.full?'Pack full · '+armorKey()+' to make room':gearHint(l[q.i])||'')+'</div>':''}<div class="cells">${l.map((i,n)=>`<div class="cell${n==q.i?' on':''}">${ico(i)}</div>`).join('')||'<div class="cell"></div>'}</div><div class="hint">${(l.length?g('a')+(IT[l[q.i].k].def?'Wear · hold to take all and equip upgrades':'Take, hold for all')+' &nbsp;':'')+(P.sack.length&&q.o.kind!=='rack'?g('y')+'Store pack here &nbsp;':'')}${g('b')}Close</div>`}
+ let r='';if(play&&P.row){const q=P.row,l=q.o.items;q.o.seen=1;r=`<div>${l.length?IT[l[q.i].k].n:'Empty'}</div>${l[q.i]&&(q.full||gearHint(l[q.i])||q.o?.fresh)?'<div class="desc">'+(q.full?'Pack full · '+armorKey()+' to make room':gearHint(l[q.i])||'')+'</div>':''}<div class="cells">${l.map((i,n)=>`<div class="cell${n==q.i?' on':''}">${etched(i)}</div>`).join('')||'<div class="cell"></div>'}</div><div class="hint">${(l.length?g('a')+(IT[l[q.i].k].def?'Wear · hold to take all and equip upgrades':'Take, hold for all')+' &nbsp;':'')+(P.sack.length&&q.o.kind!=='rack'?g('y')+'Store pack here &nbsp;':'')}${g('b')}Close</div>`}
  $('row').style.display=r?'':'none';html('row',r);if(r)put('row',P.row.o.x,2.3+(P.row.o.y||0),P.row.o.z);
- let w='';if(play&&(awheel||bwheel)){const l=awheel?awheel.l.map((o,i)=>[o[0],i==awheel.i]):[0,1,2,3,4].map(i=>[i==4?`Pack<br>${packCount()} of 40`:P.belt[i]?ico(P.belt[i])+IT[P.belt[i].k].n:'empty',i==(P.ws>=0?P.ws:P.sel)]);w=l.map(([t,on],i)=>{const a=i/l.length*TAU;return`<div class="${on?'on':''}" style="left:${130+Math.sin(a)*105}px;top:${130-Math.cos(a)*88}px">${t}</div>`}).join('')}
+ let w='';if(play&&(awheel||bwheel)){const l=awheel?awheel.l.map((o,i)=>[o[0],i==awheel.i]):[0,1,2,3,4].map(i=>[i==4?`Pack<br>${packCount()} of 40`:P.belt[i]?etched(P.belt[i])+IT[P.belt[i].k].n:'empty',i==(P.ws>=0?P.ws:P.sel)]);w=l.map(([t,on],i)=>{const a=i/l.length*TAU;return`<div class="${on?'on':''}" style="left:${130+Math.sin(a)*105}px;top:${130-Math.cos(a)*88}px">${t}</div>`}).join('')}
  $('wheel').style.display=w?'':'none';html('wheel',w);if(w)put('wheel',P.x,P.y+1,P.z,-.5);
  const selected=P.belt[P.ws];
  $('toast').style.visibility=bwheel||P.row||!play?'hidden':'visible';
  html('beltInfo',play&&bwheel&&selected?'<b>'+IT[selected.k].n+'</b> &nbsp;'+gearHint(selected)+' &nbsp; '+g('y')+'Stow':'');
- const c=(i,on)=>`<div title="${i?IT[i.k].n+' '+gearHint(i):''}" class="cell${on?' on':''}${i?.on?' lit':''}">${ico(i)}</div>`;html('carry',play?(P.arms?`<div><span>Arms</span>${c(P.arms)}</div>`:`<div><span>Left</span>${c(P.archery?P.B:bothHands()?P.R:slotItem('L'))}</div><div><span>Right</span>${c(P.archery?arrowBundle(P.arrows):P.R)}</div>`)+'<div class="gap"></div>'+P.belt.map((i,n)=>`<div>${i?.k==='throwers'?`<span>${I.dev==='kb'?'T':'LB+RT'} · ${i.count}</span>`:i?.k==='lantern'?`<span>${I.dev==='kb'?'L':'←'} · ${i.on?'On':'Off'}</span>`:n===P.sel&&i?`<span>${GL[I.dev].x}</span>`:i&&IT[i.k].gear?'<span>Picks</span>':''}${c(i,n==P.sel)}</div>`).join('')+`<div class="gap"></div><div><span>Pack</span><div class="cell">${packCount()}/40</div></div>`:'');$('carry').style.opacity=carryT>0?1:(worn('lantern')?.on ? .82 : .56);
  $('says').innerHTML=play?says.filter(s=>s.e===P||hyp(s.e.x-P.x,s.e.z-P.z)<14).map(s=>{const[a,b]=proj(s.e.x,2.6+(s.e.y||0),s.e.z);return`<div class="lab" style="transform:translate(${clamp(a,130,innerWidth-130)}px,${clamp(b,50,innerHeight-60)}px) translate(-50%,-100%)">${s.t}</div>`}).join(''):'';
  const hurt=clamp((45-P.hp)/45+P.hurt,0,1);
  $('vig').style.background='radial-gradient(ellipse at center,transparent 45%,rgba(90,10,5,'+hurt*.7+') 110%)'+(G.sleep?',linear-gradient(#0009,#0009)':'')
@@ -13476,10 +13731,10 @@ function fittingFrame(){
  const btn=(k,t)=>'<button class="option" data-act="'+k+'">'+t+'</button>';
  const prompt=v.frame==='Face'?'Headgear is hidden for this view.':
   v.row===6?'Dye colors your cloth hood and cloak.':(pad?'Right stick':'Drag the figure')+' to turn';
- return ornamentDefs()+'<section class="scene inspect"></section><aside class="slab"><div class="sheet">'+carving(false)+carving(true)+
+ return '<section class="scene inspect"></section><aside class="slab"><div class="sheet">'+carving(false)+carving(true)+
   '<h2>Appearance</h2><button class="closeInv" data-act="cancel" aria-label="Cancel">×</button>'+
   '<div class="tailor">'+(pad?'D-pad':'Arrow keys')+' · Select and change</div><div class="fittings">'+entries+
-  '<p>'+prompt+'</p><div class="pair">'+btn('frame',(pad?'Y':'F')+' · View · '+v.frame)+btn('resetLook',(pad?'X':'U')+' · Reset')+
+  '<p>'+prompt+'</p><div class="pair">'+btn('frame',(pad?'Y':'F')+' · '+({Face:'Show outfit',Outfit:'Show figure',Figure:'Show face'}[v.frame]))+btn('resetLook',(pad?'X':'U')+' · Reset')+
   '</div><div class="pair">'+btn('cancel',(pad?'B':'Esc')+' · Cancel')+btn('apply',(pad?'A':'E')+' · Apply')+
   '</div></div><div class="ghost" hidden></div></div></aside>'
 }
@@ -13535,6 +13790,8 @@ function ornamentDefs(){
   '<linearGradient id="inv-'+k+'" x2="96%" y2="20%">'+stops.map((s,n)=>'<stop offset="'+n/(stops.length-1)+'" stop-color="'+s+'"/>').join('')+'</linearGradient>'
  ).join('')+'</defs></svg>'
 }
+// Use a single palette in the equipment panel, in trade and during play.
+document.body.insertAdjacentHTML('afterbegin',ornamentDefs());
 const invPaint=c=>c[0]==='#'||c==='none'?c:'url(#inv-'+c+')';
 function pathArt(d,c,line='#130e0b',w=1.3){
  return '<path d="'+d+'" fill="'+invPaint(c)+'" stroke="'+invPaint(line)+'" stroke-width="'+w+'" stroke-linejoin="round"/>'
@@ -13740,32 +13997,33 @@ function carving(foot){
 }
 function inventoryFrame(){
  const a=P.inspect,grid=occupied(),pad=I.dev==='pad';
+ const mark=i=>i?.k==='throwers'?'<span class="qty">'+i.count+'</span>':'';
  const well=(id,name,blank,style='')=>{
   const item=slotItem(id),label=name||'Belt '+(+id[1]+1);
-  return `<button tabindex="-1" class="well ${item?'':'empty'}" style="${style}" data-key="${id}" aria-label="${label} · ${item?IT[item.k].n:'empty'}">${itemArt(item?.k||blank)}${name?'<span class="caption">'+name+'</span>':''}</button>`
+  return `<button tabindex="-1" class="well ${item?item.on?'light':'':'empty'}" style="${style}" data-key="${id}" aria-label="${label} · ${item?IT[item.k].n:'empty'}">${itemArt(item?.k||blank)}${mark(item)}${name?'<span class="caption">'+name+'</span>':''}</button>`
  };
  const wells=equipSlots.map(([id,name,blank,x,y,w,h])=>well(id,name,blank,`left:${x}cqw;top:${y}cqw;width:${w}cqw;height:${h}cqw`)).join('');
  const pack=grid.map((i,n)=>{
   if(i&&i.cell!==n)return '';
   const [w,h]=i?footprint(i.k):[1,1];
-  return `<button tabindex="-1" class="${i?'packed':'square'}" style="grid-column:${n%10+1}/span ${w};grid-row:${Math.floor(n/10)+1}/span ${h}" data-key="p${n}" aria-label="${i?IT[i.k].n:'Empty cell'}">${i?itemArt(i.k,true):''}</button>`
+  return `<button tabindex="-1" class="${i?'packed':'square'}" style="grid-column:${n%10+1}/span ${w};grid-row:${Math.floor(n/10)+1}/span ${h}" data-key="p${n}" aria-label="${i?IT[i.k].n:'Empty cell'}">${i?itemArt(i.k,true)+mark(i):''}</button>`
  }).join('');
  const coins=G.silver;
  const view=pad?'Y':'F',tailor=pad?'LB':'Tab';
- return ornamentDefs()+'<section class="scene '+(a.preview?'inspect':'')+'"><div class="wardrobe">'+
+ return '<section class="scene '+(a.preview?'inspect':'')+'"><div class="wardrobe">'+
   '<button data-act="view">'+view+' &nbsp; '+(a.preview?'Inventory':'Inspect character')+'</button>'+
   (a.preview?'<button data-act="grip">'+(pad?'LT':'V')+' &nbsp; '+(a.weapons?'Hide weapons':'Show weapons')+'</button>':'')+
   '<button data-act="tailor">'+tailor+' &nbsp; Appearance</button></div></section>'+ `
  <aside class="slab"><div class="sheet">
  ${carving(false)}${carving(true)}<h2>Inventory</h2><button class="closeInv" data-act="close" aria-label="Close inventory">×</button>
- <div class="stats"><span>Health &nbsp;<b>${Math.ceil(P.hp)} / 100</b></span> ◆ <span>Protection &nbsp;<b>${protection(P)}%</b></span> ◆ <span>Arrows <b>${P.arrows}</b></span> ◆ <span class="funds">${coins} silver</span></div>
+ <div class="stats"><span>Health <b>${Math.ceil(P.hp)} / 100</b></span><i>◆</i><span>Protection <b>${protection(P)}%</b></span><i>◆</i><span>Arrows <b>${P.arrows}</b></span></div>
  <div class="mobility">${burden(mobility())}</div>
   <div class="gear">${wells}</div>
  <div class="belt"><b>Belt</b>${beltKeys.map(id=>well(id)).join('')}<i class="buckle"></i></div>
- <div class="packTitle"><span>Backpack</span><span>${packCount()} / 40</span></div>
+ <div class="packTitle"><span>Backpack</span><span class="funds">${itemArt("coin",true)}${coins} silver</span><span>${packCount()} / 40</span></div>
  <div class="bag">${pack}</div>
  <div class="info" aria-live="polite"></div>
- <div class="actions"><button data-act="sort">${pad?'L3 · ':''}Sort</button><span class="discard">${pad?'R3':'G'} · Drop</span><button class="mobileView" data-act="view">Inspect</button><button data-act="close">${pad?'B':'Esc'} · Close</button></div>
+ <div class="actions"><button data-act="sort">${pad?'L3 · ':''}Sort</button><button class="discard" data-act="drop">${pad?'R3':'G'} · Drop</button><button class="mobileView" data-act="view">Inspect</button><button data-act="close">${pad?'B':'Esc'} · Close</button></div>
  <div class="ghost" hidden></div></div></aside>`
 }
 function describeItem(id){
@@ -13777,20 +14035,23 @@ function describeItem(id){
   if(d.def)info=pack?compareArmor(d):slots[d.slot]+' · '+massLabel(d.kg)+' · '+d.def+'% protection';
   else if(d.bow)info=d.bow.damage+' damage · '+d.bow.range+' m · '+d.bow.draw+' s draw · '+P.arrows+' arrows';
   else if(d.wep)info=weaponInfo(i);
-  else info=d.heal?'Restores '+d.heal+' health':k==='cloak'?'A heavy wool travelling cloak':k==='coin'?'A highwayman may accept payment':d.tip;
+  else info=d.heal?'Restores '+d.heal+' health':k==='cloak'?'A heavy wool travelling cloak':k==='coin'?'A highwayman may accept payment':gearHint(i)||d.n;
   action=d.heal?'Use':k==='lantern'&&belt?(i.on?'Douse':'Light'):k==='torch'&&id==='L'?(P.lit?'Douse':'Light'):k==='coin'?'':(k==='picks'||k==='throwers')&&belt?'Ready':pack||belt?'Equip':'Stow';
-  if(k==='throwers'){title+=' · '+i.count+'/4';info='24 damage · Aim up to 11 m · Walk over knives to recover'}
+  if(k==='throwers'){title+=' · '+i.count+'/4';info='24 damage · 11 m · Walk over knives to recover'}
   if(d.def&&pack)title+=' · '+d.def+'% def';
   if(k==='lantern'&&belt)title+=i.on?' · Lit':' · Unlit';
   if(d.tip&&(d.wep||d.def))title+=' · '+d.tip;
   if(id==='L'&&IT[P.R?.k]?.two)info='Stowed while wielding '+IT[P.R.k].n.toLowerCase();
  }
- let help=(action?(pad?'A · ':'Click to ')+action.toLowerCase()+'  /  ':'')+(pad?'X move · RB transfer':'Drag to move');
+ let help=(action?(pad?'A ':'Click to ')+action.toLowerCase()+' · ':'')+(pad?'X move · RB transfer':'Drag to move');
  if(i&&(pack||belt)&&accepts('b0',i)&&!pad)help+=belt?' · Right-click to stow':' · Right-click to belt';
  if(a.preview&&!pack&&!belt)help+=pad?' · Stick to turn':' · Drag figure to turn';
  if(a.hold){title='Moving '+IT[slotItem(a.hold).k].n;help='A place · B cancel'}
  if(a.notice&&a.until>performance.now())info=a.notice;
- return '<strong'+(title.length>30?' class="long"':'')+'>'+title+'</strong><span>'+info+'</span><small>'+help+'</small>'
+ const tag=t=>t.length>48?' class="tight"':'';
+ const diff=pack&&i&&IT[i.k].def?info.replace(/([+-]\d+%)/g,n=>'<b class="'+(n[0]==='+'?'gain':'loss')+'">'+n+'</b>'):info;
+ return '<strong'+(title.length>30?' class="long"':'')+'>'+title+'</strong><span'+tag(info)+'>'+diff+
+  '</span><small'+tag(help)+'>'+help+'</small>'
 }
 function armorSheet(){
  const a=P.inspect,root=$('outfit');
@@ -13817,6 +14078,7 @@ function armorSheet(){
  root.querySelector('.info').innerHTML=describeItem(a.id);
  const zone=root.querySelector('.discard');
  zone.classList.toggle('ready',!!(inPack(a.id)&&slotItem(a.id)));
+ zone.disabled=!zone.classList.contains('ready');
  if(I.dev!=='pad')zone.textContent=a.drag?.active&&inPack(a.id)?'Drop here':'G · Drop'
 }
 function pointerSlot(ev,exact=false){
@@ -13880,6 +14142,7 @@ $('outfit').addEventListener('click',ev=>{
  if(action==='tailor')openFitting();
  if(action==='grip')seeWeapons();
  if(action==='view')toggleFigure();
+ if(action==='drop'&&btn.classList.contains('ready'))dropPacked();
  if(action==='sort')sortPack();
  if(action==='close')closeArmor();
  if(P.inspect)armorSheet()
@@ -14276,7 +14539,7 @@ function savePanel(){
  const save=mode==='pause'?'<button data-save="manual">'+key('S','X')+' Save game</button>':'';
  const load=restore?'<button data-save="load">'+key('R','Y')+' Load manual save <small>'+saveLabel(manualSave)+'</small></button>':'';
  const fresh=mode!=='pause'&&newest?'<button data-save="new">'+key('N','LB')+' Begin a new journey</button>':'';
- return '<div class="saves">'+save+load+fresh+'<div class="saveStatus">'+(saveNotice||(mode==='pause'?'Autosaves are separate from your manual save.':''))+'</div></div>'
+ return '<div class="saves">'+save+load+fresh+'<div class="saveStatus">'+(saveNotice||(mode==='pause'?'Your manual save is kept separately.':''))+'</div></div>'
 }
 function menuAction(key){
  if(G.over>0)return;
@@ -14287,19 +14550,68 @@ function menuAction(key){
 }
 function menuControls(dt){
  if(G.over>0)G.over-=dt;
- if(helpOpen&&(hit('b')||hit('start'))){helpOpen=false;menuKey='';drawMenu();return}
- drawMenu();
  const pad=I.dev==='pad';
- if(!helpOpen){
-  if(hit('save')||pad&&hit('x'))return menuAction('manual');
-  if(hit('rb')&&!pad||pad&&hit('y'))return menuAction('load');
-  if(hit('newGame')||pad&&hit('lb'))return menuAction('new')
+ if(helpOpen){
+  if(hit('b')||hit('start')||hit('guide')||hit('enter')||pad&&(hit('a')||hit('right')))helpOpen=false;
+  else if(pad&&(hit('up')||hit('down')))$('menu').scrollBy(0,(hit('down')?1:-1)*innerHeight*.65);
+  drawMenu();return
  }
+ if(mode!=='dead'){
+  if(hit('guide')||pad&&hit('right')){helpOpen=true;drawMenu();return}
+  if(pad&&hit('r3')){togglePrefs(true);return}
+ }
+ drawMenu();
+ if(hit('save')||pad&&hit('x'))return menuAction('manual');
+ if(hit('rb')&&!pad||pad&&hit('y'))return menuAction('load');
+ if(hit('newGame')||pad&&hit('lb'))return menuAction('new');
  if((pad&&hit('a')||hit('enter')||hit('start')&&mode==='pause')&&!(G.over>0))startGame()
 }
 
-function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl><dt><span class="key">${I.dev==='pad'?'LB + Start':'M / J'}</span></dt><dd>Maps and journal</dd>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Tap to parry, hold to guard')}${d('x','Use the chosen belt item')}<dt><span class="key">${I.dev==='kb'?'T':'LB + RT'}</span></dt><dd>Throw a belt knife</dd>${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('bow','Bow · hold attack, release to shoot')}${d('down',I.dev==='pad'?'Hold to call out':'Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Z</span></dt><dd>3D local map outdoors</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}<dt><span class="key">${whistleKey()}</span></dt><dd>Call your horse outdoors</dd></dl>`}
-function setMode(m){if(shop)closeTrade();if(chart)closeChart();if(P.inspect)closeArmor();if(P&&m!=='play'){P.nock=null;P.queueShot=false}mode=m;if(m!=='play'){readSlots();saveNotice='';menuKey=''}drawMenu()}
+function controls(){
+ const pad=I.dev==='pad',k=GL[I.dev];
+ const pages=[
+  ['On the road',[
+   [k.mv,pad?'Move · tilt gently to sneak':'Move and turn toward travel'],
+   ...pad?[]:[['Shift','Walk quietly']],
+   [k.a,'Interact · hold for choices'],
+   [k.l3,'Crouch or stand'],
+   [k.r3,'Listen for footsteps'],
+   [pad?'Hold ↓':'3','Call out'],
+   [whistleKey(),'Whistle for your horse'],
+   [pad?'A':'M / J',pad?'Dismount from horseback':'World map / Journal'],
+   ...pad?[]:[['Z','Local 3D map outdoors']]
+  ]],
+  ['In a fight',[
+   [k.back,'Draw or sheathe'],
+   [k.aim,'Face your target while armed'],
+   [k.rt,'Strike · hold to aim a cut'],
+   [k.lt,'Tap to parry · hold to guard'],
+   [pad?k.rb:'E or R','Shield bash or shove'],
+   [k.b,'Dodge or cancel'],
+   [k.bow,'Ready bow or return to melee'],
+   [pad?'LB + RT':'T','Throw a belt knife'],
+   [k.y,'Swap hands']
+  ]],
+  ['Kit and view',[
+   [k.armor,'Inventory and appearance'],
+   [k.x,'Use selected item'],
+   [k.lb,pad?'Hold and aim to select':'Hold and point to select'],
+   [k.lb+' + '+k.y,'Stow a belt item'],
+   [pad?'D-pad ←':'L / 2',pad?'Lantern or torch':'Lantern / Hand torch'],
+   [k.right,'Turn camera'],
+   ...pad?[[k.start,'Pause the game'],['LB + Start','Choose map or journal']]:
+     [['Wheel','Zoom · click to turn'],['1','Health and current lead'],['F8','Hide or show the interface']]
+  ]]
+ ];
+ const block=pages.map(([title,pairs])=>'<section><h2>'+title+'</h2><dl>'+pairs.map(([a,b])=>
+  '<dt><span class="key">'+a+'</span></dt><dd>'+b+'</dd>').join('')+'</dl></section>').join('');
+ return '<header><h1>Controls</h1><button class="guide">Back '+g(pad?'b':'start')+'</button></header>'+
+  '<div class="bindings">'+block+'</div>'+
+  '<div class="technique"><p><strong>Sword</strong> Hold '+(pad?k.rt:'left mouse')+' and aim left or right to cut, up for an overhead strike or down to thrust. Release to strike. Guard to feint.</p>'+
+  '<p><strong>Parry</strong> Tap guard as the marker reaches gold and attack to riposte. Practice at the dummy outside your house.</p>'+
+  '<p><strong>Bow</strong> Hold attack to draw. Release to shoot. Search bodies and walk over loose arrows to recover them.</p></div>'
+}
+function setMode(m){if(shop)closeTrade();if(chart)closeChart();if(P.inspect)closeArmor();if(P&&m!=='play'){P.nock=null;P.queueShot=false}mode=m;if(m!=='play'){hiddenHud=false;readSlots();saveNotice='';menuKey=''}drawMenu()}
 const ornament='<div class="rule"><svg viewBox="0 0 100 28" fill="currentColor"><path d="M50 0 54 10 65 14 54 18 50 28 46 18 35 14 46 10Z M20 14 27 10 34 14 27 18Z M66 14 73 10 80 14 73 18Z M4 14 10 12 16 14 10 16Z M84 14 90 12 96 14 90 16Z"/><path d="M50 8 54 14 50 20 46 14Z" fill="#321c1b"/></svg></div>';
 let menuKey='',helpOpen=false;
 $('menu').addEventListener('click',e=>{
@@ -14318,18 +14630,35 @@ function startGame(fresh=false){
  if(!G.told){G.told=1;toast('Hugh is at the well. A trapdoor beside the bed leads to the cellar.',6);lastSave=G.time-39}
 }
 function moreMenus(paused=false){
- return '<nav class="extras">'+(paused?'':'<button class="guide">Controls</button>')+'<button data-prefs="1">Display &amp; sound</button><button data-editor title="F2">World editor</button></nav>'
+ const pad=I.dev==='pad';
+ const shortcut=k=>paused?'<span class="key">'+k+'</span>':'';
+ return '<nav class="extras"><button class="guide">'+shortcut(pad?'D-pad →':'F1')+'Controls</button>'+
+  '<button data-prefs="1">'+shortcut(pad?'R3':'O')+'Display &amp; sound</button>'+
+  '<button data-editor title="F2">'+shortcut('F2')+'World editor</button></nav>'
 }
-function drawMenu(){const el=$('menu');if(mode=='play'){el.style.display='none';menuKey='';return}el.style.display='';const go=I.dev=='pad'?g('a'):'<span class="key">Enter</span>',k=mode+I.dev+!!padNow()+helpOpen;if(k==menuKey)return;menuKey=k;
- el.className=mode==='title'?'title':'';
- el.firstChild.className=mode==='title'&&helpOpen?'in help':'in';
+function drawMenu(){
+ const el=$('menu');
+ if(mode==='play'){el.style.display='none';menuKey='';return}
+ el.style.display='';
+ const go=I.dev==='pad'?g('a'):'<span class="key">Enter</span>',k=mode+I.dev+helpOpen;
+ if(k===menuKey)return;
+ el.scrollTop=0;menuKey=k;
+ el.className=helpOpen?'reading':mode==='title'?'title':mode==='pause'?'paused':'lost';
+ el.firstChild.className=helpOpen?'in help':'in';
  const begin='<button class="go">'+(newest?'Continue ':'Begin ')+go+'</button>'+(newest?'<div class="latest">'+saveLabel(newest)+'</div>':'');
- el.firstChild.innerHTML=mode=='title'?helpOpen?
- '<h1>Controls</h1>'+controls()+'<p>With a sword, hold attack and move the mouse or right stick left or right to cut, up for overhead, down to thrust. Release to strike or guard to feint. Tap guard when the marker reaches gold, then attack to riposte. Sheathe to interact.</p><button class="guide">Back</button>'+begin:
- '<div class="date">November 1348</div><h1>Martinmas</h1>'+ornament+
- '<p>The bailiff’s seal is missing. Armed men have taken to the lanes.</p><p>Hugh wants a word by the village well. Whether you lend him a hand is up to you.</p>'+begin+savePanel()+moreMenus()
- :mode=='pause'?`<h1>Paused</h1>${savePanel()}<button class="go">Resume ${go}</button>${moreMenus(true)}${controls()}`
- :`<h1>You are dead</h1><p>${G.cause}</p>${begin}${savePanel()}`}
+ if(helpOpen){el.firstChild.innerHTML=controls();return}
+ if(mode==='title'){
+  el.firstChild.innerHTML='<div class="date">November 1348</div><h1>Martinmas</h1>'+ornament+
+   '<p>The bailiff’s seal is missing. Armed men have taken to the lanes.</p><p>Hugh wants a word by the village well. Whether you lend him a hand is up to you.</p>'+begin+savePanel()+moreMenus();
+ }else if(mode==='pause'){
+  const detail=G.pin?.name?'Tracking '+G.pin.name:currentLead();
+  el.firstChild.innerHTML='<div class="date">Day '+G.day+' · '+hourName()+'</div>'+
+   '<h1>Paused</h1>'+ornament+'<h2>'+district[area]+'</h2><p>'+detail+'</p>'+
+   '<button class="go">Resume '+go+'</button>'+savePanel()+moreMenus(true)
+ }else{
+  el.firstChild.innerHTML='<h1>You are dead</h1><p>'+G.cause+'</p>'+begin+savePanel()
+ }
+}
 function end(){if(mode!=='play')return;setMode('dead');G.over=.8}
 // When a visible archer draws, frame both fighters using the axes from
 // viewM. Keep a close manual zoom and avoid showing undiscovered enemies.
@@ -14355,7 +14684,7 @@ function tick(dt){
  readInput(dt);
  if(AC)hearCountry();
  if(choosing){
-  if(hit('start')||hit('b'))togglePrefs(false);
+  navigatePrefs();
   return
  }
  if(mode==='play'){
@@ -14363,6 +14692,7 @@ function tick(dt){
   if(P.inspect){armorControls(dt);return}
   if(shop){tradeInput(dt);return}
   if(chart){chartControls(dt);return}
+  if(hit('guide')){helpOpen=true;setMode('pause');return}
   if(hit('survey')&&!below&&openChart(1)){toggleSurvey();return}
   if((hit('map')||hit('journal')||I.dev==='pad'&&I.now.lb&&hit('start'))&&openChart(hit('journal')?2:0))return;
   if((hit('armor')||I.dev==='pad'&&hit('up'))&&openArmor())return
