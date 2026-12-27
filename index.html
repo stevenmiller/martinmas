@@ -998,6 +998,7 @@ if(mat==12){
  col=c;w=m[3].xyz;ls=vec4(0.);shade=size.z;return;
 }
 if(mat==1&&size.y>max(size.x,size.z))uv=uv.yx;
+if(mat==10&&(int(c.a)&15)==10)uv=p.xy+vec2(.389,.333);
 if(mat==1&&an.y>.7&&size.z>size.x)uv=uv.yx;
 if(mat==7)uv=p.xz;
 if(mat!=11)shade=clamp(.96+.22*p.y,.73,1.08);
@@ -1094,6 +1095,21 @@ if(mat==11){
 }
 if(f==8){o=vec4(a,1.);return;}
 vec3 N=normalize(nn);
+if(mat==10&&f==10){
+ // A broken face catches sky and sun as it spins. Highlight the thin
+ // edges in screen space so even a distant splinter flashes briefly.
+ float x=uv.x-.167*uv.y;
+ vec3 sides=vec3(x,uv.y,1.-x-uv.y)/max(fwidth(vec3(x,uv.y,x+uv.y)),vec3(.0001));
+ float rim=1.-smoothstep(.11,1.17,min(sides.x,min(sides.y,sides.z)));
+ vec3 V=sight==1?normalize(eyePoint-w):normalize(vec3(camAxis.x,.87,camAxis.y));
+ vec3 ray=reflect(-V,N);
+ float flash=pow(max(0.,dot(ray,sd)),32.);
+ vec3 light=ac+.65*sc;
+ vec3 colour=a*light*(.73+.49*ray.y)+light*(.61*rim+1.33*flash);
+ vec3 lamp=lt[0].xyz-w;
+ colour+=lc[0]*max(0.,1.-length(lamp)/max(.01,lt[0].w))*(.26+.45*rim);
+ o=vec4(colour,.61+.32*rim);return;
+}
 
 if((f&4)==4||mat==16){
  vec2 q=min(w.xz,vec2(worldSize)-w.xz);
@@ -1968,16 +1984,24 @@ function framing(batch,root){
  }
 }
 // A wall, its interior reveals, and its pane all share one local frame.
-// The normal points towards -Z. Physical openings let daylight through
-// without changing the half-metre collision cells or combat sight lines.
+// The face looks towards -Z. Use the same dimensions for the visible
+// opening and projectile tests. Movement still uses the solid wall cells.
 function wallFace(h,root,loft=false,depth=.5){
  const b=framing(loft?h.roof:sB,root);
  return Object.assign(b,{root,h,loft,depth,holes:[]})
 }
-function placeGlass(b,x,y,w,h,tint,pointed=false){
- const m=model(b.root,[x,y,b.depth*.37],[w,h,1]);
+function placeGlass(b,x,y,w,h,tint,tip=0){
+ const m=model(b.root,[x,y,b.depth*.37],[w,h,1]),house=b.h;
  b.holes.push([x-w/2,x+w/2,y-h/2,y+h/2]);
- b.h.windows.push({m,w,h,pointed,loft:b.loft,tint});
+ // Local u runs along the wall, v upwards and depth towards the room.
+ // A projecting upper storey can be outside the footprint on the grid.
+ const face=m[8]*(m[8]<0?house.x+house.w:house.x)+m[10]*(m[10]<0?house.z+house.d:house.z);
+ const wall=Math.round(face*2)/2-m[12]*m[8]-m[14]*m[10];
+ const key=m.slice(12,15).map(v=>Math.round(v*1000)).join('/');
+ const bar=tip?(h-tip)*.698-h/2:.143,split=!!tip||w>.601;
+ const g={m,w,h,pointed:!!tip,loft:b.loft,tint,depth:b.depth,tip,bar,split,wall,key,broken:0};
+ house.windows.push(g);
+ return g
 }
 function fillWall(b,left,right,base,top,color,mat,peak=0){
  // Horizontal bands leave a single clear opening through the thickness.
@@ -2008,7 +2032,7 @@ function fillWall(b,left,right,base,top,color,mat,peak=0){
 }
 function lightWindow(b,x,y,tint,shutters,wide=1){
  const w=1.03*wide,d=b.depth,mid=d*.5;
- placeGlass(b,x,y,w,.921,tint);
+ const g=placeGlass(b,x,y,w,.921,tint);
  for(const q of [-1,1]){
   // Framed jamb, a rebate towards the indoor face and a slim central rail.
   b(x+q*(w*.5+.038),y,mid,.111,1.076,d+.174,darkOak);
@@ -2019,14 +2043,14 @@ function lightWindow(b,x,y,tint,shutters,wide=1){
    for(const h of [-.296,.295])b(x+q*(w*.686+.122),y+h,-.229,w*.361,.069,.051)
   }
  }
- if(w>.601)b(x,y,.369*d,.048,.956,.107,darkOak);
- b(x,y+.143,.369*d,w,.038,.081,darkOak);
+ if(g.split)b(x,y,.369*d,.048,.956,.107,darkOak);
+ b(x,y+g.bar,.369*d,w,.038,.081,darkOak);
  b(x,y-.552,mid-.023,w+.34,.096,d+.407,oak);
  b(x,y+.554,mid-.036,w+.248,.089,d+.219)
 }
 function lancet(b,x,y,w,h,color){
  const d=b.depth,z=.5*d,tip=.58*w,height=h-tip,mid=y+height*.5,r=.416*w;
- placeGlass(b,x,y+h*.5,2*r,h,color,true);
+ const g=placeGlass(b,x,y+h*.5,2*r,h,color,tip);
  for(const q of [-1,1]){
   b(x+q*(r+.076),mid,z,.166,height+.127,d+.193,dressed,STONE|3);
   b(x+q*r,mid,d*.374,.048,height+.053,.189,charcoal,3);
@@ -2038,7 +2062,7 @@ function lancet(b,x,y,w,h,color){
   b(x+q*(r*.5+.052),y+height+.49*tip,z,.142,hyp(r,tip)+.156,d+.248,dressed,STONE|3,q*Math.atan2(r,tip))
  }
  b(x,mid,.372*d,.058,height+.04,.117,rock,STONE|3);
- b(x,y+height*.698,.372*d,w*.89,.042,.095,iron,3);
+ b(x,y+h*.5+g.bar,.372*d,w*.89,.042,.095,iron,3);
  b(x,y-.082,z,w+.356,.153,d+.389,dressed,STONE|3)
 }
 function heavyStone(h,b,len,front,end){
@@ -8484,6 +8508,7 @@ function storeArea(){
  // the same site plan and the saved doors are applied to the new grid.
  const entry=levels[area]={
   roster,doors:doors.map(({x,z,open,lock,bar,hp})=>({x,z,open,lock,bar,hp})),
+  glass:Object.fromEntries(houses.flatMap(h=>h.windows.filter(g=>g.broken).map(g=>[g.key,g.broken]))),
   cont:cont.map(({h,...c})=>({...c,home:h?.i})),ground,decals,
   E:E.map(({motion,path,g,detour,...e})=>e),
   knives:G.knives,flights:G.flights.some(q=>q.loan)?G.flights.filter(q=>!q.loan):G.flights,
@@ -8559,6 +8584,7 @@ function startArea(key){
  }
  const saved=levels[key];
  if(saved){
+  if(saved.glass)for(const h of houses)for(const g of h.windows)g.broken=saved.glass[g.key]&15;
   for(const d of doors){
    const v=saved.doors.find(o=>o.x===d.x&&o.z===d.z);
    if(v)Object.assign(d,v);
@@ -8750,7 +8776,7 @@ function soundAt(x,z){
 }
 // Short, irregular wildlife and ember sounds. Each call is placed in the
 // stereo field independently of the long environmental beds.
-function fieldSound(start,end,delay,length,volume,pan,airy=false){
+function fieldSound(start,end,delay,length,volume,pan,airy=false,bus=ambience){
  const voice=airy?AC.createBufferSource():AC.createOscillator(),f=AC.createBiquadFilter();
  const g=AC.createGain(),at=AC.createStereoPanner(),t=AC.currentTime+delay;
  if(airy){voice.buffer=nb;voice.loop=true;f.type='bandpass';f.Q.value=3}
@@ -8760,7 +8786,7 @@ function fieldSound(start,end,delay,length,volume,pan,airy=false){
  at.pan.value=pan;
  g.gain.setValueAtTime(.00001,t);g.gain.exponentialRampToValueAtTime(Math.max(.00002,volume),t+length*.162);
  g.gain.exponentialRampToValueAtTime(.00001,t+length);
- voice.connect(f).connect(g).connect(at).connect(ambience);
+ voice.connect(f).connect(g).connect(at).connect(bus);
  voice.start(t);voice.stop(t+length+.02);voice.onended=()=>{voice.disconnect();at.disconnect()}
 }
 function hearCountry(){
@@ -9818,6 +9844,35 @@ function stepTrainer(dt){
   d.wind=d.windSpan=1.04;snd(290,.14,.13)
  }
 }
+function breakGlass(g,bit,u,v,q){
+ g.broken|=bit;
+ const m=g.m,nx=m[8],nz=m[10],x=m[12]+u*nz,y=m[13]+v,z=m[14]-u*nx;
+ const dir=Math.sign(q.vx*nx+q.vz*nz),count=bit>2&&!g.pointed?27:38;
+ // Most pieces follow the arrow. A few tumble back off the sill.
+ for(let i=0;i<count;i++){
+  let a=u+R(-.23,.23),b=v+R(-.26,.26);
+  if(glassSection(g,a,b)!==bit){a=u;b=v}
+  const side=5*(a-u)+R(-1.65,1.65),out=dir*(i%3?R(.76,3.28):R(-1.93,-.36));
+  parts.push({shard:true,x:m[12]+a*nz,y:m[13]+b,z:m[14]-a*nx,
+   vx:nx*out+nz*side,vz:nz*out-nx*side,vy:4*(b-v)+R(-1.28,1.91),
+   angle:R(0,TAU),spin:R(9,26),s:R(.022,.096)*(i%6?1:1.56),thin:R(.4,1.09),
+   t:Math.sqrt(2*y/9.81)+R(.47,.93),c:g.pointed&&g.tint[0]>.7?[.95,.83,.61]:[.64,.884,.826]})
+ }
+ if(!trainer.drill&&!q.loan)noise(x,z,8,q.hostile?'E':'P');
+ const dx=x-P.x,dz=z-P.z,d=hyp(dx,dz);
+ if(!AC||fast>1||d>22)return;
+ const pan=(dx*Math.sin(fieldAngle())-dz*Math.cos(fieldAngle()))/Math.max(1,d);
+ const volume=1-d/22;
+ snd(931,.114,.63,x,z,1.34);
+ fieldSound(6871,2721,0,.217,.61*volume,pan,true,effectsGain);
+ // A short brittle snap, then scattered clinks as the fragments land.
+ for(let i=0;i<14;i++){
+  const hz=R(1640,6840),late=i>6,at=late?Math.sqrt(2*y/9.81)+R(-.17,.18):R(0,.12);
+  fieldSound(hz,hz*.976,at,R(.061,.229),(late?.023:.047)*volume,
+   clamp(pan+R(-.133,.133),-1,1),false,effectsGain)
+ }
+}
+
 function strikePost(c,damage){
  const d=trainer;
  d.hits++;d.recoil=.54;d.twist=c.dir==='L'?1:c.dir==='R'?-1:0;
@@ -9843,6 +9898,63 @@ function castleBlock(x,y,z,from,tile){
   return y<p.height+(merlon?1.009:.085)
  }
  return tile===1||tile===3
+}
+// Each framed light breaks separately. The two sides of a lancet meet
+// above the mullion, so its arched head is a single section.
+function inReveal(g,u,v){
+ const x=Math.abs(u);
+ if(x>g.w/2-(g.pointed?.026:.034)||v< -g.h/2+.013||v>g.h/2-.02)return false;
+ if(!g.pointed||v<g.h/2-g.tip)return true;
+ return x+.018<(g.h/2-v)*g.w/(2*g.tip)
+}
+function glassSection(g,u,v,sideSlope=0,riseSlope=0){
+ if(!inReveal(g,u,v))return 0;
+ // Include the thickness of the bars on the incoming face. A steep
+ // shot may meet the wood a few centimetres before reaching the sheet.
+ const cross=v-g.bar;
+ const barGap=Math.abs(cross)+Math.min(0,Math.sign(cross)*riseSlope)*(g.pointed?.048:.041);
+ const postGap=Math.abs(u)+Math.min(0,Math.sign(u)*sideSlope)*(g.pointed?.058:.054);
+ if(barGap<(g.pointed?.023:.021))return 0;
+ if(g.split&&postGap<(g.pointed?.031:.026)&&v<g.h/2-g.tip+.02)return 0;
+ if(v>g.bar)return !g.pointed&&g.split&&u>0?8:4;
+ return g.split&&u>0?2:1
+}
+function projectileWall(q,x,y,z,tile){
+ const solid=castleBlock(x,y,z,q.y,tile);
+ if(solid&&tile!==1&&tile!==3)return true;
+ if(below||Math.max(y,q.y)<.94)return solid;
+ // Flights advance in short steps. Intersect the swept tip with the
+ // sheet, including the first step out of the bow and shots from inside.
+ for(const h of houses){
+  if(!inH(h,x,z,.72))continue;
+  for(const g of h.windows){
+   const m=g.m,nx=m[8],nz=m[10],dx=x-m[12],dz=z-m[14];
+   const u=dx*nz-dz*nx,v=y-m[13];
+   if(Math.abs(u)>g.w/2+.13||Math.abs(v)>g.h/2+.39)continue;
+   const d=dx*nx+dz*nz,dd=(x-q.x)*nx+(z-q.z)*nz,from=d-dd;
+   const inWall=d>=g.wall-.0001&&d<=g.wall+.5001;
+   if(solid&&(!inWall||tile===3&&!g.loft))continue;
+   const du=(x-q.x)*nz-(z-q.z)*nx,dv=y-q.y;
+   const outer=-.37*g.depth,inner=.63*g.depth;
+   const crosses=from<=0&&d>0||from>=0&&d<0;
+   if(!inWall&&!crosses&&(!g.loft||d<outer||d>inner))continue;
+   // Clip to both faces of the reveal. A glancing shot can catch the
+   // far jamb even if its tip has already passed through the glass.
+   const t=dd?clamp((d-clamp(from,outer,inner))/dd,0,1):1;
+   if(!inReveal(g,u-t*du,v-t*dv))continue;
+   if(crosses){
+    const k=d/dd,a=u-k*du,b=v-k*dv,bit=glassSection(g,a,b,-du/Math.abs(dd),-dv/Math.abs(dd));
+    if(!bit){
+     q.stuck={x:m[12]+a*nz,y:m[13]+b,z:m[14]-a*nx};return true
+    }
+    if(!(g.broken&bit))breakGlass(g,bit,a,b,q)
+   }
+   const end=dd?clamp((d-clamp(d,outer,inner))/dd,0,1):0;
+   if(inReveal(g,u-end*du,v-end*dv))return false;
+   if(solid||g.loft)return true
+  }
+ }
+ return solid
 }
 function openSight(x,z,y=0){
  if(P.y<.28&&y<.28)return los(P.x,P.z,x,z);
@@ -9876,10 +9988,10 @@ function beginThrow(fromBelt=false){
  const pointer=I.dev==='kb'&&Mo.moved&&!fromBelt;
  const [x,z]=s2w(I.ax,I.ay);
  let yaw=I.aim&&!fromBelt?Math.atan2(z,x):P.yaw;
- let target=null,best=Infinity;
+ let target=null,pane=null,best=Infinity;
  if(firstPerson()){
   const shot=gazeShot(11.5,true);
-  target=shot.target;yaw=shot.yaw
+  target=shot.target;yaw=shot.yaw;pane=shot.pane
  }else for(const e of [...E,trainer]){
   const dx=e.x-P.x,dz=e.z-P.z,d=hyp(dx,dz);
   if(d>11.5||e!==trainer&&(e.st==='dead'||e.vis<.25)||!openSight(e.x,e.z,e.y))continue;
@@ -9891,7 +10003,11 @@ function beginThrow(fromBelt=false){
  }
  if(trainer.drill&&!firstPerson())target=trainer;
  if(target)yaw=Math.atan2(target.z-P.z,target.x-P.x);
- lowerBow();P.throwing={t:0,pouch,target,yaw,pitch:firstPerson()?fp.pitch:null};P.ty=yaw;P.st-=10;P.chain=P.buffer=0;
+ else if(!firstPerson()){
+  pane=aimWindow(yaw,11.5,pointer);
+  if(pane)yaw=Math.atan2(pane.z-P.z,pane.x-P.x)
+ }
+ lowerBow();P.throwing={t:0,pouch,target,pane,yaw,pitch:firstPerson()?fp.pitch:null};P.ty=yaw;P.st-=10;P.chain=P.buffer=0;
  P.guard=false;P.guardStart=1;P.drawn=true;tgt=null
 }
 function releaseKnife(a){
@@ -9914,6 +10030,7 @@ function releaseKnife(a){
   q.y=eyeHeight()-.092;
   q.vy=e?4.905*time+(1.16+(e.y||0)-q.y)/time:knifeSpeed*clamp(Math.tan(a.pitch),-3,3)
  }
+ if(a.pane)aimThrough(q,a.pane,knifeSpeed,a.pitch!=null);
  a.pouch.count--;G.knives.push(q);snd(1650,.14,.28);
  // Include the hand-to-body offset in collision checks at point blank.
  flyKnife(q,.5/knifeSpeed+a.t-releaseAt);
@@ -9925,7 +10042,7 @@ function flyKnife(q,dt){
   const x=q.x+h*q.vx,z=q.z+h*q.vz;
   q.age+=h;
   const wall=cell(x,z);
-  if(castleBlock(x,q.y+q.vy*h,z,q.y,wall)||below&&(x<.6||x>W-.6||z<.6||z>W-.6)||wall===2&&q.y<.85){
+  if(projectileWall(q,x,q.y+q.vy*h-4.905*h*h,z,wall)||below&&(x<.6||x>W-.6||z<.6||z>W-.6)||wall===2&&q.y<.85){
    q.grounded=true;snd(712,.12,.24,x,z,4);break
   }
   if(free(x,z)){q.safeX=x;q.safeZ=z}
@@ -9988,6 +10105,74 @@ function toggleBow(){
 function drawPower(){
  return P.nock&&P.B?ease((P.nock.t-.095)/(IT[P.B.k].bow.draw-.095)):0
 }
+// Pick a physical point on the nearest accessible window. In isometric
+// view invert the projected wall under the pointer. From eye level use
+// the same optical centre as the camera, even when leaning down.
+function aimWindow(yaw,range,cursor){
+ if(below||butts?.round)return null;
+ const first=firstPerson(),c=Math.cos(yaw),s=Math.sin(yaw);
+ const eye=first&&lensEye(c,s,Math.sin(fp.pitch));
+ const held=cursor&&P.nock&&P.bowAim?.pane;
+ let best=null;
+ for(const h of houses){
+  if(!inH(h,P.x,P.z,range+1))continue;
+  const inside=inH(h,P.x,P.z),rise=terrainOffset(h.x,h.z);
+  for(const g of h.windows){
+   if(g.loft&&!first&&(inside||!cursor))continue;
+   const m=g.m,nx=m[8],nz=m[10],dx=P.x-m[12],dz=P.z-m[14];
+   const depth=dx*nx+dz*nz;
+   if(Math.abs(depth)<.09||depth>0&&!inside)continue;
+   let u,v;
+   if(cursor){
+    const width=innerWidth*.5*(VP[0]*nz-VP[8]*nx);
+    if(Math.abs(width)<4)continue;
+    const [px,py]=proj(m[12],m[13]+rise,m[14]);
+    if(held?.g===g&&held.mx===Mo.x&&held.my===Mo.y){
+     // Keep the selected section through the small camera movement on draw.
+     u=held.u;v=held.v
+    }else{
+     u=(Mo.x-px)/width;
+     v=((py-Mo.y)*2/innerHeight-u*(VP[1]*nz-VP[9]*nx))/VP[5]
+    }
+   }else{
+    const den=c*nx+s*nz;
+    if(den*depth>=0)continue;
+    const d=-depth/den;
+    if(d>range+.3)continue;
+    u=(dx+c*d)*nz-(dz+s*d)*nx;
+    if(first){
+     const lead=(eye[0]-P.x)*c+(eye[2]-P.z)*s;
+     v=eye[1]+(d-lead)*Math.tan(fp.pitch)-m[13]-rise
+    }else{
+     // A stick controls bearing only. Favour a clear part of the lower light.
+     if(Math.abs(u)>g.w/2+.037)continue;
+     u=(u<0?-1:1)*clamp(Math.abs(u),g.split?g.w*.19:0,g.w*.36);
+     v=clamp(P.y+1.445-m[13],-g.h/2+.12,g.bar-.092)
+    }
+   }
+   if(Math.abs(u)>g.w/2||Math.abs(v)>g.h/2)continue;
+   const x=m[12]+u*nz,z=m[14]-u*nx,d=hyp(P.x-x,P.z-z);
+   if(d>range+.3||best&&best.d<=d)continue;
+   const edge=inside?Math.max(.63*g.depth,g.wall+.5):Math.min(-.37*g.depth,g.wall);
+   if(!los(P.x,P.z,x,z,d*edge/depth+.02))continue;
+   const a=edge/depth,side=dx*nz-dz*nx;
+   const y=m[13]+v,from=first?eyeHeight():P.y+saddleLift()+(P.crouch?1.235:1.5);
+   const bit=inReveal(g,lerp(u,side,a),lerp(v,from-m[13],a))?
+    glassSection(g,u,v,(side-u)/Math.abs(depth),(from-y)/Math.abs(depth)):0;
+   best={g,u,v,x,y,z,d,bit,rise,mx:Mo.x,my:Mo.y}
+  }
+ }
+ return best
+}
+function aimThrough(q,pane,speed,first){
+ // Compensate for height and drop only as far as the sighted point.
+ // The same projectile then continues along its unassisted arc.
+ if(first)q.y=eyeHeight();
+ const dx=pane.x-q.x,dz=pane.z-q.z,t=Math.max(.003,hyp(dx,dz)/speed);
+ q.yaw=Math.atan2(dz,dx);
+ q.vx=Math.cos(q.yaw)*speed;q.vz=Math.sin(q.yaw)*speed;
+ q.vy=4.905*t+(pane.y-q.y)/t
+}
 // Test the crosshair's ray against the actual height of a person or
 // archery butt. Keep a small allowance for the width of a moving target.
 // Unassisted shots still leave the bow at the pitch the player aimed.
@@ -10007,7 +10192,8 @@ function gazeShot(range,knife=false){
   const score=error/radius+forward*.017;
   if(score<best){target=e;best=score}
  }
- return {target,yaw:target?Math.atan2(target.z-P.z,target.x-P.x):fp.yaw,pitch:fp.pitch}
+ const pane=target?null:aimWindow(fp.yaw,range,false);
+ return {target,pane,yaw:target?Math.atan2(target.z-P.z,target.x-P.x):fp.yaw,pitch:fp.pitch}
 }
 function sightBow(){
  if(firstPerson())return gazeShot(IT[P.B.k].bow.range);
@@ -10034,6 +10220,9 @@ function sightBow(){
   }
   if(error<score){score=error;target=e}
  }
+ const pane=aimWindow(yaw,range,cursor);
+ if(pane&&(!target||cursor&&pane.d<hyp(target.x-P.x,target.z-P.z)))
+  return {target:null,pane,yaw:Math.atan2(pane.z-P.z,pane.x-P.x)};
  return {target,yaw:target?Math.atan2(target.z-P.z,target.x-P.x):yaw}
 }
 function bowInput(can){
@@ -10078,6 +10267,7 @@ function looseArrow(power){
   q.y=eyeHeight()-.061;
   q.vy=target?4.905*t+(1.16+(target.y||0)-q.y)/t:speed*clamp(Math.tan(P.bowAim.pitch),-3,3)
  }
+ if(P.bowAim.pane)aimThrough(q,P.bowAim.pane,speed,P.bowAim.pitch!=null);
  G.flights.push(q);
  if(butts?.round){
   const a=butts.round;a.left--;a.started=a.fired=true;q.loan=true
@@ -10093,7 +10283,7 @@ function groundArrow(q,wall=false){
  q.still=true;q.landed=G.time;q.wall=wall;
  settleProjectile(q);
  if(!wall){q.y=q.floor+(houseAt(q.x,q.z)?.165:.079)}
- q.pitch=wall?-.075:-.18;
+ q.pitch=q.stuck?Math.atan2(q.vy,q.speed):wall?-.075:-.18;
  snd(wall?485:240,.165,.24,q.x,q.z,2)
 }
 function advanceArrow(q,dt){
@@ -10101,7 +10291,7 @@ function advanceArrow(q,dt){
  for(let n=0;n<samples&&!q.still&&!q.spent;n++){
   const x=q.x+h*q.vx,z=q.z+h*q.vz,y=q.y+q.vy*h-4.905*h*h;
   const tile=cell(x,z);
-  if(castleBlock(x,y,z,q.y,tile)||tile===2&&y<.84){groundArrow(q,true);break}
+  if(projectileWall(q,x,y,z,tile)||tile===2&&y<.84){groundArrow(q,true);break}
   q.age+=h;q.vy-=9.81*h;q.x=x;q.y=y;q.z=z;
   if(free(x,z)){q.safeX=x;q.safeZ=z}
   if(y<.10||q.age*q.speed>q.reach){groundArrow(q);break}
@@ -10821,7 +11011,19 @@ function fx(dt){const H=houseAt(P.x,P.z);
   parts.push({x:s.x+R(-.13,.13),y:s.y,z:s.z+R(-.12,.12),vx:.53+.249*Math.sin(G.time),vy:.97,vz:R(-.12,.12),t:2.5,mist:'smoke'})
  }
  const sn=snowing();for(let i=0;i<sn*14&&parts.length<500;i++)if(Math.random()<dt*22)parts.push({x:P.x+R(-14,14),y:7,z:P.z+R(-14,14),vx:.6,vy:-2.6,vz:.2,t:2.6,s:R(.019,.041),c:[.92,.94,1].map(v=>v*(.5+.5*dayl())),sn:1});
- for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.sn&&houseAt(p.x,p.z)&&p.y<3.5)p.t=0}parts=parts.filter(p=>p.t>0&&p.y>0)}
+ for(const p of parts){
+  p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+  if(p.shard){
+   p.y-=4.905*dt*dt;p.vy-=9.81*dt;p.angle+=dt*p.spin;
+   if(p.y<.089&&p.vy<0){
+    p.y=.089;p.vy*=-.24;p.spin*=.7;p.vx*=.43;p.vz*=.43;
+    if(p.vy<.49)p.t=Math.min(p.t,.21)
+   }
+  }
+  if(p.sn&&houseAt(p.x,p.z)&&p.y<3.5)p.t=0
+ }
+ parts=parts.filter(p=>p.t>0&&p.y>0)
+}
 const days=()=>G.day-1+G.h/24;
 const snowing=()=>below?0:area==='tor'?.64:clamp((days()%5-1.7)*1.2,0,1)*clamp(4-days()%5,0,1),snowAmt=()=>below?0:area==='tor'?.769:clamp((days()%5-1.8)*.8,0,.95)*clamp(5-days()%5,0,1);
 
@@ -12477,10 +12679,12 @@ function arrowModel(tip,flying=false){
 }
 function drawFlights(){
  for(const q of G.flights){
-  const b=mul(mul(T(q.x,q.y,q.z),RY(q.yaw)),RZ(q.still?q.pitch:Math.atan2(q.vy,q.speed)));
+  const p=q.stuck||q,b=mul(mul(T(p.x,p.y,p.z),RY(q.yaw)),RZ(q.still?q.pitch:Math.atan2(q.vy,q.speed)));
+  if(q.stuck&&firstPerson()&&hyp(p.x-P.x,p.z-P.z,p.y-eyeHeight())<.81)continue;
   arrowModel(b,!q.still);
   if(q.still){
    const a=xyz(mul(b,T(-.676,0,0)));
+   if(q.stuck&&firstPerson()&&hyp(a[0]-P.x,a[2]-P.z)<1.48)continue;
    const pulse=.5+.5*Math.sin(5.1*G.time+q.landed*3);
    pB.add(box(...a,.036,.043+.096*pulse,.036),[1,.87,.51],8);
    halo(...a,.46,.46,.23+.29*pulse)
@@ -12690,10 +12894,19 @@ const fire=new Batch(lathe(Array.from({length:15},(_,i)=>{
 }),7));
 const halos=new Batch(mesh(quad([-.5,-.5,0],[.5,-.5,0],[.5,.5,0],[-.5,.5,0])));
 const vapour=new Batch(halos.m);
+const shards=new Batch(mesh([[[-.389,-.333,0],[.611,-.333,0],[-.222,.667,0]]]));
 function weatherMotes(eyes){
- vapour.k=0;
+ shards.k=vapour.k=0;
  const day=dayl();
  for(const p of parts){
+  if(p.shard){
+   const size=p.s*ease(p.t/.212);
+   if(size>.001&&(!eyes||hyp(p.x-eyes.eye[0],p.y-eyes.eye[1],p.z-eyes.eye[2])>.128)){
+    const spin=mul(RY(p.angle),mul(RX(p.angle*.627),RZ(p.spin)));
+    shards.add(mul(mul(T(p.x,p.y,p.z),spin),S(size*p.thin,size,.004)),p.c,PANE|10)
+   }
+   continue
+  }
   if(!p.mist&&!p.sn){
    pB.add(box(p.x,p.y,p.z,p.s,p.s,p.s,p.t*3),p.c,p.f||2);continue
   }
@@ -12716,7 +12929,7 @@ function weatherMotes(eyes){
   const shade=breath?.69+.31*day:.413+.587*day;
   vapour.add(box(p.x,p.y,p.z,size,size*(dust?.627:.847),alpha),tint.map(v=>v*shade),12*16+10)
  }
- vapour.up()
+ shards.up();vapour.up()
 }
 let hearthLight,torchLight;
 function halo(x,y,z,w,h,k){
@@ -13620,12 +13833,14 @@ out vec2 pane;
 flat out vec2 halfSize;
 flat out vec3 facing;
 flat out vec4 glass;
+flat out vec3 damage;
 flat out float seed;
 void main(){
  vec2 size=vec2(length(m[0].xyz),length(m[1].xyz));
  pane=p.xy*size;
  halfSize=size*.5;
  facing=-m[2].xyz;
+ damage=vec3(m[0].w,m[1].w,m[2].w);
  seed=dot(vec3(m[3].x,size.y,m[3].z),vec3(.871,1.738,.519));
  world=(m*vec4(p,1.)).xyz;
  glass=c;
@@ -13641,6 +13856,7 @@ in vec2 pane;
 flat in vec2 halfSize;
 flat in vec3 facing;
 flat in vec4 glass;
+flat in vec3 damage;
 flat in float seed;
 out vec4 o;
 float hash(vec2 p){
@@ -13650,6 +13866,16 @@ float hash(vec2 p){
 float ripple(vec2 p){
  vec2 j=floor(p),u=fract(p);u=u*u*(3.-2.*u);
  return mix(mix(hash(j),hash(j+vec2(1.,0.)),u.x),mix(hash(j+vec2(0.,1.)),hash(j+1.),u.x),u.y);
+}
+// Uneven triangular slivers stay in the putty. Their cut edges line up
+// from both sides and stay put as the eye moves.
+float sliver(float along,float salt){
+ float u=along*8.31+salt;
+ vec2 id=vec2(floor(u),salt);
+ float peak=.14+.72*hash(id);
+ float t=fract(u);
+ float tooth=min(t/peak,(1.-t)/(1.-peak));
+ return .003+tooth*(.009+.082*pow(hash(id+1.69),1.58));
 }
 void main(){
  vec3 V=normalize(eye-world);
@@ -13662,6 +13888,22 @@ void main(){
  float aa=max(pixel,.69*max(dp.x,dp.y));
  float close=1.-smoothstep(.006,.026,pixel);
  vec2 edge=halfSize-abs(pane);
+ float brokenRim=0.;
+ if(damage.x>.5){
+  float bar=damage.y,tip=max(0.,damage.z);
+  bool split=damage.z>=0.,upper=pane.y>bar;
+  int bit=upper?(tip==0.&&split&&pane.x>0.?8:4):(split&&pane.x>0.?2:1);
+  if((int(damage.x)&bit)!=0){
+   float side=edge.x-(tip>0.?.024:.038),end=edge.y-(tip>0.?.0:.017);
+   if(split&&pane.y<halfSize.y-tip+.02)side=min(side,abs(pane.x)-.024);
+   if(upper&&tip>0.)end=min(end,(edge.y-abs(pane.x)*tip/halfSize.x)*.617);
+   end=min(end,abs(pane.y-bar)-.019);
+   float gap=min(side-sliver(pane.y,seed+floor(pane.x*4.)),
+                 end-sliver(pane.x,seed*.31+floor(pane.y*4.)));
+   if(gap>0.)discard;
+   brokenRim=1.-smoothstep(0.,.0024+aa,-gap);
+  }
+ }
  // Hammered lead strips divide the sheet into small diamond quarries.
  vec2 uv=pane/vec2(.227,.283);
  vec2 leadSpace=vec2(uv.y+uv.x,uv.y-uv.x)+vec2(.5,.5);
@@ -13727,6 +13969,7 @@ void main(){
  colour*=.87+.13*smoothstep(.002,.036,min(edge.x,edge.y));
  vec3 metal=vec3(.144,.138,.122)*(.34+.66*day)+sky*(.032+glint*.124*close)+.47*reflected;
  colour=mix(colour,metal,lead);
+ colour=mix(colour,sky*1.12+2.*reflected+.076,brokenRim*(.49+.37*a));
  o=vec4(mix(plain,colour,glass.a),1.);
 }`);
 function bindScene(U){
@@ -13791,6 +14034,8 @@ function drawWindows(vp,eye,sun,day,mode3D,inside=null,survey=null){
    const near=!map&&!mode3D&&h===inside&&m[8]*(eye[0]-x)+m[10]*(eye[2]-z)<0;
    const tint=g.pointed&&g.tint[0]<.7?[.746,.933,.931]:g.pointed?[.973,.924,.769]:[.873,.967,.905];
    const matrix=m.slice();matrix[13]=y;
+   // The unused row of this affine instance carries per-light damage.
+   matrix[3]=g.broken;matrix[7]=g.bar;matrix[11]=g.split?g.tip:-1;
    glassBatch.add(matrix,tint,near?.135:fade)
   }
  }
@@ -14460,15 +14705,18 @@ function eyeHeight(){
  const stature=(1.662-.298*(f?.bend??P.crouch))*figures[P.look.body][1];
  return P.y+stature+(houseAt(P.x,P.z)?.081:.006)+.686*seat+(walk+rock)*settings.bob*.01
 }
-function playerLens(aspect){
- const c=Math.cos(fp.yaw),s=Math.sin(fp.yaw),u=Math.cos(fp.pitch),v=Math.sin(fp.pitch);
- const right=[-s,0,c],up=[-v*c,u,-v*s],ahead=[c*u,v,s*u];
+function lensEye(c,s,v){
  // Tilt about the neck when looking down. Ease back towards the body
  // beside a wall to keep the near plane on this side of the masonry.
  const lookDown=Math.min(0,v)**2;
  let lead=lookDown*(.328+.109*(P.motion?.bend??P.crouch));
  if(P.y<.25)while(lead>.03&&!free(P.x+c*lead,P.z+s*lead,.075))lead*=.72;
- const eye=[P.x+c*lead,eyeHeight()-.032*lookDown,P.z+s*lead];
+ return [P.x+c*lead,eyeHeight()-.032*lookDown,P.z+s*lead]
+}
+function playerLens(aspect){
+ const c=Math.cos(fp.yaw),s=Math.sin(fp.yaw),u=Math.cos(fp.pitch),v=Math.sin(fp.pitch);
+ const right=[-s,0,c],up=[-v*c,u,-v*s],ahead=[c*u,v,s*u];
+ const eye=lensEye(c,s,v);
  const half=lensScale(aspect)*(P.nock?1-.129*drawPower():1);
  const n=eyeNear,F=eyeFar,k=(F+n)/(F-n);
  const dot=a=>eye[0]*a[0]+eye[1]*a[1]+eye[2]*a[2];
@@ -14679,9 +14927,9 @@ function render(){
  }
  fire.draw();pB.draw();
  gl.enable(gl.BLEND);gl.depthMask(false);
- if(vapour.n){
+ if(vapour.n||shards.n){
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  vapour.draw()
+  shards.draw();vapour.draw()
  }
  gl.blendFunc(gl.ONE,gl.ONE);
  halos.draw();
@@ -15047,14 +15295,15 @@ function timingBar(e){
 }
 function bowSight(){
  if(!P.archery||P.inspect||!P.bowAim||bwheel)return '';
- const {target,yaw}=P.bowAim;
+ const {target,yaw,pane}=P.bowAim;
  const power=drawPower(),r=target?32:22;
- const [x,y]=firstPerson()?[innerWidth*.5,innerHeight*.5]:target?proj(target.x,(target.y||0)+1.23,target.z):I.dev==='kb'&&Mo.moved?[Mo.x,Mo.y]:proj(P.x+Math.cos(yaw)*4,1.25+P.y,P.z+Math.sin(yaw)*4);
- const distance=target?hyp(target.x-P.x,target.z-P.z):0;
- const out=target&&distance>4+power*(IT[P.B.k].bow.range-4);
+ const [x,y]=firstPerson()?[innerWidth*.5,innerHeight*.5]:pane?proj(pane.x,pane.y+pane.rise,pane.z):target?proj(target.x,(target.y||0)+1.23,target.z):I.dev==='kb'&&Mo.moved?[Mo.x,Mo.y]:proj(P.x+Math.cos(yaw)*4,1.25+P.y,P.z+Math.sin(yaw)*4);
+ const distance=target?hyp(target.x-P.x,target.z-P.z):pane?.d||0;
+ const out=(target||pane)&&distance>4+power*(IT[P.B.k].bow.range-4);
  const radius=Math.round(r+(P.nock?16*(1-power):0));
- const label=target?'<b>'+Math.round(distance)+' m'+(out&&P.nock?' · Draw':'')+'</b>':'';
- return '<div class="bowSight '+(target?'locked':'')+'" style="left:'+x+'px;top:'+y+'px;width:'+radius+'px;height:'+radius+'px"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 5H5V14M26 5H35V14M5 26V35H14M35 26V35H26"/><circle cx="20" cy="20" r="1.6" fill="currentColor"/>'+(P.nock?'<circle cx="20" cy="20" r="12" pathLength="100" stroke-dasharray="'+power*100+' 100" transform="rotate(-90 20 20)"/>':'')+'</svg>'+label+'</div>'
+ const name=target?Math.round(distance)+' m':pane?(!pane.bit?'Frame':pane.g.broken&pane.bit?'Opening':'Glass'):'';
+ const label=name?'<b>'+name+(out&&P.nock?' · Draw':'')+'</b>':'';
+ return '<div class="bowSight '+(target||pane?.bit?'locked':'')+'" style="left:'+x+'px;top:'+y+'px;width:'+radius+'px;height:'+radius+'px"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 5H5V14M26 5H35V14M5 26V35H14M35 26V35H26"/><circle cx="20" cy="20" r="1.6" fill="currentColor"/>'+(P.nock?'<circle cx="20" cy="20" r="12" pathLength="100" stroke-dasharray="'+power*100+' 100" transform="rotate(-90 20 20)"/>':'')+'</svg>'+label+'</div>'
 }
 function bowThreats(){
  let out='';
@@ -16299,7 +16548,7 @@ function controls(){
   '<div class="bindings">'+block+'</div>'+
   '<div class="technique"><p><strong>Sword</strong> Hold '+(pad?k.rt:'left mouse')+' and aim left or right to cut, up for an overhead strike or down to thrust. Release to strike. Guard to feint.</p>'+
   '<p><strong>Parry</strong> Tap guard as the marker reaches gold and attack to riposte. Practice at the dummy outside your house.</p>'+
-  '<p><strong>Bow</strong> Hold attack to draw. Release to shoot. Search bodies and walk over loose arrows to recover them.</p></div>'
+  '<p><strong>Bow</strong> Hold attack to draw. Release to shoot through glass. Aim between the bars. Recover arrows from bodies or the ground.</p></div>'
 }
 function setMode(m){if(shop)closeTrade();if(chart)closeChart();if(P.inspect)closeArmor();if(P&&m!=='play'){P.nock=null;P.queueShot=false}mode=m;if(m!=='play'){hiddenHud=false;readSlots();saveNotice='';menuKey=''}drawMenu()}
 const ornament='<div class="rule"><svg viewBox="0 0 100 28" fill="currentColor"><path d="M50 0 54 10 65 14 54 18 50 28 46 18 35 14 46 10Z M20 14 27 10 34 14 27 18Z M66 14 73 10 80 14 73 18Z M4 14 10 12 16 14 10 16Z M84 14 90 12 96 14 90 16Z"/><path d="M50 8 54 14 50 20 46 14Z" fill="#321c1b"/></svg></div>';
