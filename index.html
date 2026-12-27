@@ -1432,19 +1432,24 @@ function gearWinch(id,x,z,a=0,h=0){
  if(!h)setg(x-.5,z-.25,1,.5,2);
  effects.push({t:'lever',x,z,b:t,id})
 }
-function ironGate(id,x,z,w=3.5,h=3.3){
+function gateCells(g,v){
+ const depth=g.depth||.5;
+ setg(g.x-g.w/2,g.z-depth/2,g.w,depth,v)
+}
+function ironGate(id,x,z,w=3.5,h=3.3,depth=.5){
  const open=!!G.gates?.[id];
- const gate={t:'gate',id,x,z,w,h,u:open?1:0,open};
- effects.push(gate);setg(x-w/2,z-.25,w,.5,open?0:1);
+ const gate={t:'gate',id,x,z,w,h,depth,u:open?1:0,open};
+ effects.push(gate);gateCells(gate,open?0:1);
  return gate
 }
 function operate(g){
  if(!g.open||![P,...E].some(e=>Math.abs(g.x-e.x)<g.w/2+.26&&Math.abs(e.z-g.z)<.55)){
   const states=G.gates??={};
   states[g.id]=g.open=!g.open;
-  setg(g.x-g.w/2,g.z-.25,g.w,.5,g.open?0:1);
+  gateCells(g,g.open?0:1);
   noise(g.x,g.z,12,'P');snd(145,.75,.56);snd(442,.41,.28,null,null,4);
   for(const e of E){e.path=[];e.rp=0}
+  if(g.tun)return;
   toast(g.open?'The portcullis rises.':'The portcullis comes down.',2.3)
  }else toast('The threshold is occupied.')
 }
@@ -2230,12 +2235,17 @@ function villageLinks(){
 }
 function buildInterior(key){
  const natural=key==='hollow'||key==='mine';
- seed={cellar:1901,crypt:712,hollow:5941,gaol:730,mine:3807}[key];
- const plan={cellar:cellarPlan,hollow:hollowPlan,crypt:cryptPlan,gaol:gaolPlan,mine:minePlan}[key];
+ seed={cellar:1901,crypt:712,hollow:5941,gaol:730,mine:3807,vaults:3251}[key];
+ const plan={cellar:cellarPlan,hollow:hollowPlan,crypt:cryptPlan,gaol:gaolPlan,mine:minePlan,vaults:wineVaults}[key];
  plan();
  // Extract contiguous runs of exposed wall from the same half metre cells
  // used by combat and pathfinding. Inside corners always meet.
- finishInterior(natural)
+ // Bake floors and side walls as if movable obstacles were open.
+ // Otherwise a lowered grille leaves a wall even after it rises.
+ const shut=effects.filter(e=>e.t==='gate'&&!e.open);
+ for(const g of shut)gateCells(g,0);
+ finishInterior(natural);
+ for(const g of shut)gateCells(g,1)
 }
 function arch(x,z,angle=0,width=2.24,height=2.32,stone=true){
  const b=mul(T(x,0,z),RY(angle));
@@ -2485,7 +2495,7 @@ function sceneMotion(){
    if(l>.13)for(const q of [-1,1])pB.add(box(x+.16*q,.064,z+.181*Math.sin(t*1.343+z),.56*l,.021,.14*l,z),[.448+.279*l,.633+.228*l,.631+.221*l],2)
   }
   if(s.t==='flag')streamFlag(s);
-  if(s.t==='gate'||s.t==='lever')ironMotion(s);
+  if(s.tun)drawTun(s);else if(s.t==='gate'||s.t==='lever')ironMotion(s);
   if(s.t==='wick'){
    tongue(x,s.y,z,.057,.115+.021*Math.sin(t*6+x*7),x);
    halo(x,s.y+.048,z,.415,.45,.22)
@@ -2965,6 +2975,7 @@ const regionMarks={
  tarn:[[54,65,'North market','Merchants meet beneath the dyed awnings.','town'],
   [30,27,'Smugglers’ camp','Above the inner inlet, where the cliffs drop to the bay.','camp'],
   [72,19,'Old Beacon','The coast watch abandoned this tower many winters ago.','tower']],
+ vaults:[[26.5,30.32,'Vintner’s racks','Sound the wine tuns with a tap on the head.','post']],
  mine:[[21,33,'The rails','Follow the galleries by lantern light.','post'],[44,13,'Assay office','Where the miners kept their accounts.','home']]
 };
 // Each link has two landings. A sea landing is the tip of a real walkable pier.
@@ -3355,7 +3366,11 @@ function shopSign(h){
   b(0,-.755+q*.448,-1.39,.124,.057,.96,brass,3);
   b(0,-.749,-1.39+q*.449,.111,.914,.044,oak);
   const icon=framing(sB,mul(mul(s,T(.067*q,-.741,-1.394)),RY(q*1.57)));
-  if(kind==='ale'){
+  if(kind==='wine'){
+   icon(0,.009,0,.065,.369,.063,brass,3);
+   icon(0,-.235,0,.322,.055,.063,brass,3);
+   for(let i=0;i<4;i++)icon(0,.072+i*.051,0,.245+i*.08,.055,.068,brass,3)
+  }else if(kind==='ale'){
    icon(0,0,0,.321,.458,.052,oak);
    for(const m of [-1,1])icon(0,.167*m,0,.438,.064,.081,brass,3);
    icon(.227,0,0,.062,.236,.068,brass,3)
@@ -3389,11 +3404,15 @@ function shopRoom(h){
  for(let i=-2;i<=2;i++){
   const c=({bread:[.893,.523,.211],ale:[.516,.311,.19],fish:[.352,.464,.489],iron:iron,wool:teal,linen:dressed,dye:wine})[kind]||oak;
   if(kind==='fish'||kind==='bread')sGem.add(model(t,[.381*i,.988,.071*i],[.313,.211,.547]),c,HIDE|2);
-  else if(kind==='ale')sRound.add(model(t,[.381*i,1.032,.118],[.262,.328,.262]),c,WOOD|2);
+  else if(kind==='wine'){
+   const pos=mul(t,T(i*.412,.863,.098));
+   sRound.add(model(pos,[0,.107,0],[.249,.214,.249]),i%2?wine:[.708,.408,.221],3);
+   sRound.add(model(pos,[0,.218,0],[.211,.021,.211]),[.185,.048,.038],3)
+  }else if(kind==='ale')sRound.add(model(t,[.381*i,1.032,.118],[.262,.328,.262]),c,WOOD|2);
   else for(let j=0;j<3;j++)trim(t,.371*i,.925+j*.088,.03,.333,.081,.654,j===1?dressed:c,WOOL|2)
  }
  const px=hor?x+1.148:a,pz=hor?b:z+.995;
- cache(px,pz,[kind==='bread'?'bread':kind==='iron'?'knife':kind==='ale'?'ale':'linen','coin'],'chest','shop chest');
+ cache(px,pz,[kind==='bread'?'bread':kind==='iron'?'knife':kind==='ale'||kind==='wine'?'ale':'linen','coin'],'chest','shop chest');
  const candle=mul(t,T(.949,0,-.274));candles(candle[12],.858,candle[14],2)
 }
 function gatePortal(x,z,a,width=4.25,flags=teal){
@@ -3786,6 +3805,18 @@ function regionNotes(record){
    [53.46,66.83,'Edith has the evidence she needs to clear her crew.']
   ][n];record('The salt tally',info,n===3,'tarn',x,z)
  }
+ if(G.visited.salt||G.vintage){
+  const n=G.vintage||0;
+  const [a,x,z,info]=[
+   ['salt',47.04,74.64,'Speak with Cecily by the gold cup sign, opposite the stalls in Saltwick.'],
+   ['vaults',26.5,30.32,'Take the hatch inside Cecily’s wine shop. Tap the three great casks against the south wall and listen for a hollow ring.'],
+   ['vaults',26.5,30.32,'Roll the empty tun along the runners to see what is behind it.'],
+   ['vaults',27.5,36.35,'Find out where the thieves bring in their wine. Unbolt the loading hatch from below.'],
+   ['salt',47.04,74.64,'Tell Cecily how the thieves got in from the quay.'],
+   ['salt',47.04,74.64,'Cecily knows about the false tun. You can use the quay entrance to her cellar.']
+  ][n];
+  record('The hollow tun',info,n===5,a,x,z)
+ }
 }
 function saltStory(){
  resident('Agnes',51,82,2.18,teal,[.723,.555,.33],man=>{
@@ -3800,6 +3831,26 @@ function saltStory(){
   toast(G.beacon===2?'“You have the chain. Take it to the tower on Gull Rock.”':
    '“The wreckers took the beacon chain to the sea fort on Hart Isle. Bring the light back and I’ll pay you.”',7)
  })
+ // The shop opens onto the market. Cellarers bring wine in from the
+ // other side of the town wall without taking a cart through the shop.
+ passage('wine','vaults',50.586,77.46,49.36,77.46,'Descend to the wine vaults','hatch');
+ const hatch=passage('quay','vaults',48.43,84.96,48.43,86.26,G.vintage>=4?'Enter the wine vaults from the quay':'Try the bolted loading hatch','hatch');
+ const enter=hatch.action;
+ hatch.action=()=>G.vintage>=4?enter():toast('A bolt holds it from below. The shop on the market bears a gold cup.',5);
+ if(!(G.vintage>=4))effects.at(-1).barred=true;
+ const c=resident('Cecily the vintner',47.04,74.64,-1.24,wine,[.823,.742,.571],woman=>{
+  if(G.vintage===5)return say(woman,'A new lock on the hatch, and I sleep easy.',4);
+  if(G.vintage===4){
+   G.vintage=5;reward(['coin','coin','coin','coin','coin','picks','linen']);
+   say(woman,'All that time, right under my feet.',4);
+   return toast('The hollow tun · Cecily pays 5 silver, a set of lockpicks and fresh linen.',5)
+  }
+  G.vintage||=1;
+  say(woman,'Another night, another cask gone.',4);
+  toast(G.vintage===3?'“Unbolt the hatch below the quay. That must be how they got in.”':G.vintage===2?'“It’s empty? Try rolling it along the rack.”':
+   '“Use the hatch inside my shop. Tap the three great tuns along the south wall. A full one ought to thud.”',8)
+ },1.84);
+ c.kerchief=true;
 }
 function hartStory(){
  const t=trestle(59.83,46.83,2.51);
@@ -3865,6 +3916,115 @@ function tarnStory(){
  })
 }
 /* ---------- Whitestone mine ---------- */
+/* ---------- the merchants' cellars ---------- */
+function vaultRib(x,z,X,Z){
+ const r=hyp(X-x,Z-z)/2,frame=mul(T((x+X)/2,2.43,(z+Z)/2),RY(Math.atan2(Z-z,X-x)));
+ for(let i=0;i<13;i++){
+  const a=Math.PI*i/13,b=a+Math.PI/13;
+  const u=r*Math.cos(a),v=1.235*Math.sin(a),dx=r*Math.cos(b)-u,dy=1.235*Math.sin(b)-v;
+  const stone=i===6?dressed:ashlar.map(v=>v*(.936+.065*Math.sin(i*6.7)));
+  trim(frame,u+dx*.5,v+dy*.5,0,hyp(dx,dy)+.078,i===6?.512:.346,.372,stone,STONE|3,Math.atan2(dy,dx))
+ }
+}
+function drawTun(s){
+ const turn=ease(s.u),roll=turn*2.14;
+ // The hoop rolls along the two wooden runners. The mark on the head
+ // turns with the staves, so it ends below the lip on the far side.
+ const root=mul(T(s.x-roll,1.116+.021*Math.sin(Math.PI*turn*8),s.z),RZ(roll/.869));
+ const drum=mul(root,RX(Math.PI/2));
+ const tone=[.584,.352,.178],shade=[.364,.206,.108];
+ for(const [d,r,w] of [[0,1.726,1.137],[-.648,1.58,.24],[.648,1.58,.24]]){
+  band.add(model(drum,[0,d,0],[r,w,r]),tone,WOOD|2)
+ }
+ for(const d of [-.749,-.483,.483,.749]){
+  const r=Math.abs(d)>.6?1.633:1.769;
+  band.add(model(drum,[0,d,0],[r,.093,r]),iron,2)
+ }
+ band.add(model(drum,[0,-.79,0],[1.458,.065,1.458]),shade,WOOD|2);
+ for(let i=-3;i<=3;i++){
+  const x=i*.182,h=2*Math.sqrt(.651**2-x*x);
+  dB.add(model(root,[x,0,-.828],[.174,h,.038]),i%2?tone:oak,WOOD|2)
+ }
+ const logo=mul(root,T(0,.053,-.872));
+ for(const a of [-.684,.684])dB.add(model(mul(logo,RZ(a)),[0,0,0],[.063,.56,.023]),dressed,2);
+ band.add(model(drum,[0,-.876,-.374],[.142,.14,.142]),brass,2);
+ if(s.tap>G.time){
+  const f=(s.tap-G.time)/.74;
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8,r=.41+(1-f)*.544;
+   dB.add(model(mul(root,RZ(a)),[0,r,-.99],[.183*f,.023,.022]),[.95,.766,.446],8)
+  }
+ }
+}
+function wineVaults(){
+ room(18.5,23,16,9.5);room(25.5,32.5,2,1);room(21,33.5,11,6);
+ passage('wine','salt',33.5,25.5,32.13,25.5,'Climb into the vintner’s shop');
+ const way=passage('quay','salt',27.5,38.44,27.5,36.99,G.vintage>=4?'Climb to Saltwick quay':'Unbolt the quay hatch');
+ const climb=way.action;
+ way.action=()=>{
+  if(G.vintage>=4)return climb();
+  chan('Drawing the iron bolt',.715,()=>{
+   G.vintage=4;way.label='Climb to Saltwick quay';snd(764,.349,.342);
+   toast('The hatch opens onto the quay. Tell Cecily about the hidden way in.',6)
+  })
+ };
+ const ribs=[18.5,23.25,29.75,34.5];
+ for(const x of ribs.slice(1,3)){
+  pillar(x,27.75);
+  for(const z of [23,32.5])vaultRib(x,27.75,x,z)
+ }
+ for(let i=1;i<ribs.length;i++)vaultRib(ribs[i-1],27.75,ribs[i],27.75);
+ for(const x of [19.33,20.43,21.53,22.63,23.73,24.83,25.93,27.03]){
+  cask(x,23.86);
+  if(x<26)cask(x+.55,23.86,.92)
+ }
+ for(const z of [25.45,26.59,27.73])cask(19.38,z,0,-1.57);
+ for(const x of [21.5,31.5]){
+  for(const q of [-1,1])cask(x+q*.561,31.612,0,Math.PI);
+  cask(x,31.612,.936,Math.PI);
+  point(x,31.01,'Tap the wine cask',()=>chan('Sounding the oak',.33,()=>{
+   snd(184,.153,.493,x,31,2);rumble(.18,87);toast('A dull thud. This cask is full.',2.8)
+  }),1.55)
+ }
+ const tun=ironGate('tun',26.5,31.75,2,2.57,1.5);
+ tun.tun=true;
+ // A low rack and a door in the party wall, just wide enough for a tun.
+ for(const z of [31.274,32.148])sB.add(box(25.32,.145,z,4.67,.243,.173),timber,WOOD|2);
+ for(const x of [23.17,27.591])sB.add(box(x,.305,31.713,.164,.52,1.375),oak,WOOD|2);
+ setg(23,31,2.5,1.5,2);setg(27.5,31,.5,1.5,2);
+ arch(26.5,32.73,0,2.064,2.235);
+ const test=point(26.5,30.996,()=>G.vintage===2?'Roll the empty tun':'Tap the wine cask',()=>{
+  if(tun.open)return;
+  if(G.vintage!==2)return chan('Sounding the oak',.33,()=>{
+   G.vintage=2;tun.tap=G.time+.74;
+   snd(653,.78,.555,26.5,31,9);snd(329,.49,.41);rumble(.29,201);
+   toast('A hollow ring. Fresh scratches run along the timber rack to the west.',5)
+  });
+  chan('Rolling the empty tun',.927,()=>{
+   operate(tun);
+   if(!tun.open)return;
+   G.vintage=3;test.r=-1;
+   toast('A passage behind the rack. Cold air blows in from the quay.',4)
+  },{pushTun:true})
+ },1.754);
+ if(tun.open)test.r=-1;
+ manuscript(29.755,23.911,'Read the wine account','“Eight tuns of red wine off the Mary. Three to the south rack and five to the north. I tested every one myself.  — Cecily”');
+ cache(33.49,29.34,['picks','linen','coin'],'chest','cooper’s tools');
+ brazier(23.32,27.31,1.46,.87);brazier(29.73,28.133,1.51,.73);
+ brazier(26.5,23.35,1.88,.693);
+ for(const x of [22.15,23.22,24.29]){
+  cask(x,38.635,0,Math.PI);pannier(x,34.42,x)
+ }
+ for(const z of [34.57,35.709,36.807])cask(31.19,z,0,1.57);
+ for(const x of [22.2,25.75,29.1,31.17]){
+  trim(T(x,0,36.5),0,2.693,0,.253,.315,6.539,oak,WOOD|3)
+ }
+ for(const z of [34.25,38.77])brazier(28.52,z,1.622,.745);
+ cache(30.71,38.32,['coin','coin','throwers','falchion'],'chest','contraband');
+ sentry('looter',22.51,36.79,[[25.06,37.07],[29.3,35.5]],{title:'Wine runner',yaw:-.287});
+ effects.push({t:'drip',x:24.31,z:36.15})
+}
+
 function minePlan(){
  // The haulage way follows the seam. The eastern cut leads to the chain winch.
  const haul=[[12,52],[12,41],[22,32],[32,32],[40,24],[40,16]];
@@ -4062,7 +4222,7 @@ function makeAtlas(){
  return c
 }
 const insideWay=[
- ['tor','mine','excavation'],['vale','cellar','hatch'],['cellar','hollow','breach'],['hollow','crypt','vault'],
+ ['salt','vaults','wine'],['salt','vaults','quay'],['tor','mine','excavation'],['vale','cellar','hatch'],['cellar','hollow','breach'],['hollow','crypt','vault'],
  ['hollow','vale','quarry'],['crypt','vale','chapel'],['vale','gaol','keep'],['hollow','gaol','sluice']
 ];
 const seats={
@@ -4146,7 +4306,12 @@ function routeTo(a,b){
 function pinTarget(m){
  if(!m)return null;
  if(m.a===area)return m;
- const link=routeTo(area,m.a)[0],f=routes.find(p=>p.link===link);
+ const link=routeTo(area,m.a)[0];
+ let f=routes.find(p=>p.link===link);
+ if(link==='wine'&&G.vintage>=4){
+  const other=routes.find(p=>p.link==='quay');
+  if(other&&hyp(other.ax-P.x,other.az-P.z)<hyp(f.ax-P.x,f.az-P.z))f=other
+ }
  return f?{x:f.ax,z:f.az,name:district[f.to]}:null
 }
 // A waypoint follows the walkable lane, including a required lift or
@@ -4248,6 +4413,7 @@ function followRoute(goal){
   const ward=m=>within(m,38,36,65,54);
   if(ward(P)!==ward(goal))return ward(P)?stage('Sea gate',53.62,50.81):stage('Sea gate',48.29,56.99)
  }
+ if(area==='vaults'&&goal.z>32&&!G.gates?.tun)return stage('Vintner’s racks',26.5,30.32);
  return goal
 }
 function wayfinderVector(m){
@@ -4697,7 +4863,7 @@ function chartControls(dt){
 const district={
  ...Object.fromEntries(regions.map(k=>[k,worldAreas[k].name])),
  cellar:'The ciderer’s cellar',hollow:'Rook Hollow',
- crypt:'St Anselm’s undercroft',gaol:'Greywake gaol',mine:'Whitestone mine'
+ crypt:'St Anselm’s undercroft',gaol:'Greywake gaol',mine:'Whitestone mine',vaults:'The wine vaults'
 };
 let roster=[];
 let area='vale',below=false,features=[],braziers=[],effects=[],people=[],routes=[],levels={};
@@ -4752,7 +4918,7 @@ function startArea(key){
  ramparts=[];parapets=[];stairs=[];deckH=0;P.y=0;
  area=key;below=!worldAreas[key];W=regionSize(key);regionRoads=[];compassPath=null;
  G.visited??={vale:true};G.visited[key]=true;
- G.surface=below?(key==='mine'?'tor':'vale'):area;
+ G.surface=below?(key==='mine'?'tor':key==='vaults'?'salt':'vale'):area;
  // Rooms own two instanced buffers each. Dispose of both before reuse.
  for(const h of houses||[])for(const b of [h.roof,h.gable]){
   gl.deleteBuffer(b.buf);gl.deleteVertexArray(b.vao)
@@ -6140,9 +6306,12 @@ function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++
  }
  if(G.sleep&&E.some(e=>e.st==='fight')){G.sleep=0;toast('You start awake.')}
  stepP(dt);if(mode!='play')return;
- for(const s of effects)if(s.t==='hatch')s.u=lerp(s.u,hyp(P.x-s.x,P.z-s.z)<1.54?1:0,Math.min(1,dt*6));
+ for(const s of effects)if(s.t==='hatch'&&!s.barred)s.u=lerp(s.u,hyp(P.x-s.x,P.z-s.z)<1.54?1:0,Math.min(1,dt*6));
  leadOswin(dt);townLife(dt);
- for(const s of effects)if(s.t==='gate')s.u=clamp(s.u+dt*1.19*(s.open?1:-1),0,1);
+ for(const s of effects)if(s.t==='gate'){
+   if(s.tun&&P.chan?.pushTun)s.u=P.chan.t/P.chan.dur;
+   else s.u=clamp(s.u+dt*1.19*(s.open?1:-1),0,1)
+  }
   else if(s.t==='bridge'){
    const old=s.u;s.u=clamp(old+dt*.697*(s.open?1:-1),0,1);
    if(old<1&&s.u===1)setg(111,52,4,6,0)
