@@ -1465,7 +1465,7 @@ function build(){
    sGrass.add(mul(mul(box(x+.09*q,.13,z+q*.05,1,1,1,a),RZ(.35)),S(.095,.24+rnd()*.37,.11)),c);
   }
  }
- furnish();villageLinks();countryside();listsGround();paint();
+ furnish();villageLinks();countryside();listsGround();hitchingRail();paint();
  POI=doors.slice(0,7).map(d=>({x:d.x+(d.hor?0:(d.x<d.h.x+d.h.w/2?-1.3:1.3)),z:d.z+(d.hor?(d.z<d.h.z+d.h.d/2?-1.3:1.3):0),d})).concat([{x:32,z:33},{x:24,z:28},{x:40,z:32},{x:32,z:19}]);
 }
 const pick2=a=>a[rnd()*a.length|0];
@@ -1517,7 +1517,19 @@ function paint(){
  }
  paintDistricts(g);
  g.lineCap='round';for(const[w,s]of[[51,'#88603780'],[38,'#98754ddd'],[27,'#ba925eee'],[8,'#98764980']])for(const p of PATHS){g.strokeStyle=s;g.lineWidth=w;g.beginPath();g.moveTo(p[0]*16,p[1]*16);g.lineTo(p[2]*16,p[3]*16);g.stroke()}
- for(const[x,z,w,d]of[[20,47,12,8],[35,47,10,8],[4,37,4,8]])for(let i=0;i<d*2;i++){g.fillStyle=i%2?'#4a3a25':'#63503a';g.fillRect(x*16,(z+i/2)*16,w*16,8)}
+ for(const[x,z,w,d]of[[20,47,7,8],[35,47,10,8],[4,37,4,8]])for(let i=0;i<d*2;i++){g.fillStyle=i%2?'#4a3a25':'#63503a';g.fillRect(x*16,(z+i/2)*16,w*16,8)}
+ {
+  const hold=seed;seed=923;
+  const trail=g.createRadialGradient(466,799,26,470,797,77);
+  trail.addColorStop(0,'#9f724aff');trail.addColorStop(.53,'#866240bd');trail.addColorStop(1,'#835e4100');
+  g.fillStyle=trail;g.fillRect(430,748,119,122);
+  for(let i=0;i<695;i++){
+   const a=rnd()*TAU,r=rnd()**.618;
+   g.fillStyle=pick2(['#efd5868b','#ddae54b9','#62391995','#d1a4546b']);
+   g.fillRect(469+38*r*Math.cos(a),795+41*r*Math.sin(a),2+8*rnd(),1.3)
+  }
+  seed=hold
+ }
  paintLists(g);
  // Scattered leaf litter, wheel ruts and contact shading around buildings.
  for(let i=0;i<W*W*13;i++){
@@ -3583,23 +3595,23 @@ function fingerpost(x,z,angle){
 }
 function jetty(x,z,q,link){
  const n=18,end=z+.77*q;
- setg(x-1,Math.min(end,end-q*9),2,9,0);
+ setg(x-1.5,Math.min(end,end-q*9),3,9,0);
  for(let i=0;i<n;i++){
   const base=end-q*(i*.5+.25);
-  sB.add(box(x,.036,base,2.41+.046*Math.sin(i*3),.137,.482),i%3?oak:[.42,.268,.143],WOOD|2);
+  sB.add(box(x,.036,base,3.37+.046*Math.sin(i*3),.137,.482),i%3?oak:[.42,.268,.143],WOOD|2);
   for(const side of [-1,1]){
-   const px=x+side*.921;
+   const px=x+side*1.376;
    sB.add(box(px,.111,base,.051,.023,.072),iron,2);
    if(i%4)continue;
-   sRound.add(box(x+side*1.15,.284,base,.261,1.042,.261),timber,WOOD|3);
-   for(const y of [.5,.59,.68])sRound.add(box(x+side*1.15,y,base,.314,.076,.314),[.74,.587,.325],2)
+   sRound.add(box(x+side*1.627,.284,base,.261,1.042,.261),timber,WOOD|3);
+   for(const y of [.5,.59,.68])sRound.add(box(x+side*1.627,y,base,.314,.076,.314),[.74,.587,.325],2)
   }
  }
  const side=link==='packet'?-1:1;
  const col=({packet:teal,sound:[.14,.243,.446],deepwater:[.629,.342,.095]})[link]||wine;
- effects.push({t:'cog',x:x+side*2.744,z:z-.27*q,q,col});
- pennant(x-side*1.137,z+.5*q,.741,.797,col);
- brazier(x-side*1.134,z-4.887*q,1.63,.79)
+ effects.push({t:'cog',x:x+side*3.249,z:z-.27*q,q,col});
+ pennant(x-side*1.612,z+.5*q,.741,.797,col);
+ brazier(x-side*1.61,z-4.887*q,1.63,.79)
 }
 function drawCoaster(s,t){
  const {x,z,q,col}=s,wreck=s.wreck;
@@ -4690,6 +4702,7 @@ function localMarks(){
   land(37,91.87,'The Three Crows','The inn sits beside the road to the timber bridge.','home');
   land(19.88,70.11,'Hunting lodge','An old lodge in the western forest.','home');
   land(113.51,112.12,'Pilgrim’s Chapel','A lonely chapel beside the east road.','chapel');
+  land(29.84,49.42,'Hitching rail','Borrow a horse behind your cottage. Hold interact to choose a coat.','post');
   land(34.67,57.53,'Briar Lists','Free tournament south of your cottage. Talk to Edmund at the blue and red pennants.','camp');
   land(75.9,34,'Stone bridge','The high road to the castle.','post')
  }
@@ -4712,6 +4725,8 @@ function localMarks(){
   land(p.ax,p.az,district[p.to],p.label,p.shape==='ship'?'ship':p.shape==='road'?'road':'stairs');
   list.at(-1).link=p.link
  }
+ if(mount&&G.horseman&&!P.riding&&hyp(mount.x-29.84,mount.z-49.42)>4)
+  land(mount.x,mount.z,mount.name,'Your saddle horse. Whistle with '+whistleKey()+' on open ground.','post');
  for(const v of people)if(!v.escaping&&!v.street&&!v.marshalling){
   if(v.stock)land(v.x,v.z,v.name,'Trade · '+v.stock.map(([k])=>IT[k].n.toLowerCase()).join(', ')+'.','coin');
   else land(v.x,v.z,v.name,'Speak with '+v.name+'.','man');
@@ -5003,7 +5018,7 @@ function chartTravelOK(m){
   E.some(e=>e.hp>0&&hyp(e.x-P.x,e.z-P.z)<10&&['fight','seek','wary'].includes(e.st)))
 }
 function openChart(page=0){
- if(mode!=='play'||shop||P.inspect||G.sleep||P.chan)return false;
+ if(P.climb||mode!=='play'||shop||P.inspect||G.sleep||P.chan)return false;
  P.row=P.nock=P.bowAim=awheel=null;bwheel=0;P.queueShot=Mo.attack=Mo.raise=false;Mo.b={};aUsed=1;
  $('atlas').hidden=false;$('wayfinder').hidden=true;
  chart={local:null,here:below?G.surface||'vale':area};
@@ -5485,7 +5500,7 @@ function startArea(key){
    const old=saved.cont.find(q=>q.kind===c.kind&&q.x===c.x&&q.z===c.z);
    if(old){c.items=old.items;c.seen=old.seen}
   }
-  for(const c of saved.cont)if(c.kind==='corpse')cont.push(clearLanding({...c,h:null}));
+  for(const c of saved.cont)if(c.kind==='corpse')cont.push(clearLanding({...c,items:c.items.filter(i=>IT[i?.k]),h:null}));
   ground=saved.ground.map(clearLanding);decals=saved.decals;
   const added=E.filter(e=>saved.roster&&!saved.roster.includes(e.origin));
   const plan=new Map(E.map(e=>[e.origin,e]));
@@ -5503,6 +5518,7 @@ function startArea(key){
   G.knives=saved.knives;G.flights=saved.flights;
   [trainer.hits,trainer.parries]=saved.drill
  }
+ countryLife()
 }
 function travel(f){
  if(!routes.includes(f))return;
@@ -5522,6 +5538,7 @@ function arrive(x,z,yaw,hours){
  ({x,z}=clearLanding({x,z}));
  Object.assign(P,{x,z,yaw,ty:yaw,motion:null,row:null,guard:false,lock:null,counter:null,
   wx:0,wz:0,tilt:0,spd:0,parry:0,guardStart:1,chan:null,nock:null,bowAim:null,hold:.28});
+ rideArrival();
  toastT=0;$('toast').style.opacity=0;
  tgt=awheel=null;bwheel=0;aUsed=1;Mo.moved=false;G.result=null;G.stop=0;
  cam.x=x;cam.z=z;cam.s=(below?4.64:houseAt(x,z)?3.57:5.45)*zoom;
@@ -5584,7 +5601,7 @@ function rumble(a,ms){const p=padNow();if(I.dev=='pad'&&p?.vibrationActuator?.pl
 
 /* ---------- input ---------- */
 const BT=['a','b','x','y','lb','rb','lt','rt','back','start','l3','r3','up','down','left','right'];
-const KB={KeyZ:'survey',KeyU:'undo',KeyM:'map',KeyJ:'journal',Minus:'minus',Equal:'plus',ArrowLeft:'west',ArrowRight:'east',ArrowUp:'north',ArrowDown:'south',KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
+const KB={KeyH:'whistle',KeyZ:'survey',KeyU:'undo',KeyM:'map',KeyJ:'journal',Minus:'minus',Equal:'plus',ArrowLeft:'west',ArrowRight:'east',ArrowUp:'north',ArrowDown:'south',KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
 const GL={pad:{bow:'D-pad ↓',armor:'D-pad ↑',back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
  kb:{bow:'B',armor:'I',back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
 const I={dev:'kb',mx:0,my:0,ax:0,ay:0,aim:0,now:{},pre:{},t:{}};const K={},Mo={x:0,y:0,b:{}};
@@ -5656,7 +5673,7 @@ function readInput(dt){I.pre=I.now;const n={};const p=padNow();
   if(p.buttons.some(b=>b.pressed||b.value>.5)||a||b||c||d){I.dev='pad';if(p.buttons.some(b=>b.pressed))audio()}
   if(I.dev=='pad'){BT.forEach((k,i)=>{const q=p.buttons[i];n[k]=!!q&&(q.pressed||q.value>.4)});I.mx=a;I.my=-b;I.ax=c;I.ay=-d;I.aim=hyp(c,d)>.3}}
  if(I.dev=='kb'){for(const k in KB)if(K[k])n[KB[k]]=true;if(Mo.attack||Mo.b[0]){n.rt=true;Mo.attack=false;}if(Mo.b[2]||Mo.raise)n.lt=true;Mo.raise=false;let x=(K.KeyD?1:0)-(K.KeyA?1:0),y=(K.KeyW?1:0)-(K.KeyS?1:0),l=hyp(x,y)||1,s=K.ShiftLeft?.45:1;I.mx=x/l*s;I.my=y/l*s;
-  let ax=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay=(K.ArrowUp?1:0)-(K.ArrowDown?1:0);if(!ax&&!ay){const q=proj(P.x,P.y+1,P.z);ax=Mo.x-q[0];ay=(q[1]-Mo.y)/Math.sin(.607)}l=hyp(ax,ay)||1;I.ax=ax/l;I.ay=ay/l;I.aim=Mo.moved&&l>8||K.ArrowRight||K.ArrowLeft||K.ArrowUp||K.ArrowDown||n.lt||n.rt}
+  let ax=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay=(K.ArrowUp?1:0)-(K.ArrowDown?1:0);if(!ax&&!ay){const q=proj(P.x,P.y+1+saddleLift(),P.z);ax=Mo.x-q[0];ay=(q[1]-Mo.y)/Math.sin(.607)}l=hyp(ax,ay)||1;I.ax=ax/l;I.ay=ay/l;I.aim=Mo.moved&&l>8||K.ArrowRight||K.ArrowLeft||K.ArrowUp||K.ArrowDown||n.lt||n.rt}
  I.now=n;for(const b in n)I.t[b]=n[b]?(I.pre[b]?(I.t[b]||0)+dt:0):I.t[b];
  I.flick=0;const f=Math.abs(I.mx)>.55?Math.sign(I.mx):0;if(f&&f!=I.lf)I.flick=f;I.lf=f;if(hit('left')&&I.dev=='pad')I.flick=-1;if(hit('right')&&I.dev=='pad')I.flick=1}
 
@@ -5979,6 +5996,8 @@ function putDown(){const i=P.arms;if(!i)return;P.arms=null;drop(i,P.x+Math.cos(P
 function redraw(){if(!P.prev)return;P.prev.forEach((q,n)=>{const b=P.belt.indexOf(q);if(q&&b>=0&&!(n?P.L:P.R)){P.belt[b]=null;n?P.L=q:P.R=q}});P.prev=null}
 function chan(label,dur,fn,o={}){P.chan={label,dur,fn,t:0,...o}}
 function useItem(i,rm,clicked=false){const d=IT[i.k];carryT=4;
+ if(P.climb)return;
+ if(P.riding&&(d.wep||d.gear&&i.k!=='lantern'||i.k==='torch'))return toast('Dismount to use this.');
  if(d.wep)lowerBow();
  if(d.gear){
   if(!P.belt.includes(i)){
@@ -6022,6 +6041,7 @@ function talkToHugh(){
 }
 function toll(){if(G.silver>0)return ()=>G.silver--}
 function opts(o){const H=houseAt(P.x,P.z),o_=[];
+ if(o===mount||o.hitch)return horseOptions(o);
  if(o.t==='feature')o_.push([typeof o.label==='function'?o.label():o.label,o.action]);
  if(o===trainer&&!P.arms&&!trainer.drill)o_.push(['Practice parries',startDrill]);
  if(o.t=='door'){const ins=H==o.h;
@@ -6056,6 +6076,7 @@ function stow(o){const n=Math.max(0,Math.min(P.sack.length,14-o.items.length));o
 const useful=i=>!IT[i.k].bulky;
 function targets(){const l=[];const add=(o,x,z,r)=>{const d=hyp(x-P.x,z-P.z);if(Math.abs((o.y||0)-P.y)>.75||d>r)return;if(P.y<.35&&o.t!='door'&&!los(P.x,P.z,x,z,.6))return;const c=((x-P.x)*Math.cos(P.yaw)+(z-P.z)*Math.sin(P.yaw))/(d||1);if(c<-.4&&d>.7)return;l.push([d-c*.6+(o.street?.85:0)+(o.t=='item'?-.25:0),o])};
  doors.forEach(o=>add(o,o.x,o.z,1.5));cont.forEach(o=>add(o,o.x,o.z,1.45));ground.forEach(o=>add(o,o.x,o.z,1.2));features.forEach(o=>add(o,o.x,o.z,o.r));if(area==='vale')add(reeve,reeve.x,reeve.z,2.12);add(bed,bed.x,bed.z,1.7);add(trainer,trainer.x,trainer.z,2.04);
+ if(mount&&!P.riding&&!P.climb)add(mount,mount.x,mount.z,2.18);
  E.forEach(e=>e.st=='wary'&&add({t:'man',x:e.x,z:e.z,e},e.x,e.z,3.6));
  l.sort((a,b)=>a[0]-b[0]);for(const[,o]of l)if(opts(o).length)return o;return null}
 
@@ -6472,6 +6493,7 @@ function settleProjectile(q){
  }
 }
 function beginThrow(fromBelt=false){
+ if(P.riding||P.climb)return toast('Dismount to throw a knife.');
  if(P.throwing||P.chan||P.sw||P.dodge||P.stag>0||P.shv>0||P.rec>0||P.arms||P.row||awheel)return;
  const pouch=worn('throwers');
  carryT=4;
@@ -6570,7 +6592,7 @@ function lowerBow(){
 }
 function toggleBow(){
  if(P.arms||P.sw||P.shv>0||P.chan||P.stag>0||P.dodge||P.throwing||P.row||awheel||bwheel)return;
- if(P.archery){lowerBow();P.drawn=true;snd(760,.23,.145);return}
+ if(P.archery){lowerBow();P.drawn=!P.riding;snd(760,.23,.145);return}
  if(!P.B){
   const i=P.sack.findIndex(i=>IT[i.k].bow);
   if(i<0)return toast('Equip a bow in your inventory.',2);
@@ -6647,7 +6669,7 @@ function looseArrow(power){
  }
  const angle=Math.atan2(dz,dx);
  const t=Math.max(.064,Math.min(hyp(dx,dz),range)/speed);
- const y=P.y+(P.crouch?1.235:1.5);
+ const y=P.y+saddleLift()+(P.crouch?1.235:1.5);
  const q={x:P.x,y,z:P.z,safeX:P.x,safeZ:P.z,yaw:angle,
   vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,vy:4.905*t+(1.16+(target?.y||0)-y)/t,
   speed,age:0,damage:Math.round(stats.damage*(.36+.64*power)),reach:range+1.2};
@@ -6675,9 +6697,9 @@ function advanceArrow(q,dt){
   if(free(x,z)){q.safeX=x;q.safeZ=z}
   if(y<.10||q.age*q.speed>q.reach){groundArrow(q);break}
   // The arrow can pass cleanly above a guard in the yard.
-  if(y<.38||y>deckH+1.97)continue;
+  if(y<.38||y>deckH+1.97+saddleLift())continue;
   if(q.hostile){
-   if(strikesHeight(P,y)&&hyp(P.x-x,P.z-z)<.352&&y<P.y+(P.crouch?1.48:1.93)&&P.dodge<=.02){
+   if(strikesHeight(P,y)&&hyp(P.x-x,P.z-z)<.352&&y<P.y+saddleLift()+(P.crouch?1.48:1.93)&&P.dodge<=.02){
     arrowContact(q);break
    }
    continue
@@ -6761,7 +6783,7 @@ function archerTurn(e,dt,d,toP,clear,sees){
  const a=e.nock;
  a.t+=hands*dt;a.pull=ease((a.t-.157)/.989);
  if(a.t>=.91&&!a.fixed){
-  a.fixed=true;a.angle=e.yaw;a.distance=d;a.height=P.y
+  a.fixed=true;a.angle=e.yaw;a.distance=d;a.height=P.y+saddleLift()*.745
  }
  if(a.t<1.26)return true;
  if(!clearShot(e,a.angle,a.distance)){e.nock=null;e.cd=.34;return true}
@@ -6777,7 +6799,7 @@ function archerTurn(e,dt,d,toP,clear,sees){
 const s2w=(x,y)=>{const a=cam.yaw;return[Math.sin(a)*x-Math.cos(a)*y,-Math.cos(a)*x-Math.sin(a)*y]};
 const levelWithHero=e=>Math.abs(P.y-(e.y||0))<.71;
 function strikesHeight(e,y){
- const height=y-(e.y||0);
+ const height=y-(e.y||0)-(e===P?saddleLift()*.61:0);
  return height>.38&&height<1.97
 }
 function move(e,dx,dz){
@@ -7009,6 +7031,11 @@ function control(dt){ // reads input once per frame
  if(G.sleep){if(hit('b')||hit('a'))G.sleep=0;return}
  if(hit('start')){setMode('pause');return}
  P.wx=P.wz=0;P.tilt=0;tgt=null;
+ if(P.riding||P.climb)return handleRide(dt);
+ if(!meet&&(hit('whistle')||I.dev==='pad'&&I.now.lb&&hit('l3'))){
+  bwheel=0;P.ws=-1;P.whistling=true;callSteed();return
+ }
+ if(P.whistling){if(I.now.lb)return;P.whistling=false}
  if(P.row){
   if(hit('a'))aUsed=0;
   P.guard=false;P.hold=.4;
@@ -7063,7 +7090,7 @@ function control(dt){ // reads input once per frame
   if(hit('a'))aUsed=0;
   if(I.now.a&&I.t.a>.32&&!aUsed&&tgt&&!P.chan){const l=opts(tgt);if(l.length>1){awheel={l,i:0,o:tgt};m=0}}
   if(rel('a')&&!awheel){if(!aUsed&&can){if(P.chan)P.chan=null;else if(tgt)opts(tgt)[0][1]();else if(P.arms)putDown()}aUsed=0}}
- if(meet&&meet.phase!=='live')return;
+ if(P.climb||meet&&meet.phase!=='live')return;
  if(busy&&m>.3)P.chan=null;
  if(can&&!(P.chan&&!P.chan.mv)&&!awheel){P.wx=m?wx:0;P.wz=m?wz:0;P.tilt=Math.min(1,m)}
  if(P.archery)bowInput(can&&!P.row&&!awheel);
@@ -7131,6 +7158,7 @@ function stepP(dt){
  P.chain-=dt;P.buffer-=dt;P.parry-=dt;P.guardStart=(P.guardStart??1)+dt;
  if(G.result)G.result.t-=dt;
  if(!P.nock&&!P.throwing&&!P.sw&&!P.dodge&&P.shv<=0&&P.stag<=0)P.st=Math.min(100,P.st+(P.guard?6:P.spd>3?10:22)*dt);P.rec-=handStep;P.shv-=handStep;P.stag-=dt;P.gT+=dt;P.hurt=Math.max(0,P.hurt-dt);
+ if(P.riding||P.climb)rideStep(dt);else{
  const lame=P.hp<45?.72:1,mx=(P.arms?2.3:P.nock?1.6:P.throwing?2.16:P.sw?(P.sw<=P.cut.wind?2.08:1.26):P.guard?1.95:P.crouch?1.5:P.y>.06&&P.y<deckH-.02?2.8:3.8)*load.pace*lame*(P.chan?.5:1);
  let sp=P.tilt>.05?Math.max(.6,P.tilt*mx):0,x=P.wx,z=P.wz,l=hyp(x,z)||1;
  if(P.dodge>0){
@@ -7139,6 +7167,7 @@ function stepP(dt){
   move(P,P.dx*length,P.dz*length);sp=0
  }else if(sp){move(P,x/l*sp*dt,z/l*sp*dt);if(sp>.7)P.listen=0}
  P.spd=sp;P.yaw+=angd(P.yaw,P.ty??P.yaw)*Math.min(1,dt*14);
+ }
  if(P.chan){const c=P.chan;c.t+=dt;if(c.nz&&(c.k=(c.k||0)-dt)<0){c.k=.7;noise(P.x,P.z,c.nz,'P');snd(200,.2,.35)}if(c.t>=c.dur){P.chan=null;c.fn()}}
  if(P.sw)advanceCut(dt);
  stepKnives(dt);stepArchery(dt);
@@ -7183,7 +7212,7 @@ function hitE(e,d){const back=Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>
  const loot=[weaponOf(e),...(e.k==='looter'?['apple']:['bread','linen']),...(e.loot||[])];
  if(e.shield)loot.push(shieldKind(e));
  if(e.bowman)loot.push(e.B?.k||'bow');
- const c=addCont(e.x,e.z,'corpse',e.armor.concat(loot).map(mk),null);
+ const c=addCont(e.x,e.z,'corpse',e.armor.concat(loot).filter(k=>IT[k]).map(mk),null);
  const shafts=e.shafts?.length||0,spares=e.bowman?e.arrows:0;
  if(shafts+spares){
   c.items.unshift(arrowBundle(shafts+spares));c.shafts=e.shafts
@@ -7339,6 +7368,7 @@ function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++
  if(G.sleep&&E.some(e=>e.st==='fight')){G.sleep=0;toast('You start awake.')}
  stepP(dt);if(mode!='play')return;
  for(const s of effects)if(s.t==='hatch'&&!s.barred)s.u=lerp(s.u,hyp(P.x-s.x,P.z-s.z)<1.54?1:0,Math.min(1,dt*6));
+ stepBeasts(dt);
  leadOswin(dt);townLife(dt);
  for(const s of effects)if(s.t==='gate'){
    if(s.tun&&P.chan?.pushTun)s.u=P.chan.t/P.chan.dur;
@@ -7579,6 +7609,666 @@ function spar(batch,a,b,w,d,color,material=WOOD|2){
  const len=hyp(...vSub(b,a));
  if(len>.0001)batch.add(model(shaftFrame(a,b),[len*.5,0,0],[len+.002,w,d]),color,material)
 }
+/* ---------- Riding horses ---------- */
+const horseStride=v=>1.37+v*.282;
+function canRide(x,z,yaw){
+ const c=Math.cos(yaw),s=Math.sin(yaw);
+ for(const d of [0,.364,.792,-.334,-.626]){
+  const u=x+c*d,v=z+s*d;
+  if(!free(u,v)||!free(u,v,.306)||houseAt(u,v)||stairRise(u,v))return false
+ }
+ return true
+}
+function horseGround(x,z,min=2,max=7){
+ for(let d=min;d<=max;d+=.496)for(let i=0;i<19;i++){
+  const a=i*2.387+P.yaw,u=x+Math.cos(a)*d,v=z+Math.sin(a)*d;
+  if(canRide(u,v,a+Math.PI)&&los(x,z,u,v)&&walkLine(x,z,u,v))return {x:u,z:v,yaw:a+Math.PI}
+ }
+ return null
+}
+function freshSteed(){
+ return {x:29.837,z:49.42,yaw:1.89,area:'vale',name:'Rowan',cloth:1,coat:'bay',phase:0,speed:0,head:0,twitch:0}
+}
+const mounts=[
+ ['Rowan','bay',1,'Bay'],['Mist','dapple',4,'Dapple grey'],['Sable','black',0,'Black'],['Bracken','chestnut',2,'Chestnut']
+];
+function hitchingRail(){
+ for(const batch of [sGrass,sGem]){
+  let out=0;const a=batch.a;
+  for(let i=0;i<batch.k;i+=20){
+   if(!a[i+11]&&a[i+13]<.26&&a[i+12]>27&&a[i+12]<32&&a[i+14]>47.2&&a[i+14]<53)continue;
+   if(out!==i)a.copyWithin(out,i,i+20);
+   out+=20
+  }
+  batch.k=out
+ }
+ const base=T(28.55,0,49.24);
+ for(const q of [-1,1]){
+  trim(base,0,.657,.911*q,.163,1.316,.163,oak);
+  trim(base,0,1.27,.911*q,.183,.087,.193,iron,2)
+ }
+ trim(base,0,1.021,0,.137,.148,2.563,timber);
+ for(let j=0;j<6;j++)trim(base,0,1.021,-.128+j*.052,.181,.187,.046,j%2?brass:[.678,.521,.332],2);
+ setg(28.31,48.23,.5,2,2);
+ const trough=T(28.023,0,49.3);
+ for(const q of [-1,1]){
+  trim(trough,q*.281,.28,0,.111,.414,1.87,oak,WOOD|3,q*.162);
+  trim(trough,0,.275,q*.894,.658,.434,.122,oak);
+  trim(trough,0,.092,q*.667,.629,.172,.154,timber)
+ }
+ trim(trough,0,.349,0,.532,.18,1.774,[.212,.358,.398],WATER|2);
+ setg(27.511,48.38,.979,1.91,2);
+ const rail=point(28.45,49.291,'Call your horse',callSteed,2.17);
+ rail.hitch=true
+}
+const whistleKey=()=>I.dev==='pad'?'LB + L3':'H';
+const horseDistance=()=>mount?hyp(mount.x-P.x,mount.z-P.z):Infinity;
+const seatFraction=()=>P.climb?(P.climb.up?P.climb.t:1-P.climb.t):P.riding?1:0;
+const saddleLift=()=>P.riding?.686:0;
+function horseOptions(o){
+ const riding=o===mount,hitch=o.hitch||area==='vale'&&hyp(o.x-28.45,o.z-49.291)<5;
+ const actions=riding?[['Ride '+o.name,()=>saddleUp()]]:[['Bring horse to rail',()=>callSteed(true)]];
+ if(hitch){
+  for(const [name,coat,cloth,label] of mounts)if(name!==mount?.name)
+   actions.push([name+' · '+label,()=>callSteed(true,{name,coat,cloth})])
+ }
+ if(riding)actions.push(['Pat '+o.name,()=>patSteed()]);
+ return actions
+}
+function canMount(){
+ if(P.arms||P.chan||P.sw||P.throwing||P.dodge||P.stag>0||P.climb||P.row||trainer.drill||P.riding){
+  toast('Finish what you’re doing first.');return false
+ }
+ if(P.y>.04||below||houseAt(P.x,P.z)){
+  toast('You need open ground for your horse.');return false
+ }
+ return true
+}
+function patSteed(){
+ if(!canMount()||!mount)return;
+ mount.call=null;mount.pat=1.4;mount.speed=0;
+ P.ty=Math.atan2(mount.z-P.z,mount.x-P.x);
+ chan('Patting '+mount.name,.925,()=>{snd(281,.327,.085);toast(mount.name+' nudges your hand.',2)});
+ if(P.chan)P.chan.pat=true
+}
+function callSteed(atPost=false,colors=null){
+ if(!canMount())return;
+ if(!G.horseman&&!atPost)return toast('Borrow a horse at the rail south of your cottage first.',3.4);
+ const spot=atPost?freshSteed():horseGround(P.x,P.z,5.3)||horseGround(P.x,P.z,1.878,5.3);
+ const h=mount||G.steed||freshSteed();
+ if(!atPost&&horseDistance()<2.17&&walkLine(P.x,P.z,h.x,h.z))return toast(h.name+' is beside you.',1.9);
+ if(!spot)return toast('Find a wider stretch of open ground.',2.6);
+ if(E.some(e=>e.st==='fight'&&hyp(P.x-e.x,P.z-e.z)<9.5))return toast('Your horse shies from the fighting.');
+ // A whistle is answered on the nearest clear stretch of road. The last
+ // few yards are walked in from a real position in this district.
+ if(atPost||horseDistance()>10.5||!walkLine(h.x,h.z,P.x,P.z)){
+  if(atPost)Object.assign(h,{x:spot.x,z:spot.z,yaw:spot.yaw});
+  else Object.assign(h,spot)
+ }
+ Object.assign(h,{area,speed:0,head:0,call:atPost?null:{x:P.x,z:P.z,t:4},ridden:false,pat:0},colors);
+ mount=G.steed=h;
+ snd(1342,.16,.131);
+ toast(atPost?h.name+' waits at the rail.':h.name+' is on the way.',2.2)
+}
+function stepSteed(dt){
+ const h=mount;if(!h||P.climb||P.riding)return;
+ h.ridden=false;
+ h.pat=Math.max(0,(h.pat||0)-dt);
+ const d=horseDistance(),chew=d>3.27&&Math.sin(G.time*.761)>.08;
+ const turn=d<4?clamp(angd(h.yaw,Math.atan2(P.z-h.z,P.x-h.x)),-.437,.437):.13*Math.cos(G.time*1.35);
+ h.head=lerp(h.head,h.call?0:h.pat?.312+.063*Math.sin(h.pat*17):chew?.81+.034*Math.sin(G.time*5):.02,1-Math.exp(-dt*3.7));
+ h.twitch=lerp(h.twitch,h.call?0:turn,1-Math.exp(-dt*3.71));
+ if(!h.call){h.speed=0;return}
+ h.call.t-=dt;
+ if(h.call.t<=0||d<1.826){h.call=null;h.speed=0;return}
+ const angle=Math.atan2(h.call.z-h.z,h.call.x-h.x),a=angd(h.yaw,angle);
+ const next=h.yaw+clamp(a,-dt*6.28,dt*6.28);
+ h.speed=lerp(h.speed,Math.min(3.97,Math.max(0,d-1.46)*2.7)*Math.max(0,Math.cos(a)),dt*8);
+ const moved=guideHorse(h,next,dt*h.speed,angle,dt);
+ if(moved>0)advanceSteed(moved);
+ else if(Math.abs(a)<.065){h.call=null;h.speed=0}
+}
+function saddleUp(){
+ if(!canMount()||!mount||horseDistance()>2.49)return;
+ if(!walkLine(P.x,P.z,mount.x,mount.z))return toast('Move closer to the saddle.');
+ const side=Math.sign(Math.cos(mount.yaw)*(P.z-mount.z)-Math.sin(mount.yaw)*(P.x-mount.x))||1;
+ P.climb={up:true,t:0,x:P.x,z:P.z,yaw:P.yaw,side};
+ mount.call=null;mount.speed=0;
+ lowerBow();P.drawn=P.guard=P.toggle=false;P.lock=P.counter=tgt=null;
+ P.crouch=P.listen=P.tilt=P.wx=P.wz=P.buffer=P.chain=P.spd=0;
+ snd(157,.141,.17)
+}
+function dismount(armed=false){
+ if(!P.riding||!mount||P.climb)return;
+ const h=mount;
+ let place=null;
+ clear:for(const d of [1.071,1.381,.791,.52])for(const dir of [1,-1,1.49,-1.49,.65,-.65,1.96]){
+  const a=h.yaw+dir*Math.PI/2,x=h.x+d*Math.cos(a),z=h.z+d*Math.sin(a);
+  if(!free(x,z)||stairRise(x,z)||houseAt(x,z)||!walkLine(h.x,h.z,x,z)||E.some(e=>hyp(x-e.x,z-e.z)<.623))continue;
+  place={x,z,side:Math.sign(dir)};break clear
+ }
+ if(!place)return toast('Bring your horse to open ground to get down.');
+ lowerBow();P.drawn=P.guard=false;
+ P.climb={up:false,t:0,...place,yaw:h.yaw+place.side*1.45,armed};
+ P.tilt=P.wx=P.wz=P.spd=h.speed=0;P.ty=P.yaw=h.yaw;
+ snd(695,.16,.084)
+}
+function handleRide(dt){
+ const h=mount;
+ tgt=awheel=null;bwheel=0;
+ if(P.climb||!h)return;
+ const pad=I.dev==='pad';
+ if(P.chan)return;
+ if(!P.archery)tgt=routes.find(f=>(f.shape==='road'||f.shape==='ship')&&hyp(f.x-P.x,f.z-P.z)<2.7&&los(P.x,P.z,f.x,f.z,.61));
+ if(tgt&&hit('a')){tgt.action();return}
+ if(hit('a')||hit('whistle')||hit('back')&&!P.archery)return dismount(hit('back'));
+ if(hit('back')&&P.archery){lowerBow();P.drawn=false}
+ if(hit('bow')||pad&&hit('down')||!P.archery&&hit('rt'))toggleBow();
+ if(hit('right'))cam.ty+=Math.PI/2;
+ if(hit('lamp')||pad&&hit('left'))lamp();
+ if(hit('x')&&!P.nock&&!P.chan){
+  const i=P.belt[P.sel];
+  if(i&&IT[i.k].heal)useItem(i,()=>{const n=P.belt.indexOf(i);if(n>=0)P.belt[n]=null});
+  else if(worn('lantern'))lamp()
+ }
+ P.drawn=!!P.archery;
+ const brake=I.now.b||P.stag>0;
+ [P.wx,P.wz]=s2w(I.mx,I.my);P.tilt=brake?0:Math.min(1,hyp(I.mx,I.my));
+ if(P.archery)bowInput(!brake);
+ else P.ty=h.yaw
+}
+function advanceSteed(d){
+ const h=mount,prior=h.phase;
+ h.phase=(h.phase+d/horseStride(h.speed))%1;
+ if(d>.002&&(h.phase<prior||prior<.52&&h.phase>=.52)){
+  const tap=h.phase<prior;
+  snd(tap?88:119,.089,.166,h.x,h.z,2);
+  if(h.speed>3.55){
+   const side=tap?.207:-.207;
+   parts.push({x:h.x-.624*Math.cos(h.yaw)-side*Math.sin(h.yaw),y:.084,z:h.z-.624*Math.sin(h.yaw)+side*Math.cos(h.yaw),
+    vx:-.711*Math.cos(h.yaw),vy:.427,vz:-.711*Math.sin(h.yaw),t:.215,s:.094,c:[.598,.472,.311]});
+   if(P.riding&&tap)noise(h.x,h.z,7.22,'P')
+  }
+ }
+}
+// Test nose, saddle and haunches together. A close turn may require a
+// real half-step away from the fence before the hindquarters fit.
+function guideHorse(h,next,length,desired,dt){
+ const ox=h.x,oz=h.z,delta=angd(h.yaw,next),dx=length*Math.cos(next),dz=length*Math.sin(next);
+ function cross(x,z,yaw){
+  if(!canRide(ox+x,oz+z,yaw))return false;
+  h.x=ox+x;h.z=oz+z;h.yaw=yaw;return true
+ }
+ if(cross(dx,dz,next))return length;
+ if(Math.abs(dx)>.0001&&cross(dx,0,next)||Math.abs(dz)>.0001&&cross(0,dz,next))return hyp(h.x-ox,h.z-oz);
+ if(Math.abs(delta)>.001){
+  if(cross(0,0,next))return 0;
+  const dist=dt*2.19;
+  for(const part of [.571,.228]){
+   const a=h.yaw+part*delta;
+   for(const dir of [0,1,-1,2,-2,3,-3,4]){
+    const u=desired+dir*Math.PI/4;
+    if(cross(dist*Math.cos(u),dist*Math.sin(u),a))return dist
+   }
+  }
+  for(const offset of [0,.68,-.68,1.32,-1.32]){
+   const a=desired+offset;
+   if(cross(dist*Math.cos(a),dist*Math.sin(a),h.yaw))return dist
+  }
+  // Back away along the old heading in passages too tight for a pivot.
+  const sign=Math.cos(desired-h.yaw)>0?1:-1;
+  if(cross(dist*sign*Math.cos(h.yaw),dist*sign*Math.sin(h.yaw),h.yaw))return dist
+ }
+ return 0
+}
+function rideStep(dt){
+ const h=mount,c=P.climb;
+ if(!h){P.riding=false;P.climb=null;return}
+ h.head=lerp(h.head,0,dt*9);h.twitch*=Math.exp(-dt*7.3);
+ if(c){
+  c.t=Math.min(1,c.t+dt/(c.up?.836:.62));
+  const fraction=seatFraction(),t=ease(fraction/.86);
+  P.x=lerp(c.x,h.x,t);P.z=lerp(c.z,h.z,t);
+  P.ty=P.yaw=c.yaw+angd(c.yaw,h.yaw)*ease(fraction/.517);
+  if(c.t===1){
+   P.riding=h.ridden=c.up;P.climb=null;P.motion=null;
+   P.drawn=!!c.armed;P.lock=null;P.hold=.14;
+   if(c.up){
+    G.horseman=true;
+    toast(h.name+' &nbsp; · &nbsp; '+GL[I.dev].bow+' bow &nbsp; · &nbsp; '+GL[I.dev].a+' dismount &nbsp; · &nbsp; '+whistleKey()+' call',4);
+   }else toast(whistleKey()+' to call '+h.name,2.3)
+  }
+  return
+ }
+ const a=P.tilt>.082?Math.atan2(P.wz,P.wx):h.yaw;
+ const diff=angd(h.yaw,a),turn=dt*lerp(10.3,3.7,Math.min(1,h.speed/7.4));
+ const next=h.yaw+clamp(diff,-turn,turn);
+ const want=P.tilt>.082?(P.tilt<.52?P.tilt*5.16:7.63*P.tilt)*(P.nock?.681:1)*clamp(1.27-Math.abs(diff)*.666,0,1):0;
+ h.speed+=clamp(want-h.speed,-dt*(I.now.b?32:Math.abs(diff)>1.32?31.1:17.2),dt*9.7);
+ const distance=h.speed*dt*(1-ease((Math.abs(diff)-.44)/1.356));
+ const moved=guideHorse(h,next,distance,a,dt);
+ if(moved<h.speed*dt*.67)h.speed=moved/dt;
+ if(moved<.01*dt)h.speed=0;
+ P.x=h.x;P.z=h.z;P.spd=h.speed;
+ advanceSteed(moved);
+ if(!P.archery||!I.aim&&!P.nock)P.ty=h.yaw;
+ P.yaw+=angd(P.yaw,P.ty)*Math.min(1,dt*17);
+ h.twitch=clamp(diff,-1,1)*.263;
+}
+function unpackHorse(){
+ if(!P.riding)return;
+ P.climb=null;
+ if(!mount||houseAt(P.x,P.z)||below||!free(P.x,P.z)){
+  P.riding=false;
+  if(mount)mount.ridden=false;
+  return
+ }
+ Object.assign(mount,{x:P.x,z:P.z,speed:0,ridden:true,call:null})
+}
+function rideArrival(){
+ if(!P.riding||!G.steed)return;
+ mount=below?null:G.steed;
+ if(mount&&!below){
+  let where=canRide(P.x,P.z,P.yaw)?{x:P.x,z:P.z,yaw:P.yaw}:horseGround(P.x,P.z,.52,3.5);
+  if(where){
+   Object.assign(mount,where,{area,call:null,ridden:true,speed:0});P.x=mount.x;P.z=mount.z;
+   return
+  }
+ }
+ P.riding=false;G.steed.ridden=false;mount=G.steed.area===area?G.steed:null
+}
+
+/* ---------- Pastures and woodland ----------
+ * Figures use local +X for the direction of travel. The stepping cycle
+ * advances by distance so the hoof on the ground moves back at road speed.
+ * No scenery or patrol random numbers are consumed when placing a herd.
+ */
+let herds=[],mount=null;
+const pelts={
+ bay:[[.568,.255,.126],[.293,.111,.063],[.12,.073,.061],[.88,.745,.551]],
+ dapple:[[.719,.701,.655],[.421,.426,.434],[.204,.208,.206],[.961,.893,.794]],
+ black:[[.192,.185,.203],[.119,.095,.106],[.08,.068,.082],[.628,.551,.436]],
+ chestnut:[[.722,.341,.14],[.38,.168,.06],[.837,.556,.274],[.941,.814,.631]],
+ fallow:[[.599,.321,.154],[.393,.173,.083],[.155,.087,.055],[.937,.824,.629]],
+ hart:[[.438,.268,.163],[.296,.164,.102],[.154,.094,.075],[.884,.753,.57]],
+ ewe:[[.831,.763,.62],[.657,.568,.474],[.207,.151,.119],[.957,.904,.771]],
+ ram:[[.475,.397,.311],[.339,.281,.231],[.124,.091,.06],[.724,.616,.46]],
+ snow:[[.853,.855,.836],[.646,.644,.655],[.304,.288,.267],[.978,.986,.956]],
+ brown:[[.582,.414,.247],[.383,.223,.112],[.175,.115,.073],[.927,.826,.676]]
+};
+const herding={
+ vale:[['sheep',14.7,51.38,5],['hare',22.4,48.57,1],['deer',60.2,44.36,3],['deer',40,76,3],
+  ['hare',18,79,2],['sheep',56.1,97.45,4],['deer',118,84.6,3],['deer',81,116,4],['hare',101,73,2],
+  ['sheep',103,41,3],['hare',61,114,1],['deer',25,129,3],['sheep',130.6,75.48,5]],
+ hart:[['deer',53,31,4],['deer',68,58,3],['hare',36,63,2],['sheep',54,88,3]],
+ salt:[['sheep',17.4,61.3,5],['hare',31,31,2],['sheep',91,64,4],['deer',67,23,4],['deer',87,83,2]],
+ tor:[['deer',39,27,3],['sheep',41,44,4],['hare',72,61,3],['hare',28,47,2],['deer',61,74,4],['deer',38,86,2]],
+ tarn:[['sheep',32,59,5],['deer',60,29,3],['hare',88,68,2],['sheep',47,37,4]],
+ gull:[['hare',40,35,2],['hare',24,55,2]]
+};
+const shoreBirds={salt:[[46,86],[29,93],[59,87]],gull:[[48,19],[27,47],[60,26]],
+ hart:[[41,82],[70,84],[59,24]],tarn:[[52,89],[33,43],[78,90]]};
+function canGraze(x,z,r){
+ return !cell(x,z)&&free(x,z)&&free(x,z,r)&&!houseAt(x,z)&&!onGallery(x,z,.02)&&!stairRise(x,z)&&
+  (area!=='vale'||Math.abs(x-field.x)>7.6||Math.abs(z-field.z)>6.25)
+}
+function countryLife(){
+ herds=[];mount=null;if(below)return;
+ let n=W*1187+26;
+ const roll=()=>((n=Math.imul(n,1664525)+1013904223>>>0)>>>0)/4294967296;
+ for(const [species,x,z,count] of herding[area]||[]){
+  const group=[];let centre=null;
+  for(let j=0;j<70&&group.length<count;j++){
+   const a=roll()*TAU,d=group.length?1.1+3.1*roll():j*.127;
+   const u=x+Math.cos(a)*d,v=z+Math.sin(a)*d;
+   if(!canGraze(u,v,.552)||herds.some(e=>hyp(e.x-u,e.z-v)<1.37)||features.some(e=>hyp(e.x-u,e.z-v)<1.82))continue;
+   const leader=!group.length;
+   const coat=species==='deer'?leader?'hart':'fallow':species==='sheep'?leader?'ram':'ewe':area==='tor'?'snow':'brown';
+   const scale=(.87+roll()*.113)*(leader?1.072:species==='sheep'&&group.length===2?.69:.958);
+   const beast={species,coat,x:u,z:v,scale,seed:roll()*TAU,phase:roll(),yaw:roll()*TAU,lead:leader,
+    home:centre??={x:u,z:v},group,still:roll()*6,head:0,alert:0,speed:0,wish:null,panic:0,twitch:0};
+   group.push(beast);herds.push(beast)
+  }
+ }
+ if(area==='vale'&&!G.steed)G.steed=freshSteed();
+ mount=G.steed?.area===area?G.steed:null;
+ if(mount&&!free(mount.x,mount.z)){
+  // A door or bridge may have changed since an old save.
+  const spot=horseGround(mount.x,mount.z,1);
+  if(spot)Object.assign(mount,spot);
+  else mount=G.steed=null
+ }
+}
+function sendHerd(e,danger){
+ for(const v of e.group){
+  const tame=v.species==='sheep';
+  v.alert=2.6;v.panic=tame?.72:1.45+Math.random()*.689;
+  v.still=0;v.wish=null;v.alarm={x:danger.x,z:danger.z};
+  v.start=v===e?0:.035+Math.random()*.215
+ }
+}
+function beastWish(e){
+ const flee=e.panic>0,tame=e.species==='sheep',small=e.species==='hare';
+ const tooFar=hyp(e.x-e.home.x,e.z-e.home.z)>(tame?3.78:6.97);
+ const root=flee?Math.atan2(e.z-e.alarm.z,e.x-e.alarm.x):tooFar?
+  Math.atan2(e.home.z-e.z,e.home.x-e.x):e.yaw+.92*Math.sin(G.time*.71+e.seed);
+ const length=flee?(tame?2.3:small?4.4:6.95):tooFar?4.86:small?1.835:1.42;
+ const margin=small?.144:tame?.342:.359;
+ for(let j=0;j<16;j++){
+  const u=root+.19*Math.sin(e.seed*4)+(j%2?1:-1)*.203*j,c=Math.cos(u),s=Math.sin(u);
+  let d=.19;
+  for(;d<length;d+=.187){
+   const x=e.x+c*d,z=e.z+s*d;
+   if(!canGraze(x,z,margin)||e.group.some(v=>v!==e&&hyp(v.x-x,v.z-z)<margin*2.05))break
+  }
+  if(d<Math.min(1.38,length*.42)&&j<12)continue;
+  if(d>.48)return {x:e.x+c*(d-.23),z:e.z+s*(d-.23)}
+ }
+ return null
+}
+function stepBeasts(dt){
+ if(below)return;
+ stepSteed(dt);
+ for(const e of herds){
+  const d=hyp(P.x-e.x,P.z-e.z);
+  if(d>26)continue;
+  const small=e.species==='hare',tame=e.species==='sheep';
+  const radius=(tame?1.83:small?3.8:6.22)*(P.crouch?.404:P.riding?1.27:1);
+  e.still-=dt;e.alert-=dt;e.panic-=dt;e.start=(e.start||0)-dt;
+  if(e.panic<=0&&e.alert<.74){
+   const danger=d<radius?P:rings.find(r=>r.t<.3&&r.r>2&&hyp(r.x-e.x,r.z-e.z)<r.r+2.61)||
+    E.find(man=>man.st==='fight'&&hyp(e.x-man.x,e.z-man.z)<radius);
+   if(danger)sendHerd(e,danger)
+  }
+  const shy=e.panic>0||e.alert>.3;
+  if(!e.wish&&e.still<0&&e.start<=0){
+   e.wish=beastWish(e);if(!e.wish)e.still=.67
+  }
+  let desired=0;
+  if(e.wish){
+   const x=e.wish.x-e.x,z=e.wish.z-e.z,r=hyp(x,z);
+   const angle=angd(e.yaw,Math.atan2(z,x));
+   e.yaw+=clamp(angle,-dt*(shy?10:2.42),dt*(shy?10:2.42));
+   const speed=e.panic>0?(tame?2.66:small?4.72:5.64):small?1.877:tame?.667:.914;
+   desired=Math.max(0,Math.cos(angle))*speed*ease(r/.426);
+   if(r<.1){e.still=e.panic>0?0:1.25+4*Math.random();e.wish=null}
+  }
+  e.speed=lerp(e.speed,desired,1-Math.exp(-dt*(shy?17:8)));
+  const s=e.speed*dt;
+  if(s>.00032){
+   const x=e.x+s*Math.cos(e.yaw),z=e.z+s*Math.sin(e.yaw);
+   if(canGraze(x,z,small?.139:.285)&&!e.group.some(v=>v!==e&&hyp(v.x-x,v.z-z)<(small?.26:.58))){
+    e.x=x;e.z=z;e.phase=(e.phase+s/((small?.625:tame?1.109:1.646)+e.speed*.185)/e.scale)%1
+   }else{e.wish=null;e.still=shy?.105:1.1;e.speed=0}
+  }
+  const grazing=!shy&&e.still>.51&&e.speed<.14&&d>radius*1.23;
+  e.head=lerp(e.head,grazing?.93+.05*Math.sin(G.time*4+e.seed):0,1-Math.exp(-dt*(shy?11:4)));
+  e.twitch=lerp(e.twitch,d<radius*1.52?clamp(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)),-.538,.538):.1*Math.sin(e.seed+G.time*1.53),1-Math.exp(-dt*5))
+ }
+}
+// Mesh sections for a deep barrel, tucked belly, rump and cheek bones.
+// The vertical profile runs along the spine after rotating each section.
+const barrel=sculpt([
+ [-.89,.16,.19,-.054],[-.763,.292,.256,-.024],[-.561,.369,.323,-.017],
+ [-.266,.313,.315,-.018],[.14,.385,.336,.038],[.495,.411,.319,.023],[.707,.338,.247,-.034],[.789,.149,.155,-.043]
+]);
+const poll=sculpt([[-.162,.122,.105,.018],[-.047,.172,.147,.017],[.142,.145,.126],
+ [.332,.101,.091,-.021],[.447,.091,.089,-.004]],rib);
+const fleece=sculpt([[-.716,.19,.279],[-.571,.318,.359,-.021],[-.253,.378,.378],[.268,.369,.374],
+ [.592,.32,.34,-.012],[.72,.174,.224,-.029]],bevel);
+const tuft=sculpt([[-.5,.447,.397],[-.15,.487,.505],[.24,.342,.293],[.5,.019,.064]]);
+function animalTools(){
+ const around=(b,x,y,z)=>mul(b,T(x,y,z));
+ const add=(batch,b,x,y,z,w,h,d,color,mat=HIDE)=>batch.add(model(b,[x,y,z],[w,h,d]),color,mat|2);
+ const block=(...a)=>add(dB,...a),ball=(...a)=>add(joint,...a);
+ const oval=(shape,b,x,y,z,w,h,d,color,mat=HIDE)=>add(shape,mul(around(b,x,y,z),RZ(-Math.PI/2)),0,0,0,h,w,d,color,mat);
+ function limb(root,a,b,width,depth,color,part=taper,mat=HIDE){
+  const dx=a[0]-b[0],dy=a[1]-b[1],dz=a[2]-b[2],l=hyp(dx,dy,dz);
+  if(l<.0001)return;
+  const f=mul(root,shaftFrame(a,b));
+  add(part,mul(f,RZ(Math.PI/2)),0,-l/2,0,width,l+.016,depth,color,mat)
+ }
+ return {at:around,add,block,ball,oval,limb}
+}
+const hideTools=animalTools();
+function gait(h){
+ const s=h.speed||0,p=h.phase||0,cycle=p*TAU;
+ const travel=ease(s/.704),run=ease((s-2.28)/2.47),trot=ease((s-1.27)/1.75)*(1-run);
+ const walk=travel*(1-run-trot);
+ const lift=walk*.021*Math.sin(2*cycle-.15)+trot*.044*Math.sin(2*cycle-1.186)+run*(.039+.083*Math.sin(cycle-1.13));
+ const pitch=walk*.015*Math.sin(cycle)+run*.061*Math.cos(cycle+.186)+trot*.024*Math.sin(2*cycle+.53);
+ const roll=walk*.03*Math.sin(cycle+1.104)+trot*.036*Math.sin(cycle+.465);
+ return {cycle,travel,run,trot,walk,lift,pitch,roll}
+}
+function hoofStep(h,g,q,front){
+ const {run,trot,travel}=g;
+ const period=h.species==='sheep'?1.109+h.speed*.185:h.species==='deer'?1.646+h.speed*.185:horseStride(h.speed);
+ const walkShift=front?.242:0;
+ const phase=(h.phase+(q===1?.5:0)+lerp(lerp(walkShift,front?.5:0,trot),front?.37:0,run)-
+  run*(q===1?.348:0)+2)%1;
+ const contact=.619-.137*trot-.273*run;
+ const u=(phase-contact)/(1-contact);
+ const swing=u<=0?.5-phase/contact:ease(u)-.5;
+ const step=travel*period*contact;
+ return {dx:swing*step,lift:travel*(u>0?Math.sin(u*Math.PI):0)*(.147+run*.193+trot*.068),
+  curl:u>0?Math.sin(u*Math.PI)*Math.cos(u*Math.PI)*travel:0}
+}
+function legsOf(h,g,base,colors,deer=false,sheep=false){
+ const {limb,ball,add,block,at}=hideTools;
+ const [coat,shade,dark,pale]=colors;
+ const size=sheep?.652:deer?.812:1;
+ for(const f of [-1,1])for(const q of [-1,1]){
+  const front=f>0,step=hoofStep(h,g,q,front);
+  const z=q*(sheep?.187:deer?.148:.191);
+  const y=(sheep?.577:deer?.849:1.019)+g.lift+f*g.pitch*.446;
+  const x=f*(sheep?.351:deer?.394:.526);
+  const root=[x,y,z],hoof=[x+step.dx,.068*size+step.lift,z*1.039];
+  const knee=front?
+   [x+.037+step.dx*.498+step.lift*.646,y*.534+step.lift*.514,z]:
+   [x-.129*size+step.dx*.491-step.lift*.146,y*.496+step.lift*.51,z];
+  const elbow=[x+(front?-.117:.157)*size+step.dx*.138,y*.784+step.lift*.493,z];
+  const fetlock=[hoof[0]-.061*size-step.curl*.083,hoof[1]+.127*size,z];
+  const black=t=>sheep?dark:t?shade:coat;
+  const girth=sheep?.52:deer?.64:1;
+  const boot=h.coat==='bay'&&q===f||h.coat==='chestnut'&&f<0||h.coat==='dapple';
+  limb(base,root,elbow,girth*(front?.266:.375),.224*girth,black(q<0));
+  ball(base,elbow[0],elbow[1],z,.203*girth,.174*size,.185*girth,black(false));
+  limb(base,elbow,knee,girth*(front?.185:.197),.146*girth,black(false));
+  ball(base,...knee,.137*girth,.146*size,.142*girth,dark);
+  limb(base,knee,fetlock,.088*girth,.092*girth,dark);
+  ball(base,...fetlock,.128*girth,.125*size,.126*girth,boot?pale:dark);
+  limb(base,fetlock,hoof,.117*girth,.123*girth,boot?pale:dark);
+  const foot=mul(at(base,...hoof),RZ(-.426*step.curl));
+  add(skirt,foot,.029*size,0,0,.164*girth,.132*size,.129*girth,[.154,.11,.087]);
+  if(!sheep&&!deer)block(foot,.038,-.058,0,.136,.023,.114,steel);
+ }
+}
+function drawHorse(h){
+ const {at,add,block,ball,oval,limb}=hideTools;
+ const colors=pelts[h.coat], [coat,shade,mane,pale]=colors;
+ const base=mul(T(h.x,.005,h.z),RY(h.yaw)),g=gait(h);
+ const b=mul(mul(at(base,0,1.112+g.lift,0),RZ(g.pitch)),RX(g.roll));
+ const hide=[.244,.131,.063],strapColor=[.12,.071,.056],rug=dyes[h.cloth??1];
+ const time=G.time,chew=h.head||0;
+ oval(barrel,b,0,0,0,1,1,1,coat);
+ for(const q of [-1,1]){
+  ball(b,-.562,-.074,q*.168,.567,.697,.366,coat);
+  ball(b,.468,-.04,q*.161,.332,.699,.36,coat);
+  if(h.coat==='dapple')for(let i=0;i<7;i++){
+   ball(b,-.659+.029*i,.043+.072*Math.sin(i*2.9),q*.319,.085,.077,.041,i%2?pale:shade)
+  }
+ }
+ legsOf(h,g,base,colors);
+ // The tail follows the stride with a delay along its length.
+ let last=[-.783,.227,0];
+ for(let i=1;i<6;i++){
+  const w=i/5,drift=Math.sin(time*3.06+i*.57)*.116+Math.sin(g.cycle-i*.376)*g.travel*.086;
+  const pt=[-.829-.229*w-.397*g.run*w,.232-.986*w+.251*g.run*w,w*drift];
+  limb(b,last,pt,.197-.069*w,.172-.078*w,mane,strap);
+  last=pt
+ }
+ // Tack and saddle blanket follow the back rather than the vertical legs.
+ ball(b,-.067,.309,0,.892,.195,.667,hide);
+ add(strap,b,-.026,.436,0,.477,.074,.461,strapColor);
+ for(const end of [-1,1])ball(b,-.046+.282*end,.457,0,.125,.209,.447,hide);
+ for(const q of [-1,1]){
+  const pad=mul(at(b,-.043,.174,.313*q),RX(-q*.116));
+  add(strap,pad,0,0,0,.95,.433,.099,rug,WOOL);
+  block(pad,0,-.184,.044*q,.847,.046,.031,gilt);
+  block(pad,-.348,-.028,.046*q,.048,.31,.036,gilt);
+  block(b,.16,-.075,.322*q,.106,.548,.069,hide);
+  block(b,.16,-.102,.361*q,.076,.07,.026,gilt);
+  block(b,.06,.076,.36*q,.053,.641,.03,strapColor);
+  block(b,.06,-.248,.361*q,.191,.042,.063,brass);
+  for(const k of [-1,1])block(b,.06+.085*k,-.172,.361*q,.027,.138,.047,brass);
+  ball(b,-.432,.273,q*.262,.264,.295,.291,hide);
+  block(b,-.45,.263,q*.385,.194,.073,.051,brass)
+ }
+ const bend=.038*Math.sin(time*2.04)+.086*g.travel*Math.cos(g.cycle+.21)-1.777*chew;
+ const neck=mul(mul(at(b,.481,.215,0),RY(h.twitch||0)),RZ(bend));
+ const pollAt=[.508,.659,0];
+ limb(neck,[.007,.017,0],pollAt,.491,.398,coat);
+ for(let i=0;i<6;i++){
+  const u=i*.093;
+  const tuftB=mul(at(neck,.088+u,.249+u*1.109,0),RZ(.57));
+  add(tuft,tuftB,-.082,.023,0,.252,.306,.143,mane);
+  add(taper,tuftB,-.12,-.035,.091,.163,.334,.113,mane)
+ }
+ const head=mul(at(neck,...pollAt),RZ(-.924+.397*chew-.051*Math.sin(time*1.6)));
+ oval(poll,head,0,0,0,1,1,1,coat);
+ ball(head,.454,-.012,0,.177,.177,.206,shade);
+ ball(head,.392,-.106,0,.196,.058,.166,mane);
+ block(head,.392,-.097,0,.172,.013,.154,strapColor);
+ if(h.coat!=='black'){
+  add(taper,mul(at(head,.155,.126,0),RZ(-1.704)),0,0,0,.048,.356,.065,pale);
+  ball(head,.029,.173,0,.09,.028,.078,pale)
+ }
+ for(const q of [-1,1]){
+  const ear=mul(mul(at(head,-.132,.051,q*.084),RZ(.75+.094*Math.sin(time*3+q))),RX(.233*q));
+  add(tuft,ear,0,.105,0,.107,.216,.106,shade);
+  ball(head,.029,.037,q*.137,.058,.043,.03,[.067,.042,.028]);
+  ball(head,.043,.048,q*.15,.019,.019,.011,bright);
+  ball(head,.49,.034,q*.079,.059,.046,.036,mane);
+  limb(head,[-.091,.114,q*.118],[.341,-.074,q*.099],.028,.036,strapColor,strap);
+  ball(head,.319,-.06,.118*q,.066,.073,.035,gilt);
+  const start=xyz(at(head,.321,-.06,.138*q)),middle=xyz(at(b,.687,.471-chew*.179,.187*q));
+  const end=xyz(at(b,.245,h.ridden&&!P.archery?.766:.477,q*.103));
+  spar(dB,start,middle,.018,.019,hide,HIDE|2);
+  spar(dB,middle,end,.018,.019,hide,HIDE|2)
+ }
+ for(const [x,w,h,d] of [[-.061,.05,.367,.308],[.349,.051,.259,.227]]){
+  oval(strap,head,x,-.006,0,w,h,d,strapColor)
+ }
+ ball(head,-.112,.152,.024,.211,.11,.165,mane);
+}
+function drawStock(e){
+ const {at,add,block,ball,oval,limb}=hideTools;
+ const colors=pelts[e.coat],[coat,shade,dark,pale]=colors;
+ const sheep=e.species==='sheep',g=gait(e),headDown=e.head,time=G.time;
+ const base=mul(mul(T(e.x,.006,e.z),RY(e.yaw)),S(e.scale,e.scale,e.scale));
+ const b=mul(at(base,0,(sheep?.643:.901)+g.lift,0),RZ(g.pitch));
+ legsOf(e,g,base,colors,!sheep,sheep);
+ if(sheep){
+  oval(fleece,b,0,0,0,.827,.839,.822,coat,WOOL);
+  for(let i=0;i<7;i++){
+   const x=-.387+i*.128;
+   ball(b,x,.231,.048*Math.sin(i*3),.163,.217,.265,i%3?pale:coat,WOOL)
+  }
+  ball(b,-.549,-.077,0,.174,.231,.167,pale,WOOL)
+ }else{
+  oval(barrel,b,0,0,0,.774,.668,.673,coat);
+  for(const q of [-1,1]){
+   ball(b,-.466,-.089,.122*q,.386,.466,.191,coat);
+   ball(b,-.589,.005,.089*q,.195,.314,.196,pale);
+   if(!e.lead)for(let j=0;j<7;j++)ball(b,-.394+.098*j,.062+.064*Math.sin(j*2.32),q*.201,.066,.056,.048,pale)
+  }
+  add(tuft,mul(at(b,-.632,.111,.041*Math.sin(time*4)),RZ(e.alert>0?.62:2.24)),0,.074,0,.093,.183,.071,pale)
+ }
+ // Grazing rotates the poll down in a shallow arc. A startled head lifts
+ // before the first bound, and the ears turn independently of the neck.
+ const length=sheep?.329:.709;
+ const neck=mul(mul(at(b,sheep?.381:.347,sheep?.033:.09,0),RY(e.twitch)),RZ((sheep?.23:1.141)-headDown*(sheep?1.47:2.347)));
+ limb(neck,[0,0,0],[length,0,0],sheep?.339:.31,sheep?.361:.246,sheep?coat:shade);
+ const head=mul(at(neck,length,0,0),RZ((sheep?-.70:-1.532)+headDown*(sheep?.371:1.58)+.037*Math.sin(time*6+e.seed)));
+ oval(poll,head,0,0,0,.722,sheep?.84:.68,sheep?.872:.636,sheep?dark:coat);
+ ball(head,.307,-.057,0,.176,.08,.124,pale);
+ ball(head,.353,.017,0,.08,.081,.124,dark);
+ if(sheep)ball(head,-.04,.137,0,.237,.132,.278,coat,WOOL);
+ for(const q of [-1,1]){
+  const ear=mul(mul(at(head,-.043,.086,q*.087),RZ(.516+.116*Math.sin(time*2.7+q+e.seed))),RX(q*(sheep?1.373:.883)));
+  add(tuft,ear,0,.085,0,.118,.218,.06,sheep?dark:shade);
+  ball(head,.028,.046,q*(sheep?.121:.087),.043,.042,.031,[.089,.067,.046]);
+  if(e.coat==='ram'){
+   let old=[-.056,.11,q*.131];
+   for(let i=1;i<8;i++){
+    const a=i*.779,pt=[-.061+.106*Math.cos(a+1.04),.04+.109*Math.sin(a+1.04),q*(.139+.011*i)];
+    limb(head,old,pt,.101-.007*i,.099-.006*i,brass);old=pt
+   }
+  }else if(e.lead&&!sheep){
+   let old=[-.039,.112,q*.054];
+   for(let j=1;j<=4;j++){
+    const pt=[-.072-.071*j,.096+.106*j,q*(.072+.056*j)],d=.056-j*.009;
+    limb(head,old,pt,d,d,pale,strap);
+    limb(head,pt,[pt[0]+.123,pt[1]+.107,pt[2]-.017*q],d*.88,d*.66,pale);
+    old=pt
+   }
+  }
+ }
+}
+function drawHare(e){
+ const {add,ball,at}=hideTools,[coat,shade,dark,white]=pelts[e.coat];
+ const hop=ease(e.speed/1.6),arch=Math.sin(e.phase*TAU),bound=hop*Math.max(0,arch+.214);
+ const base=mul(mul(T(e.x,.197+.264*bound,e.z),RY(e.yaw)),S(e.scale,e.scale,e.scale));
+ const b=mul(base,RZ(.216-e.head*.465+Math.cos(e.phase*TAU)*hop*.324));
+ ball(b,0,0,0,.469,.282,.226,coat);
+ ball(b,-.242,.014,0,.118,.116,.118,white);
+ ball(b,.219,.159,0,.213,.208,.187,coat);
+ ball(b,.323,.138,0,.122,.093,.121,white);
+ for(const q of [-1,1]){
+  const ear=mul(at(b,.181,.262,.058*q),RZ(.327+hop*.931+.109*Math.sin(G.time*3+e.seed+q)));
+  add(tuft,ear,0,.101,0,.077,.265,.069,shade);
+  add(tuft,ear,0,.218,0,.045,.068,.045,dark);
+  ball(b,.241,.173,.076*q,.052,.052,.035,[.077,.051,.043]);
+  const back=-.113-hop*.13,foot=-.167-.076*bound;
+  ball(base,back,-.029,q*.083,.202,.258,.113,shade);
+  ball(base,-.085-hop*.242,foot,q*.077,.21,.072,.088,white);
+  hideTools.limb(base,[.121,.02,.072*q],[.159+hop*.11,foot+.114*bound,q*.079],.07,.071,coat);
+  ball(base,.159+hop*.11,foot+.114*bound,q*.079,.164,.062,.07,white)
+ }
+}
+function drawBirds(){
+ const {add,ball,at}=hideTools;
+ for(const [u,v] of shoreBirds[area]||[]){
+  if(hyp(u-P.x,v-P.z)>32)continue;
+  for(let j=0;j<4;j++){
+   const t=G.time+j*2.46+u,a=t*.63+j*1.142,r=3.77+Math.cos(t*.27)*2;
+   const x=u+Math.cos(a)*r,z=v+Math.sin(a)*r*1.54;
+   if(hyp(x-cam.x,z-cam.z)>18)continue;
+   const y=3.9+.329*j+.91*Math.sin(a*1.2);
+   const b=mul(mul(T(x,y,z),RY(a+1.57)),RX(-.21*Math.sin(a)));
+   const wing=Math.sin(t*10.7)*ease(2.5*Math.cos(t*1.42));
+   const white=[.982,.967,.887],grey=[.651,.685,.716];
+   ball(b,0,0,0,.486,.145,.147,white);ball(b,.234,.054,0,.145,.124,.116,white);
+   add(tuft,mul(at(b,.328,.047,0),RZ(-1.57)),0,0,0,.057,.178,.042,gilt);
+   for(const q of [-1,1]){
+    const upper=mul(b,RX(-q*(.31+wing*.764)));
+    add(taper,upper,0,0,.227*q,.184,.061,.481,grey);
+    const tip=mul(mul(at(upper,0,0,.443*q),RX(q*(.624-.369*wing))),RY(.421*q));
+    add(taper,tip,0,0,.187*q,.149,.046,.423,white);
+    add(taper,tip,0,0,.378*q,.088,.037,.131,[.231,.231,.245])
+   }
+  }
+ }
+}
+function drawCountry(){
+ if(below||meet||mode==='title')return;
+ if(mount&&hyp(mount.x-cam.x,mount.z-cam.z)<22)drawHorse(mount);
+ for(const e of herds){
+  if(hyp(e.x-cam.x,e.z-cam.z)>Math.min(22,cam.s*Math.max(2,innerWidth/innerHeight)+2.6))continue;
+  if(e.species==='hare')drawHare(e);else drawStock(e)
+ }
+ if(!night())drawBirds()
+}
 const xyz=m=>m.slice(12,15);
 function arrowModel(tip,flying=false){
  const shaft=[.71,.458,.202],plume=[.986,.878,.606];
@@ -7643,7 +8333,7 @@ function bowPose(e){
  const pull=a?(e===P?drawPower():a.pull):e.loose>0?(e.lastDraw||1)*(1-ease(flight/.084)):0;
  const target=e===P?e.bowAim?.target:P;
  const range=target?hyp(e.x-target.x,e.z-target.z):14;
- const dy=target?(target.y||0)-(e.y||0):-(e.y||0);
+ const dy=(target?.y||0)+(target===P?saddleLift():0)-(e.y||0)-(e===P?saddleLift():0);
  const pitch=clamp(Math.atan2(dy,Math.max(1,range)),-.8,.79)*lift;
  return {lift,pitch,pull,flight,nocked:!!a&&a.t>.132,reach:a?ease(a.t/.085)*(1-ease((a.t-.086)/.105)):0}
 }
@@ -7881,7 +8571,7 @@ function advanceBody(e,dt){
  const m=e.motion??={x:e.x,z:e.z,yaw:e.yaw,speed:0,stride:0,armed:0,guard:0,
   bend:0,lean:0,side:0,turn:0,forward:0,lateral:0,feet:[{},{}],phase:.32};
  const dx=e.x-m.x,dz=e.z-m.z,dist=hyp(dx,dz),c=Math.cos(e.yaw),s=Math.sin(e.yaw);
- const walking=dist<.48&&dist>.00001&&(e.spd>.05||e.dodge>0);
+ const walking=!(hero&&(P.riding||P.climb))&&dist<.48&&dist>.00001&&(e.spd>.05||e.dodge>0);
  const speed=walking?Math.min(7,dist/dt):0;
  const blend=(key,value,rate)=>{m[key]=lerp(m[key],value,1-Math.exp(-dt*rate))};
  const forward=walking?(dx*c+dz*s)/dist:0,lateral=walking?(dz*c-dx*s)/dist:0;
@@ -8039,7 +8729,8 @@ function pairedGrip(sword,kind,trunk,hip,breath){
 const drawActors=()=>{for(const b of actors)b.draw()};
 function human(e,o){
  const hero=e===P||o.preview,motion=e.motion,cr=(motion?.bend??(o.crouch?1:0))*.24;
- const mv=(motion?.stride||0)*(1-ease((o.fall||0)*3)),phase=e.walk||0,run=ease(((motion?.speed||0)-1.95)/1.7);
+ const seat=e===P&&mount?seatFraction():0,mounted=seat>0,ride=mounted?gait(mount):null;
+ const mv=mounted?0:(motion?.stride||0)*(1-ease((o.fall||0)*3)),phase=e.walk||0,run=ease(((motion?.speed||0)-1.95)/1.7);
  const forward=motion?.forward||0,lateral=motion?.lateral||0;
  const wl=Math.cos(phase+.43)*.66*mv*forward;
  const limp=o.limp?Math.max(0,Math.sin(phase))*.053*mv:0;
@@ -8067,6 +8758,8 @@ function human(e,o){
  const groundContact=ease((fall-.12)/.78),settle=ease((fall-.49)/.51);
  const fallTurn=groundContact*Math.PI*.5-.041*Math.sin(Math.PI*ease((fall-.88)/.12));
  const b=mul(mul(mul(T(e.x,floor+.169*groundContact,e.z),RY(e.yaw)),RZ(fallTurn)),S(...build));
+ // Keep the knees astride the horse even for a shot over the shoulder.
+ const lower=mounted?mul(mul(T(e.x,floor,e.z),RY(mount.yaw)),S(...build)):b;
  const arch=e.archery&&!o.dead&&!o.preview?bowPose(e):null;
  const raise=arch?.lift||0,tension=arch?.pull||0;
  const pose=attackPose(e,o),combat=!o.preview&&(hero?P.drawn:o.guard);
@@ -8087,7 +8780,7 @@ function human(e,o){
  const lunge=pose.thrust?.197:.123;
  const sway=Math.sin(phase+.26)*mv;
  const pelvisYaw=pose.hips+.261*raise+.146*wide-.122*wl-.053*pivot;
- const hipsX=lunge*drive-.074*loaded+.105*bash-.054*flinch-.07*cr;
+ const hipsX=-.045*seat+lunge*drive-.074*loaded+.105*bash-.054*flinch-.07*cr;
  const hipsZ=.036*sway+.038*loaded-.044*drive-.052*bash-.021*pivot*mv;
  const breath=o.dead?0:Math.sin(G.time*(2.19+look.phase*.065)+look.phase)*.009;
  const thigh=.441,calf=.446;
@@ -8095,6 +8788,11 @@ function human(e,o){
  // the pelvis rises while the trailing heel folds up behind the body.
  let hip=.979-cr-limp-.234*slump-.027*settle-.068*wide-.021*guard-.059*drive-.064*bash-.135*evade
   -mv*(.038+.022*run+(.027+.028*run)*Math.cos(phase*2-1.73))-.034*flinch;
+ if(mounted){
+  const rising=Math.sin(Math.PI*seat)*.136;
+  const seatY=(1.69+ride.lift+ride.run*(.039-.047*Math.sin(ride.cycle-1.49))+ride.trot*.036*Math.sin(ride.cycle*2-.41))/build[1];
+  hip=lerp(hip,seatY,ease((seat-.21)/.654))+rising
+ }
  const feet=[];
  for(const q of [-1,1]){
   const f=motion?.feet[q>0?1:0],heel=f?.h||0;
@@ -8105,6 +8803,14 @@ function human(e,o){
   const root=[hipsX-q*.101*Math.sin(pelvisYaw),0,hipsZ+q*.101*Math.cos(pelvisYaw)];
   const lift=heel+(front?.044*Math.sin(Math.PI*drive)*(1-mv):.051*drive+.044*bash);
   const target=[x,.105+lift*(1-groundContact)+(front?.084:0)*settle,z];
+  if(mounted){
+   const swinging=P.climb&&P.climb.side!==q;
+   const u=ease((seat-(swinging?.362:.083))/(swinging?.586:.461));
+   const over=swinging?Math.sin(Math.PI*u):0;
+   target[0]=lerp(target[0],.031+.021*Math.sin(ride.cycle)*ride.run,u)-.388*over;
+   target[1]=lerp(target[1],(.994+ride.lift)/build[1],u)+over*.925;
+   target[2]=lerp(target[2],q*.409/build[2],u)
+  }
   if(e===P&&P.y>0&&P.y<deckH-.01){
    const c=Math.cos(P.yaw),s=Math.sin(P.yaw);
    const rise=stairRise(P.x+c*x-s*z,P.z+s*x+c*z);
@@ -8113,16 +8819,16 @@ function human(e,o){
   }
   // Keep a grounded boot planted instead of stretching either bone.
   const limit=(thigh+calf-.003)**2-(x-root[0])**2-(z-root[2])**2;
-  if(lift<.086)hip=Math.min(hip,target[1]+Math.sqrt(Math.max(.405,limit)));
-  feet.push({q,root,target,toe,pitch:(f?.pitch||0)-(front?0:.25*drive+.18*bash)})
+  if(!mounted&&lift<.086)hip=Math.min(hip,target[1]+Math.sqrt(Math.max(.405,limit)));
+  feet.push({q,root,target,toe:mounted?.18*q:toe,pitch:mounted?-.098:(f?.pitch||0)-(front?0:.25*drive+.18*bash)})
  }
- if(!o.dead)band.add(model(b,[0,.006,0],[.48+.29*mv,.011,.365]),[.145,.102,.091],2);
+ if(!o.dead&&!mounted)band.add(model(b,[0,.006,0],[.48+.29*mv,.011,.365]),[.145,.102,.091],2);
  for(const {q,root,target,toe,pitch} of feet){
   root[1]=hip+q*(.019*sway-.011*drive);
-  const chain=twoLinks(root,target,[Math.cos(toe),0,Math.sin(toe)+.11*q],thigh,calf);
-  const leg=mul(b,chain.upper);
+  const chain=twoLinks(root,target,mounted?[1,0,q*.943]:[Math.cos(toe),0,Math.sin(toe)+.11*q],thigh,calf);
+  const leg=mul(lower,chain.upper);
   add(taper,leg,0,-thigh*.49,0,.179,thigh+.05,.161,boots==='chausses'?mail:o.legs,boots==='chausses'?MAIL:WOOL);
-  const knee=mul(b,chain.lower);
+  const knee=mul(lower,chain.lower);
   const shin=mul(knee,S(.925,calf/.408,.915));
   j(shin,0,0,0,.154,.159,.157,o.legs);
   add(taper,shin,0,-.205,0,.163,.384,.146,leather,HIDE);
@@ -8151,14 +8857,14 @@ function human(e,o){
    j(shin,.03,-.116,.075*q,.041,.038,.033,gilt);
    disk(shin,0,-.302,0,.145,.019,.147,oak)
   }
-  const ankle=mul(mul(at(b,...chain.end),RY(toe)),RZ(pitch));
+  const ankle=mul(mul(at(lower,...chain.end),RY(toe)),RZ(pitch));
   add(shoe,ankle,.056,-.029,0,.277,.145,.15,leather,HIDE);
   disk(ankle,.053,-.087,0,.278,.036,.15,dark);
  }
- const lean=.198*slump+.026*settle+cr*.89+(motion?.lean??(o.lean||0))*.43+mv*(.065+.117*run)*Math.max(-.28,forward)
+ const lean=(mounted?.078+.327*ride.run-.95*ride.pitch-.184*ride.run*raise+.45*Math.sin(Math.PI*seat):0)+.198*slump+.026*settle+cr*.89+(motion?.lean??(o.lean||0))*.43+mv*(.065+.117*run)*Math.max(-.28,forward)
   +.159*drive-.085*loaded+.167*bash+.215*evade-.243*flinch-.064*recoil+.041*stance;
  const turn=(o.hitSide||0)*(.32*slump+.106*settle)+pose.turn+.485*raise+.28*tension+.53*windArm-.48*sendArm+.159*wl+.194*wide+.254*bash+.032*pivot+.145*flinch;
- const roll=.185*(o.hitSide||0)*slump-.044*sway+.115*lateral*mv+.032*pivot*mv-.063*drive*pose.sign;
+ const roll=(mounted?ride.roll*.44+.062*mount.twitch:0)+.185*(o.hitSide||0)*slump-.044*sway+.115*lateral*mv+.032*pivot*mv-.063*drive*pose.sign;
  const trunk=mul(mul(mul(T(hipsX,hip,hipsZ),RX(roll)),RZ(-lean)),RY(turn));
  let t=mul(b,trunk);
  // Narrow the rib cage and lengthen the waist independently of the limbs.
@@ -8629,6 +9335,8 @@ function human(e,o){
   sword=[...blend(hand,arch.flight?[.129-.23*loose,.673,.116+.096*loose]:[.429-.307*tension,.618+.065*tension,.116],raise),0,0,0]
  }
  if(o.cheer)sword=blend(sword,[.223,.997,.412,0,0,0],o.cheer);
+ if(P.chan?.pat&&hero)sword=[.638,.49+.154*Math.sin(G.time*11),.155,.22,.137,.24];
+ if(mounted&&!arch&&!tossing)sword=blend(sword,[.289+.097*ride.run,.175-.044*ride.run,.112,.119,.35,.17],ease(seat/.381));
  if(exhibiting&&!staff)sword=two?[.409,.279,.131,-.365,.912,.294]:[.277,.06,.327,-.096,1.038,.172];
  if(e.salute)sword=blend(sword,[.398,.447,.206,.013,1.372,.35],e.salute);
  if(o.dead)sword=blend(sword,[-.048,.027,.623,0,0,0],ease(fall/.67));
@@ -8666,6 +9374,7 @@ function human(e,o){
  if(o.lit&&!pair)off=[.412,.313,-.361];
  if(o.busy)off=[.415,.226,-.124];
  if(o.cheer)off=blend(off,[.406,.862,-.386],o.cheer);
+ if(mounted&&!arch&&!o.lit)off=blend(off,[.264+.099*ride.run,.195-.037*ride.run,-.124],ease(seat/.36));
  if(exhibiting)off=[.217,.067,-.319];
  if(o.dead)off=blend(off,[-.044,.214,-.716],ease(fall/.79));
  // Reach behind the left shoulder and bring the shield round the elbow.
@@ -8945,7 +9654,7 @@ function render(){
   if(c.weapon&&G.time-c.fell>.27){
    const dx=Math.cos(c.yaw),dz=Math.sin(c.yaw);
    for(const [k,sign] of [[c.weapon,1],[c.shield,-1]]){
-    const item=c.items.find(v=>v.k===k);
+    const item=k&&c.items.find(v=>v.k===k);
     if(item)fallenGear(item,c.x-dz*.54*sign,c.z+dx*.54*sign,c.y,c.yaw+sign*1.27)
    }
   }
@@ -8969,6 +9678,7 @@ function render(){
  lampPos=null;
  if(!below&&hyp(P.x-hearth.x,P.z-hearth.z)<28)firelight();
  else{fire.k=halos.k=0;torchLight=null;hearthLight=[-100,-100,-100,.01,0,0,0]}
+ drawCountry();
  drawCrowd();
  siteEffects();
  if(!below&&hyp(P.x-trainer.x,P.z-trainer.z)<30)drawTrainer();drawKnives();drawFlights();
@@ -9132,10 +9842,11 @@ function hud(){if(meet){listsHud();return}duelHud();const play=mode=='play';
  cv.style.cursor=play&&I.dev==='kb'&&P.drawn?(P.archery&&P.nock?'none':'crosshair'):'default';
  const battle=P.drawn,health=Math.max(0,Math.ceil(P.hp));
  const ready=P.sw&&P.cut.guided&&!P.cut.released&&P.sw>.115;
- const hint=P.archery?('Arrows '+P.arrows+' · '+GL[I.dev].bow+' melee'):ready?({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir]+' · Release to strike'):battle?(I.dev==='kb'?'E '+(shielding()?'bash':'shove')+' · ':'')+GL[I.dev].back+' sheathe':GL[I.dev].back+' draw weapon · '+GL[I.dev].bow+' bow';
+ const hint=P.climb?(P.climb.up?'Mounting ':'Leaving ')+mount.name:P.riding?
+  (P.archery?'Arrows '+P.arrows:mount.name+' · '+GL[I.dev].bow+' bow')+' · '+GL[I.dev].a+' dismount':P.archery?('Arrows '+P.arrows+' · '+GL[I.dev].bow+' melee'):ready?({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir]+' · Release to strike'):battle?(I.dev==='kb'?'E '+(shielding()?'bash':'shove')+' · ':'')+GL[I.dev].back+' sheathe':GL[I.dev].back+' draw weapon · '+GL[I.dev].bow+' bow';
  html('stance',play&&!G.sleep?'<b>'+hint+'</b>'+(battle||health<100?'<i><em style="background:#c5523b;width:'+health+'%"></em></i><i><em style="background:#a5b471;width:'+Math.max(0,Math.round(P.st))+'%"></em></i>'+(P.archery?'<i class="bowstring"><em style="width:'+Math.round(drawPower()*100)+'%"></em></i>':''):''):'');
  html('when',play?`Day ${G.day}, ${G.h<5.5?'deep night':G.h<8?'first light':G.h<11.5?'morning':G.h<13.5?'midday':G.h<17?'afternoon':G.h<19.5?'dusk':'night'}${P.y>.28?(P.y>=deckH-.01?' · Battlements':' · Stairs'):''}`:'');
- let p='';if(play&&!G.sleep){if(P.chan){p=`${P.chan.label}<div id="bar"><i style="width:${P.chan.t/P.chan.dur*100|0}%"></i></div>`;put('prompt',P.x,P.y+2.5,P.z)}else if(tgt&&!awheel&&!P.row){const l=opts(tgt);if(l.length){p=g('a')+l[0][0]+(l.length>1?`<small>hold for more</small>`:'');put('prompt',tgt.x,(tgt.y||0)+(tgt===trainer?2.22:1.9),tgt.z)}}else if(P.arms&&!awheel&&!P.row){p=g('a')+'Put down';put('prompt',P.x,P.y+2.5,P.z)}}html('prompt',p);
+ let p='';if(play&&!G.sleep){if(P.chan){p=`${P.chan.label}<div id="bar"><i style="width:${P.chan.t/P.chan.dur*100|0}%"></i></div>`;put('prompt',P.x,P.y+2.5,P.z)}else if(tgt&&!awheel&&!P.row){const l=opts(tgt);if(l.length){p=g('a')+l[0][0]+(l.length>1?`<small>hold for more</small>`:'');put('prompt',tgt.x,(tgt.y||0)+(tgt===trainer||tgt===mount?2.35:1.9),tgt.z)}}else if(P.arms&&!awheel&&!P.row){p=g('a')+'Put down';put('prompt',P.x,P.y+2.5,P.z)}}html('prompt',p);
  let r='';if(play&&P.row){const q=P.row,l=q.o.items;q.o.seen=1;r=`<div>${l.length?IT[l[q.i].k].n:'Empty'}</div>${l[q.i]&&(q.full||gearHint(l[q.i])||q.o?.fresh)?'<div class="desc">'+(q.full?'Pack full · '+armorKey()+' to make room':gearHint(l[q.i])||'')+'</div>':''}<div class="cells">${l.map((i,n)=>`<div class="cell${n==q.i?' on':''}">${ico(i)}</div>`).join('')||'<div class="cell"></div>'}</div><div class="hint">${(l.length?g('a')+(IT[l[q.i].k].def?'Wear · hold to take all and equip upgrades':'Take, hold for all')+' &nbsp;':'')+(P.sack.length&&q.o.kind!=='rack'?g('y')+'Store pack here &nbsp;':'')}${g('b')}Close</div>`}
  $('row').style.display=r?'':'none';html('row',r);if(r)put('row',P.row.o.x,2.3+(P.row.o.y||0),P.row.o.z);
  let w='';if(play&&(awheel||bwheel)){const l=awheel?awheel.l.map((o,i)=>[o[0],i==awheel.i]):[0,1,2,3,4].map(i=>[i==4?`Pack<br>${packCount()} of 40`:P.belt[i]?ico(P.belt[i])+IT[P.belt[i].k].n:'empty',i==(P.ws>=0?P.ws:P.sel)]);w=l.map(([t,on],i)=>{const a=i/l.length*TAU;return`<div class="${on?'on':''}" style="left:${130+Math.sin(a)*105}px;top:${130-Math.cos(a)*88}px">${t}</div>`}).join('')}
@@ -9282,7 +9993,7 @@ function dropPacked(){
  P.sack.splice(P.sack.indexOf(i),1);drop(i);a.hold=null;explain(IT[i.k].n+' dropped')
 }
 function openArmor(){
- if(shop||G.sleep||awheel||bwheel||P.chan||P.sw||P.throwing)return false;
+ if(P.climb||shop||G.sleep||awheel||bwheel||P.chan||P.sw||P.throwing)return false;
  P.nock=null;P.queueShot=false;
  P.inspect={yaw:-.47,id:'a0',vertical:0,preview:false};
  document.body.classList.add('inspecting');Mo.attack=false;cv.style.cursor='default';
@@ -9779,10 +10490,10 @@ function readSlots(){
  newest=!manualSave||auto&&auto.stamp>manualSave.stamp?auto:manualSave
 }
 function saveGame(manual=false){
- if(meet||!['play','pause'].includes(mode)||P.hp<=0||G.sleep)return false;
+ if(meet||P.climb||!['play','pause'].includes(mode)||P.hp<=0||G.sleep)return false;
  if(!manual&&(P.chan||P.hp<32||P.dodge||P.throwing||P.sw||P.stag>0||E.some(e=>hyp(e.x-P.x,e.z-P.z)<6.4&&e.st==='fight')))return false;
  const hero={};
- for(const k of ['x','y','z','yaw','hp','st','armor','shield','R','L','B','belt','sel','sack','cloak','lit','crouch','drawn','archery','arrows','arms','look'])hero[k]=P[k];
+ for(const k of ['x','y','z','yaw','hp','st','armor','shield','R','L','B','belt','sel','sack','cloak','lit','crouch','drawn','archery','arrows','arms','look','riding'])hero[k]=P[k];
  const {result,flights,knives,stop,cause,over,...state}=G;
  storeArea();
  try{
@@ -9823,6 +10534,7 @@ function loadGame(s){
  const bank=i=>{if(i?.k!=='coin')return i;G.silver+=i.count||1;return null};
  P.sack=P.sack.filter(bank);P.belt=P.belt.map(bank);
  clearLanding(P);
+ unpackHorse();
  P.archery=!!(P.archery&&P.B);
  zoom=clamp(data.zoom||1,.55,1.6);
  Object.assign(cam,{x:P.x,z:P.z,yaw:data.angle,ty:data.angle,s:(below?4.64:houseAt(P.x,P.z)?3.57:5.45)*zoom});
@@ -9861,7 +10573,7 @@ function menuControls(dt){
  if((pad&&hit('a')||hit('enter')||hit('start')&&mode==='pause')&&!(G.over>0))startGame()
 }
 
-function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl><dt><span class="key">${I.dev==='pad'?'LB + Start':'M / J'}</span></dt><dd>Maps and journal</dd>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Tap to parry, hold to guard')}${d('x','Use the chosen belt item')}<dt><span class="key">${I.dev==='kb'?'T':'LB + RT'}</span></dt><dd>Throw a belt knife</dd>${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('bow','Bow · hold attack, release to shoot')}${d('down',I.dev==='pad'?'Hold to call out':'Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Z</span></dt><dd>3D local map outdoors</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
+function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl><dt><span class="key">${I.dev==='pad'?'LB + Start':'M / J'}</span></dt><dd>Maps and journal</dd>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Tap to parry, hold to guard')}${d('x','Use the chosen belt item')}<dt><span class="key">${I.dev==='kb'?'T':'LB + RT'}</span></dt><dd>Throw a belt knife</dd>${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('bow','Bow · hold attack, release to shoot')}${d('down',I.dev==='pad'?'Hold to call out':'Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Z</span></dt><dd>3D local map outdoors</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}<dt><span class="key">${whistleKey()}</span></dt><dd>Call your horse outdoors</dd></dl>`}
 function setMode(m){if(shop)closeTrade();if(chart)closeChart();if(P.inspect)closeArmor();if(P&&m!=='play'){P.nock=null;P.queueShot=false}mode=m;if(m!=='play'){readSlots();saveNotice='';menuKey=''}drawMenu()}
 const ornament='<div class="rule"><svg viewBox="0 0 100 28" fill="currentColor"><path d="M50 0 54 10 65 14 54 18 50 28 46 18 35 14 46 10Z M20 14 27 10 34 14 27 18Z M66 14 73 10 80 14 73 18Z M4 14 10 12 16 14 10 16Z M84 14 90 12 96 14 90 16Z"/><path d="M50 8 54 14 50 20 46 14Z" fill="#321c1b"/></svg></div>';
 let menuKey='',helpOpen=false;
@@ -9904,7 +10616,7 @@ function battleView(size,k,inside){
   width=Math.max(width,Math.abs(x*s-z*c))
  }
  const shift=scale*clamp((Math.max(0,high-3.5)+Math.min(0,low+3.5))*.64,-1.48,1.88);
- cam.rise+=(shift-cam.rise)*k;
+ cam.rise+=(shift+.454*seatFraction()-cam.rise)*k;
  const fit=Math.max(width/(.89*aspect),(high-shift)/.71,(shift-low)/.72)/Math.max(1,.85/aspect);
  cam.s+=(Math.max(size,Math.min(10.24*scale,fit))-cam.s)*k
 }
@@ -9934,10 +10646,10 @@ function tick(dt){readInput(dt);
   G.time+=dt;
  }else{
   cam.yaw+=angd(cam.yaw,cam.ty)*Math.min(1,dt*7);
-  const k=Math.min(1,dt*5),inside=houseAt(P.x,P.z),look=inside?.38:.98;
+  const k=Math.min(1,dt*5),inside=houseAt(P.x,P.z),look=inside?.38:P.riding?1.175+.126*P.spd:.98;
   cam.x+=(P.x+Math.cos(P.yaw)*look-cam.x)*k;
   cam.z+=(P.z+Math.sin(P.yaw)*look-cam.z)*k;
-  const frame=(inside?3.57:P.archery?6.19:below?4.64:5.45)*(zoom+.033*P.y);
+  const frame=(P.riding?6.36+P.spd*.12:inside?3.57:P.archery?6.19:below?4.64:5.45)*(zoom+.033*P.y);
   battleView(frame,k*.67,inside);
  }
  if(wind)wind.gain.value=below?.012:houseAt(P.x,P.z)?.02:.05+.05*snowing()}
