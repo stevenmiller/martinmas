@@ -372,6 +372,46 @@ body.inspecting #wayfinder{display:none}
  #trade nav span{font-size:12px}
  #trade header b svg{display:none}
 }
+/* The marshal's challenge */
+body.inLists>div:not(#lists,#duel,#toast){display:none!important}
+body.inLists #wayfinder{display:none}
+#lists{position:fixed;inset:0;pointer-events:none;color:#f8e6c5;z-index:4}
+#lists[data-board]{pointer-events:auto;display:flex;align-items:center;justify-content:flex-end;padding:2vh 5.5vw;background:linear-gradient(90deg,transparent 35%,#140c0999 100%)}
+#lists .scorecard{box-sizing:border-box;width:min(46vw,468px);max-height:96vh;overflow:auto;position:relative;background:linear-gradient(105deg,#2e2118ef,#130e0bfa 66%,#271912fa),repeating-linear-gradient(33deg,#a6754d 0 4px,#301d14 4px 7px);padding:clamp(13px,3.6vh,32px) clamp(16px,2.8vw,30px);border:3px double #b79151;box-shadow:0 0 0 4px #291e16,0 10px 34px #120b06a6;text-align:center;font-size:clamp(14px,2.19vh,17px)}
+.scorecard b,.bout b{font-weight:normal;font-variant:small-caps;letter-spacing:.122em;color:#efc880}
+.scorecard h2{font:normal 1.94em/1.14 Georgia;color:#ffebb8;margin:.45em 0 .2em}
+.scorecard p{color:#f6e5ca;font-style:italic;line-height:1.41;margin:.45em 0 .57em}
+.scorecard small{display:block;color:#d6bf9f;font:normal .84em/1.43 Georgia}
+.scorecard button{cursor:pointer;font:1em/1.2 Georgia;color:#eed7ae;background:#36271d;border:1px solid #87643c;padding:.46em .74em;min-width:2.4em;transition:background .12s}
+.scorecard button.main{flex:1;background:#733022;border-color:#c09458;color:#ffe8bc}
+.scorecard button:disabled{color:#8a7761;background:#18110d;border-color:#4d3928;cursor:default}
+.scorecard button.picked,.scorecard button:hover:enabled,.scorecard button:focus-visible{background:#79502c;box-shadow:inset 0 0 0 1px #e3b669;color:#fff4da}
+.scorecard nav{display:flex;gap:.6em;align-items:center;justify-content:center;margin-top:.83em}
+.scorecard .loan{display:flex;gap:.8em;align-items:center;justify-content:center;margin-top:.43em}
+.scorecard .loan div{flex:1;line-height:1.19}
+.scorecard .award{margin:.78em 0;padding:.59em 0;border-block:1px solid #825933;color:#f3cd7b}
+.scorecard footer{margin-top:.87em}
+.bout{position:fixed;bottom:3vh;width:min(96vw,570px);left:50%;transform:translateX(-50%);text-align:center;padding:.54em .1em .76em;text-shadow:1px 1px 3px #000;background:linear-gradient(90deg,transparent,#150d09cf 11%,#150d09e0 89%,transparent);font-size:clamp(13px,2.27vh,18px)}
+.bout small{display:block;color:#eddcbd}
+.bout i{display:block;max-width:68%;width:258px;height:6px;background:#261916;border:1px solid #987142;margin:.35em auto}
+.bout em{display:block;height:100%;background:#b2bb69}
+.bout strong{font-weight:400;color:#ffda8e}
+.inLists .enemy{top:2.5vh;left:50%;scale:1;max-width:100vw;font-size:clamp(16px,2.8vh,22px)}
+@media(max-width:768px) and (orientation:portrait){
+ #lists[data-board]{align-items:flex-end;padding:2vh 3vw}
+ #lists .scorecard{width:100%;max-height:60vh;padding:12px 16px;font-size:clamp(13px,1.85vh,17px)}
+ .scorecard nav,.scorecard footer{margin-top:.53em}
+ .scorecard h2{margin-top:.28em;font-size:1.61em}
+ .scorecard .award{margin:.46em 0;padding:.37em 0}
+}
+@media(max-height:550px){
+ #lists[data-board]{padding:2vh 3vw}
+ #lists .scorecard{padding:8px 14px;font-size:13px;width:min(52vw,408px)}
+ .scorecard h2{font-size:1.6em;margin-top:.23em}
+ .scorecard nav,.scorecard footer{margin-top:.44em}
+ .scorecard .award{margin:.34em 0;padding:.34em 0}
+ .scorecard button{padding:.34em .45em}
+}
 </style>
 </head>
 <body>
@@ -382,6 +422,7 @@ body.inspecting #wayfinder{display:none}
 <div id="placard"><div id="arrival"></div><div id="arrivalSub"></div></div>
 <div id="carry"></div><div id="beltInfo"></div><div id="duel"></div>
 <div id="autosaved">◆ &nbsp; Journey saved</div>
+<div id="lists" hidden></div>
 <div id="outfit" role="dialog" aria-label="Inventory"></div>
 <div id="trade" hidden role="dialog" aria-modal="true" aria-labelledby="shopName">
  <section class="ledger">
@@ -491,6 +532,8 @@ const IT={
  coin:{n:'Silver pennies',c:[.7,.7,.7],s:'<circle cx="12" cy="18" r="7" fill="#b9b9b2"/><circle cx="21" cy="15" r="7" fill="#d6d6cc"/>'},
  cloak:{n:'Wool cloak',c:[.25,.3,.4],s:'<path d="M12 5h8l7 23H5z" fill="#4d5f7d"/>'},
  sword:{n:'Arming sword',tip:'Balanced cuts and thrusts',long:1,wep:{d:31,r:1.78,cost:14},c:[.71,.74,.79],s:'<path d="M14 19V6l2-4 2 4v13" fill="#d2d7df"/><path d="M9 19h14M16 19v9" stroke="#d89a52" stroke-width="3"/>'},
+ thorn:{n:'Briar Thorn',tip:'Win the Lists · Recover 18 stamina on parry',long:1,wep:{d:34,r:1.84,cost:13},c:[.85,.68,.27],
+  s:'<path d="M14 21V6l2-5 2 5v15" fill="#f1eddf"/><path d="M9 16q0 9 7 4 7 5 7-4M16 18v11" stroke="#efbd54" stroke-width="3" fill="none"/><circle cx="16" cy="20" r="2.7" fill="#c73025"/>'},
  shield:{n:'Heater shield',guard:{arc:1.2,arrow:9,block:1,parry:.24,bash:1.25},tip:'Balanced guard against cuts and arrows.',c:[.24,.37,.39],s:'<path d="M5 5h22v11q-1 8-11 14Q6 24 5 16Z" fill="#346062" stroke="#e6b66a" stroke-width="2"/><path d="M16 6v21M6 13h20" stroke="#e6b66a" stroke-width="3"/>'},
  targe:{n:'Iron targe',guard:{arc:.93,arrow:14,block:1.16,parry:.322,bash:.98},tip:'Longer parry window · Narrow guard',c:[.41,.31,.26],s:'<circle cx="16" cy="16" r="12" fill="#6a4034" stroke="#d0dbe5" stroke-width="3"/><circle cx="16" cy="16" r="5" fill="#ecc98e"/>'},
  kite:{n:'Kite shield',guard:{arc:1.48,arrow:6,block:.72,parry:.196,bash:1.44},tip:'Wide guard · Cheaper blocks · Shorter parry',c:[.48,.17,.11],s:'<path d="M4 10Q16 -5 28 10L16 31Z" fill="#8f2316" stroke="#e1b65c" stroke-width="2"/><path d="M6 16L16 9L26 16" fill="none" stroke="#fec678" stroke-width="3"/>'},
@@ -1422,7 +1465,7 @@ function build(){
    sGrass.add(mul(mul(box(x+.09*q,.13,z+q*.05,1,1,1,a),RZ(.35)),S(.095,.24+rnd()*.37,.11)),c);
   }
  }
- furnish();villageLinks();countryside();paint();
+ furnish();villageLinks();countryside();listsGround();paint();
  POI=doors.slice(0,7).map(d=>({x:d.x+(d.hor?0:(d.x<d.h.x+d.h.w/2?-1.3:1.3)),z:d.z+(d.hor?(d.z<d.h.z+d.h.d/2?-1.3:1.3):0),d})).concat([{x:32,z:33},{x:24,z:28},{x:40,z:32},{x:32,z:19}]);
 }
 const pick2=a=>a[rnd()*a.length|0];
@@ -1475,6 +1518,7 @@ function paint(){
  paintDistricts(g);
  g.lineCap='round';for(const[w,s]of[[51,'#88603780'],[38,'#98754ddd'],[27,'#ba925eee'],[8,'#98764980']])for(const p of PATHS){g.strokeStyle=s;g.lineWidth=w;g.beginPath();g.moveTo(p[0]*16,p[1]*16);g.lineTo(p[2]*16,p[3]*16);g.stroke()}
  for(const[x,z,w,d]of[[20,47,12,8],[35,47,10,8],[4,37,4,8]])for(let i=0;i<d*2;i++){g.fillStyle=i%2?'#4a3a25':'#63503a';g.fillRect(x*16,(z+i/2)*16,w*16,8)}
+ paintLists(g);
  // Scattered leaf litter, wheel ruts and contact shading around buildings.
  for(let i=0;i<W*W*13;i++){
   const x=rnd()*size|0,y=rnd()*size|0;
@@ -2348,7 +2392,7 @@ function trailPost(x,z,signs){
 function countryside(){
  river();castle();millStory();
  for(const [x,z,labels] of [
-  [33.67,35.79,[[0,'East · Greywake Castle'],[1.57,'South · The Three Crows and the mill'],[-1.57,'North · St Anselm’s Church']]],
+  [33.67,35.79,[[0,'East · Greywake Castle'],[1.57,'South · Briar Lists and the Three Crows'],[-1.57,'North · St Anselm’s Church']]],
   [53.49,35.79,[[0,'Across the bridge · Greywake'],[.98,'Up the quarry track · Rook Hollow']]],
   [65.75,32.35,[[0,'The castle road'],[Math.PI,'Briar village']]],
   [101.33,61.97,[[0,'Through the barbican · Greywake Castle'],[1.57,'South · The mill and Pilgrim’s Chapel']]],
@@ -2418,6 +2462,122 @@ function surfaceFoes(){
  for(const [x,z] of [[131.5,93.5],[49.5,123.5],[63.5,66.5],[15.5,113.5]])sentry('looter',x-1.33,z+1.02,[[x+2,z+.42],[x-2.8,z-1.19]]);
  sentry('looter',63.75,90.27,[[61.5,91],[69.78,90]]);
  sentry('deserter',112.8,109.1,[[109.94,106.48],[117.49,109.67]],{title:'Rogue knight'})
+}
+/* ---------- the Briar Lists ---------- */
+const field={x:42.5,z:58.5,w:13,d:10};
+let audience=[],marshal=null,meet=null;
+function clearLists(){
+ // Clear just this meadow after growing the forest. Leave all other tree
+ // locations and random placements unchanged for existing saves.
+ for(const batch of [sB,sC,sRound,sGem,sGrass]){
+  const a=batch.a;let out=0;
+  for(let i=0;i<batch.k;i+=20){
+   const tree=a[i+11]>0;
+   const x=a[i+(tree?3:12)],z=a[i+(tree?7:14)];
+   const fieldTree=tree&&x>31&&x<56&&z>49.2&&z<67.5;
+   if(fieldTree||!tree&&(batch===sGem||batch===sGrass)&&x>33&&x<54&&z>51.5&&z<65.5&&a[i+13]<.4){
+    if(fieldTree)grid[Math.floor(z*2)*N+Math.floor(x*2)]=0;
+    continue
+   }
+   if(out!==i)a.copyWithin(out,i,i+20);
+   out+=20
+  }
+  batch.k=out
+ }
+}
+function paintLists(g){
+ const saved=seed;seed=2275;
+ g.save();g.translate(field.x*16,field.z*16);
+ const gradient=g.createRadialGradient(0,0,52,0,0,122);
+ gradient.addColorStop(0,'#a98558');gradient.addColorStop(.7,'#876c47');
+ gradient.addColorStop(1,'#74543300');
+ g.fillStyle=gradient;g.fillRect(-108,-86,216,172);
+ for(let n=0;n<2750;n++){
+  const x=rnd()*202-101,z=rnd()*148-74;
+  g.fillStyle=pick2(['#5b402630','#ede2ad40','#ad71366c','#321f162e']);
+  g.fillRect(x,z,1+rnd()*12,1+rnd()*4)
+ }
+ for(let i=0;i<264;i++){
+  const a=i*.024,r=65+rnd()*2;
+  g.fillStyle=pick2(['#ffebbe79','#efdebaea','#ebe1b85a']);
+  g.fillRect(Math.sin(a)*r,Math.cos(a)*r,1+rnd()*3,1+rnd()*2)
+ }
+ for(const q of [-1,1]){
+  g.fillStyle='#f2dcb596';g.fillRect(q*39,-10,2,20);
+  g.fillRect(q*39-(q>0?0:5),-1,7,2)
+ }
+ g.restore();seed=saved
+}
+function fairTent(x,z,yaw,color){
+ const b=mul(T(x,0,z),RY(yaw)),cream=[.886,.751,.55];
+ for(const q of [-1,1]){
+  for(const end of [-1,1]){
+   trim(b,q*1.87,1.232,end*1.12,.098,2.466,.096,oak);
+   trim(b,q*1.88,2.219,end*1.12,.118,.083,.119,brass,2);
+   spar(sB,xyz(mul(b,T(q*1.87,2.218,end*1.12))),xyz(mul(b,T(q*2.41,.062,end*1.539))),.027,.027,cream,WOOL|1)
+  }
+  trim(b,q*1.87,1.677,-1.16,.104,3.354,.097,oak)
+ }
+ for(let i=-5;i<=5;i++){
+  const cloth=i%2?color:cream;
+  for(const q of [-1,1]){
+   const side=mul(mul(b,T(i*.384,3.251,0)),RX(q*.596));
+   sB.add(model(side,[0,0,q*.904],[.395,.056,1.843]),cloth,WOOL|1);
+   trim(b,i*.384,2.178,q*1.493,.39,i%2?.24:.34,.066,cloth,WOOL|1)
+  }
+  trim(b,i*.359,1.17,-1.116,.366,2.074,.065,cloth,WOOL|1)
+ }
+ trim(b,0,3.262,0,4.529,.127,.115,oak);
+ trim(b,0,.887,.07,3.65,.132,.924,oak);
+ for(const q of [-1,1])trim(b,q*1.42,.438,0,.149,.881,.582,oak);
+ for(const p of [-.41,0,.41])sRound.add(model(b,[p-.76,1.057,.042],[.189,.218,.19]),brass,2);
+ const side=Math.abs(Math.sin(yaw))>.5;
+ setg(x-(side?.97:1.96),z-(side?1.96:.97),side?2:4,side?4:2,2);
+ pennant(x,z,3.264,.619,color)
+}
+function listsGround(){
+ clearLists();
+ const {x,z,w,d}=field;
+ const rail=(a,b,len,turn=false)=>{
+  const frame=mul(T(a,0,b),RY(turn?Math.PI/2:0)),count=Math.ceil(len/1.92);
+  for(const y of [.417,.923])trim(frame,len/2,y,0,len+.13,.129,.114,y<.5?timber:oak);
+  for(let i=0;i<=count;i++){
+   trim(frame,len*i/count,.584,0,.161,1.16,.177);
+   trim(frame,len*i/count,1.15,0,.181,.12,.181,i%2?wine:teal,WOOL|3)
+  }
+  setg(a-(turn?.25:0),b-(turn?0:.25),turn?.5:len,turn?len:.5,2)
+ };
+ for(const q of [-1,1]){
+  rail(x-w/2,z+q*d/2,w);
+  for(const p of [-1,1])pennant(x+p*w/2,z+q*d/2,.753,.98,p===1?wine:teal);
+  standLight(x+q*4.51,52.97,1.31);
+  standLight(x+q*2.826,63.84,1.15);
+  standard(x+q*3.243,53.25,1.023,0,q===1?wine:teal,.7,.744)
+ }
+ rail(49,53.5,10,true);rail(36,53.5,3.82,true);rail(36,59.68,3.82,true);
+ fairTent(51.236,58.5,Math.PI/2,wine);fairTent(48.61,50.937,0,teal);
+ for(const z of [55.96,61.024])standLight(35.62,z,.814);
+ for(const q of [-1,1]){
+  const b=T(34.277,0,58.47+2.77*q);
+  trim(b,0,1.37,0,.142,2.721,.131);
+  standard(34.277,58.47+2.77*q,2.61,Math.PI/2,q===1?wine:teal,.861,1.416);
+  setg(34.03,58.22+2.77*q,.46,.5,2)
+ }
+ const colors=[teal,wine,[.672,.414,.142],[.411,.182,.108],[.381,.412,.114]];
+ for(const [j,[u,v]] of [[38.54,52.71],[40.14,52.65],[41.18,52.51],[44.87,52.52],[46.55,52.74],
+  [49.88,55.83],[50.09,56.91],[50.14,60.21],[50.06,61.98],[39,64.31],[46.36,64.364]].entries()){
+  audience.push({x:u,z:v,yaw:Math.atan2(z-v,x-u),look:appearanceFor('spectator'+j,
+   j%3===1?{beard:0,cut:3,cap:0}:null),kerchief:j%3===1,apron:j===2,coat:colors[j%5],hood:colors[(j*3+2)%5],fan:j})
+ }
+}
+function drawCrowd(){
+ if(area!=='vale'||hyp(P.x-field.x,P.z-field.z)>22)return;
+ const cheer=meet?.phase==='point'?Math.sin(Math.PI*clamp(meet.cool/.95,0,1)):0;
+ for(const v of audience){
+  if(!meet&&(night()||v.fan%3===0))continue;
+  const hand=cheer*(.85+.15*Math.sin(v.fan*2+G.time*9));
+  human(v,{legs:[.273,.184,.122],tun:v.coat,hood:v.hood,cheer:hand})
+ }
 }
 function villageLinks(){
  passage('hatch','cellar',23.8,41.3,24.87,41.3,'Descend to the cellar','hatch');
@@ -2892,6 +3052,8 @@ function settlements(){
   worker('John',leaf,umber,'apron','Ask Kit at the mill. Just across the plank bridge.',[31.56,92.12,4],[36.78,93.17],[38.61,96],[44.87,96],[46.02,92.73,5]);
   shopkeeper('Alis the pedlar',38.14,28.42,2.04,leaf,flax,supplies);
   shopkeeper('Will at the Three Crows',39.27,89.12,2.74,ochre,umber,kitchen)
+  marshal=resident('Edmund the marshal',34.77,57.41,2.68,teal,ochre,openLists,2.52);
+  marshal.label='Enter the Briar Lists';marshal.marshalling=true;
  }else if(area==='salt'){
   worker('Marian',woad,flax,'kerchief','The best cloth comes in at the south quay.',[47.14,64.31,4],[47.59,67.31],[47.66,70.86],[53.64,72.19],[54.88,70.64,3]);
   worker('Geoffrey',rust,umber,'bundle','Two ships out of here. One to Hart and one to Gull.',[33.94,72.48,2],[41.13,72.29],[48.22,71.92],[55.42,72.28],[55.32,78.13],[54.02,85.67,4]);
@@ -4528,6 +4690,7 @@ function localMarks(){
   land(37,91.87,'The Three Crows','The inn sits beside the road to the timber bridge.','home');
   land(19.88,70.11,'Hunting lodge','An old lodge in the western forest.','home');
   land(113.51,112.12,'Pilgrim’s Chapel','A lonely chapel beside the east road.','chapel');
+  land(34.67,57.53,'Briar Lists','Free tournament south of your cottage. Talk to Edmund at the blue and red pennants.','camp');
   land(75.9,34,'Stone bridge','The high road to the castle.','post')
  }
  if(area==='hollow'){
@@ -4549,7 +4712,7 @@ function localMarks(){
   land(p.ax,p.az,district[p.to],p.label,p.shape==='ship'?'ship':p.shape==='road'?'road':'stairs');
   list.at(-1).link=p.link
  }
- for(const v of people)if(!v.escaping&&!v.street){
+ for(const v of people)if(!v.escaping&&!v.street&&!v.marshalling){
   if(v.stock)land(v.x,v.z,v.name,'Trade · '+v.stock.map(([k])=>IT[k].n.toLowerCase()).join(', ')+'.','coin');
   else land(v.x,v.z,v.name,'Speak with '+v.name+'.','man');
  }
@@ -4570,6 +4733,7 @@ function journalEntries(){
   'Oswin has returned to the mill. He paid you in silver and arrows.'
  ][m],m===3,m===1?'gaol':'vale',...(m===1?(G.turnkey?[38.5,23.6]:[8.38,27.18]):m?[90.72,98.61]:[91.36,93.05]));
  if(G.bowClue||G.yew)record('The bowyer’s cache',G.yew?'You found the yew bow. Equip it in the bow slot.':'A charcoal note puts the bowyer’s last camp north of the flooded gallery in Rook Hollow.',!!G.yew,'hollow',37.74,9.84);
+ record('The Briar Lists',listsLead(),(G.wins||0)>=rivals.length,'vale',34.67,57.53);
  regionNotes(record);
  return jobs.sort((a,b)=>Number(a.done)-Number(b.done))
 }
@@ -5275,6 +5439,7 @@ function startArea(key){
  ramparts=[];parapets=[];stairs=[];deckH=0;P.y=0;
  area=key;below=!worldAreas[key];W=regionSize(key);regionRoads=[];compassPath=null;
  G.visited??={vale:true};G.visited[key]=true;
+ audience=[];marshal=null;
  G.surface=below?(key==='mine'?'tor':key==='vaults'?'salt':'vale'):area;
  // Rooms own two instanced buffers each. Dispose of both before reuse.
  for(const h of houses||[])for(const b of [h.roof,h.gable]){
@@ -5435,6 +5600,7 @@ $('row').addEventListener('mousemove',e=>{
 });
 addEventListener('mousedown',e=>{
  I.dev='kb';audio();
+ if(meet&&(meet.phase!=='live'||e.button===1))return;
  if(mode!=='play'||P.inspect||shop||chart||e.target.closest('#wayfinder,#atlas'))return;
  if(e.target.closest('#stance')){openArmor();return}
  Mo.x=e.clientX;Mo.y=e.clientY;Mo.moved=true;
@@ -5482,8 +5648,8 @@ addEventListener('mousedown',e=>{
  Mo.attack=true;Mo.b[0]=1;Mo.pressX=Mo.x;Mo.pressY=Mo.y;
 });
 addEventListener('mouseup',e=>{Mo.b[e.button]=0});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('blur',()=>{for(const k in K)K[k]=0;Mo.b={};Mo.attack=Mo.raise=false;if(mode=='play')setMode('pause')});
-addEventListener('gamepaddisconnected',()=>{if(mode=='play'&&I.dev=='pad')setMode('pause')});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;Mo.b={};Mo.attack=Mo.raise=false;if(mode=='play')interruptPlay()});
+addEventListener('gamepaddisconnected',()=>{if(mode=='play'&&I.dev=='pad')interruptPlay()});
 const padNow=()=>[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected);
 function readInput(dt){I.pre=I.now;const n={};const p=padNow();
  if(p){const dz=(x,y)=>{const l=hyp(x,y);if(l<.18)return[0,0];const k=Math.min(1,(l-.18)/.77)/l;return[x*k,y*k]};const[a,b]=dz(p.axes[0]||0,p.axes[1]||0),[c,d]=dz(p.axes[2]||0,p.axes[3]||0);
@@ -5526,6 +5692,7 @@ function appearanceFor(key,overrides){
 }
 const reeve={t:'reeve',name:'Hugh',look:appearanceFor('Hugh',{beard:2,hair:5,cap:2,body:3,skin:0}),x:33.26,z:30.68,yaw:1.8,spd:0};
 function reset(){
+ if(meet)leaveLists();
  document.body.classList.remove('inspecting');
  levels={};lastSave=0;saveNotice='';tgt=awheel=null;bwheel=0;Mo.attack=Mo.raise=false;Mo.b={};
  $('check').style.opacity=0;$('toast').style.opacity=0;P={look:{...pattern},armor:[...kits.player],shield:true,x:26,z:40.6,yaw:1.78,hp:100,st:100,drawn:false,B:mk('bow'),arrows:12,archery:false,nock:null,loose:0,R:mk('sword'),L:null,arms:null,belt:[mk('apple'),mk('lantern'),mk('throwers'),null],sel:0,sack:[],cloak:0,crouch:0,listen:0,sw:0,rec:0,side:'H',combo:0,chain:0,buffer:0,parry:0,guardStart:1,parryCD:0,deflection:0,dodge:0,stag:0,shv:0,walk:0,spd:0,row:null,chan:null,lit:0,hurt:0,gT:0};
@@ -5891,6 +6058,334 @@ function targets(){const l=[];const add=(o,x,z,r)=>{const d=hyp(x-P.x,z-P.z);if(
  doors.forEach(o=>add(o,o.x,o.z,1.5));cont.forEach(o=>add(o,o.x,o.z,1.45));ground.forEach(o=>add(o,o.x,o.z,1.2));features.forEach(o=>add(o,o.x,o.z,o.r));if(area==='vale')add(reeve,reeve.x,reeve.z,2.12);add(bed,bed.x,bed.z,1.7);add(trainer,trainer.x,trainer.z,2.04);
  E.forEach(e=>e.st=='wary'&&add({t:'man',x:e.x,z:e.z,e},e.x,e.z,3.6));
  l.sort((a,b)=>a[0]-b[0]);for(const[,o]of l)if(opts(o).length)return o;return null}
+
+/* ---------- Friendly bouts at the Briar Lists ----------
+ * Play on the actual field, using the same footwork, guards and hit
+ * geometry as a road fight. Keep the world and its inventory untouched
+ * until the marshal awards a purse, even if the page is closed mid-bout.
+ */
+const rivals=[
+ {name:'Martin Reed',title:'The hedge cutter',kit:'forester',weapon:'cudgel',shield:'targe',silver:4,
+  style:{hair:2,skin:1,cut:5,beard:3,body:1,face:1},wind:.84,pace:2.29,drift:.18,
+  hint:'Martin always leads with a high blow. Wait for the gold flash, parry and strike back.'},
+ {name:'Elin of Mere',title:'The ferry guard',kit:'archer',weapon:'spear',shield:false,silver:6,
+  bare:true,style:{hair:0,skin:3,cut:4,beard:0,body:2,face:3},wind:.72,pace:2.72,drift:.36,
+  hint:'Elin backs away to keep her spear in reach. Slip past the point and close in.'},
+ {name:'Hobb Tanner',title:'The black ox',kit:'reeve',weapon:'mace',shield:'kite',silver:9,
+  style:{hair:1,skin:2,beard:2,body:4,face:2},wind:.568,pace:3.96,drift:.74,
+  hint:'Hobb circles behind his shield. Change the line of your cut or shove him off balance.'},
+ {name:'Sir Alard',title:'Keeper of the field',kit:'captain',weapon:'longsword',shield:false,silver:14,
+  style:{hair:5,skin:0,beard:4,body:3,face:4},wind:.446,pace:4.84,drift:.98,
+  hint:'Alard can feint. Watch the line of his sword before you commit to a parry.'}
+];
+const firstTo=3;
+function listsLead(){
+ const wins=G.wins||0;
+ return wins>=rivals.length?'You won Briar Thorn. Edmund still takes entries for friendly bouts.':
+  'Find Edmund at the pennants south of the cottage. Win three touches against '+rivals[wins].name+'. '+wins+' of '+rivals.length+' beaten.'
+}
+function interruptPlay(){
+ if(!meet){setMode('pause');return}
+ if(['live','ready','point'].includes(meet.phase))pauseBout()
+}
+function clearBoutInput(){
+ Mo.b={};Mo.moved=Mo.attack=Mo.raise=false;
+ tgt=awheel=null;bwheel=0;aUsed=1;I.pre=I.now;
+ if(document.activeElement?.closest('#lists'))document.activeElement.blur()
+}
+function openLists(){
+ if(meet||area!=='vale'||mode!=='play')return;
+ if(trainer.drill||P.chan||P.row||P.sw||P.throwing||P.dodge||P.arms||P.stag>0){
+  toast('Come to the gate with your hands free.');return
+ }
+ if(E.some(e=>e.st!=='leave'&&e.st!=='flee'&&hyp(e.x-P.x,e.z-P.z)<(e.st==='fight'?14:4.25))){
+  toast('Lose your pursuers before entering the Lists.');return
+ }
+ const home={P,E,G,cam:{...cam},parts,rings,says,carryT,decals};
+ const arms=[['sword','shield'],['spear','targe'],['mace','kite'],['axe','shield'],['longsword'],['bill'],['falchion','targe'],['knife','shield'],['cudgel','targe']];
+ if(P.R&&IT[P.R.k].wep&&!arms.some(([k,s])=>P.R.k===k&&(IT[k].two||shieldKind(P)===(s||null))))arms.unshift([P.R.k,shieldKind(P)]);
+ const choice=Math.max(0,arms.findIndex(([k])=>k===P.R?.k));
+ meet={home,arms,choice,index:Math.min(rivals.length-1,G.wins||0)};
+ $('toast').style.opacity=0;toastT=0;
+ $('lists').hidden=false;document.body.classList.add('inLists');
+ showRival(meet.index)
+}
+function restoreField(){
+ const h=meet.home;
+ P=h.P;E=h.E;G=h.G;parts=h.parts;rings=h.rings;says=h.says;decals=h.decals;carryT=h.carryT;
+ Object.assign(cam,h.cam)
+}
+function leaveLists(){
+ if(!meet)return;
+ const result=meet.claim;
+ restoreField();meet=null;clearBoutInput();
+ P.guard=false;P.nock=P.queueShot=null;P.lock=null;P.guardStart=1;
+ $('lists').hidden=true;$('lists').removeAttribute('data-board');
+ html('lists','');html('duel','');document.body.classList.remove('inLists');
+ if(result){toast(result,4);carryT=4}
+}
+function showRival(index,result=false){
+ const m=meet,k=rivals[index];
+ m.index=index;m.phase=result?'result':'entry';m.clock=0;
+ clearBoutInput();
+ G={...m.home.G,time:G.time,flights:[],knives:[],result:null,stop:0};
+ parts=[];rings=[];says=[];decals=[];
+ // Assemble a visitor, so a loan cannot leak into a save or consume a belt slot.
+ const [weapon,shield]=m.arms[m.choice];
+ P={look:{...m.home.P.look},armor:[...m.home.P.armor],cloak:m.home.P.cloak,
+  x:40.05,z:field.z,y:0,yaw:0,ty:0,hp:100,st:100,drawn:true,shield:shield||false,
+  R:mk(weapon),B:null,L:null,arrows:0,belt:[null,null,null,null],sack:[],sel:0,lit:0,archery:false,
+  loose:0,crouch:0,listen:0,sw:0,rec:0,side:'H',combo:0,chain:0,buffer:0,parry:0,guardStart:1,
+  parryCD:0,deflection:0,dodge:0,stag:0,shv:0,walk:0,spd:0,hurt:0,gT:0,wx:0,wz:0,tilt:0};
+ E=[];
+ const man=sentry('deserter',44.95,field.z,[],{
+  title:k.name,look:appearanceFor(k.name,k.style),weapon:k.weapon,shield:k.shield,
+  armor:[...kits[k.kit]],st:'fight',yaw:Math.PI,vis:1,duel:true,cd:.75,gs:'H',
+  side:'H',direction:index%2?1:-1,strokes:0,str:0,guardAt:1.1
+ });
+ if(k.bare)man.armor[0]=null;
+ for(const fighter of [P,man])for(let i=0;i<11;i++)advanceBody(fighter,1/30);
+ if(!result)m.score=[0,0];
+ positionBout();listsHud()
+}
+function positionBout(){
+ const m=meet,e=E[0],asp=innerWidth/innerHeight,portrait=innerWidth<=768&&asp<=1;
+ const view=m.phase==='entry'?e:m.won?P:e;
+ const side=view===e?-1:1;
+ cam.x=view.x;cam.z=view.z;cam.rise=.185;
+ cam.ty=cam.yaw=view.yaw-side*(.64+.124*Math.sin(m.clock*.7));
+ cam.s=portrait?3.17*Math.min(1,asp/.85):Math.max(1.437,1.653/asp);
+}
+function readyBout(fresh){
+ const scores=meet.score;
+ showRival(meet.index);meet.score=fresh?[0,0]:scores;
+ meet.phase='ready';meet.cool=fresh?1.36:.86;meet.clock=0;
+ cam.x=field.x;cam.z=field.z;cam.yaw=cam.ty=Math.PI/2;cam.rise=.207;
+ E[0].strokes=meet.index===3?meet.score[0]+meet.score[1]:0;
+ cam.s=fieldSize();E[0].direction=(meet.score[0]+meet.score[1])%2?1:-1;
+ snd(950,.193,.275);listsHud()
+}
+function fieldSize(){
+ const d=hyp(E[0].x-P.x,E[0].z-P.z)*.5+.94;
+ const ratio=innerWidth/innerHeight;
+ return Math.max(3.15,(d+1)/Math.max(.85,ratio),d*.84+1.36)
+}
+function pauseBout(){
+ if(meet.phase==='pause')return;
+ meet.before=meet.phase;meet.phase='pause';clearBoutInput();listsHud()
+}
+function listsPoint(won,stroke){
+ const m=meet;if(m?.phase!=='live')return;
+ m.phase='point';m.cool=.95;m.by=won;m.stroke=stroke;
+ m.score[won?0:1]++;
+ const e=E[0],loser=won?e:P;
+ if(won)e.wind=e.str=0;else P.sw=0;
+ P.buffer=0;P.guard=false;loser.stag=.91;loser.recoil=.27;loser.hurt=.395;
+ resultAt(loser,'Touch',true);spark(loser);
+ snd(won?1270:387,.24,.4);rumble(won?.48:.76,144)
+}
+function finishBout(){
+ const m=meet,k=rivals[m.index];
+ m.won=m.score[0]===firstTo;
+ restoreField();
+ m.fresh=m.won&&m.index===(G.wins||0);m.award='';
+ if(m.fresh){
+  G.wins=m.index+1;G.silver+=k.silver;
+  m.award='You won '+k.silver+' silver';
+  if(G.wins===rivals.length){
+   const prize=mk('thorn'),packed=toSack(prize);
+   if(!packed)drop(prize);
+   m.award+=packed?' and Briar Thorn. Check your pack.':'. Your pack is full. Briar Thorn lies at your feet.'
+  }else m.award+='. '+rivals[G.wins].name+' will meet you next.';
+  m.claim=m.award;
+  // Save just the returning traveller, before offering another match.
+  meet=null;saveGame();meet=m;
+  snd(1420,.32,.38)
+ }
+ showRival(m.index,true)
+}
+function listsAction(a){
+ const m=meet;if(!m)return;
+ const count=rivals.length,limit=Math.min(count,(m.home.G.wins||0)+1);
+ if(a==='leave')return leaveLists();
+ if(m.phase==='pause'){
+  if(a==='start'){clearBoutInput();m.phase=m.before;listsHud()}
+  else if(a==='back')showRival(m.index);
+  return
+ }
+ if(m.phase==='result'){
+  if(a==='start')showRival(m.won?Math.min(m.index+1,count-1):m.index);
+  else if(a==='retry')readyBout(true);
+  else if(a==='back')leaveLists();
+  return
+ }
+ if(m.phase!=='entry')return;
+ if(a==='start')return readyBout(true);
+ if(a==='back')return leaveLists();
+ if(a==='next'||a==='prev')showRival((m.index+limit+(a==='next'?1:-1))%limit);
+ if(a==='left'||a==='right'){
+  m.choice=(m.choice+m.arms.length+(a==='right'?1:-1))%m.arms.length;listsHud()
+ }
+ if(a.startsWith('face')&&+a.slice(4)<limit)showRival(+a.slice(4));
+ snd(460,.076,.09)
+}
+$('lists').addEventListener('click',ev=>{
+ const key=ev.target.closest('button')?.dataset.match;
+ if(key)listsAction(key)
+});
+function listsHud(){
+ const m=meet,k=rivals[m.index],pad=I.dev==='pad',node=$('lists');
+ const live=['live','point','ready'].includes(m.phase);
+ node.toggleAttribute('data-board',!live);
+ cv.style.cursor=live?'crosshair':'default';
+ $('toast').style.visibility=live?'visible':'hidden';
+ const dots=s=>'◆'.repeat(s)+'◇'.repeat(firstTo-s),tally=m.score[0]+' – '+m.score[1];
+ if(live){
+  if(m.phase==='live')duelHud();else html('duel','');
+  const cue=m.phase==='point'?m.stroke+' · '+(m.by?'Your touch':k.name+' scores'):
+   m.phase==='ready'?(m.cool>.45?'To your marks':'Fence!'):
+   P.sw&&P.cut.guided&&!P.cut.released&&P.sw>.115?
+    ({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir]+' · Release to strike'):
+    pad?'RT strike · LT parry · RB shove · B evade · Start pause':'Click to strike · Right click to parry · E shove · Space evade · Esc pause';
+  html('lists','<div class="bout"><b>You &nbsp;'+dots(m.score[0])+' &nbsp; · &nbsp; '+dots(m.score[1])+' &nbsp;'+k.name+'</b>'+
+   '<i><em style="width:'+clamp(Math.round(P.st),0,100)+'%"></em></i><small>'+cue+'</small></div>');
+  return
+ }
+ html('duel','');
+ const button=(id,text,attr='')=>'<button type="button" data-match="'+id+'" '+attr+'>'+text+'</button>';
+ const main=t=>button('start',t,'class="main"'),leave=button('leave','Leave');
+ let board='';
+ if(m.phase==='pause'){
+  board='<h2>Hold the field</h2>'+k.name+' &nbsp; · &nbsp; '+tally+
+   '<p>Give up the bout to try different arms. Your equipment and health are safe.</p>'+
+   '<nav>'+main('Resume')+button('back','Yield')+leave+'</nav><footer><small>'+(pad?'A or Start':'E or Esc')+' to resume</small></footer>'
+ }else if(m.phase==='result'){
+  board='<h2>'+(m.won?'You win the field':k.name+' wins')+'</h2>'+
+   '<p>You &nbsp; '+tally+' &nbsp; '+k.name+'</p><div class="award">'+
+   (m.fresh?m.award:m.won?'A friendly victory. You already took the purse.':'Your health and gear are unharmed.')+'</div>'+
+   '<nav>'+main(m.won&&m.index+1<rivals.length?'Next rival':'Choose arms')+button('retry','Rematch')+leave+'</nav><footer><small>'+
+   (pad?'A continue · Y rematch · B leave':'E continue · F rematch · Esc leave')+'</small></footer>'
+ }else{
+  const [kind,shield]=m.arms[m.choice],weapon=IT[kind],win=m.home.G.wins||0;
+  const tabs=rivals.map((r,i)=>button('face'+i,['I','II','III','IV'][i]+(i<win?' ✓':''),'title="'+r.name+'" '+
+    (i===m.index?'class="picked"':i>win?'disabled':''))).join('');
+  const loan=weapon.two?'Two hands':shield?IT[shield].n:'No shield';
+  board='<nav>'+tabs+'</nav><h2>'+k.name+'</h2><b>'+k.title+'</b>'+
+   '<small>'+IT[k.weapon].n+(k.shield?' · '+IT[k.shield].n:'')+'</small><p>'+k.hint+'</p>'+
+   '<div class="award">'+(m.index<win?'Friendly rematch':'Purse of '+k.silver+' silver'+(m.index===rivals.length-1?' and Briar Thorn':''))+
+   '<small>First to three touches. No injuries or entry fee.</small></div><b>Choose your arms</b><div class="loan">'+
+   button('left','‹','aria-label="Previous weapon"')+'<div>'+weapon.n+'<small>'+loan+' · '+weapon.wep.r.toFixed(2)+' m</small></div>'+
+   button('right','›','aria-label="Next weapon"')+'</div>'+
+   '<small>Free loan &nbsp; · &nbsp; You wear your own armor</small><nav>'+main('Take the field')+leave+'</nav>'+
+   '<footer><small>↑ ↓ Rival &nbsp; ← → Arms &nbsp; '+(pad?'A fight · B leave':'E fight · Esc leave')+'</small></footer>'
+ }
+ html('lists','<section class="scorecard" role="dialog" aria-label="Briar Lists"><b>✦ &nbsp; The Briar Lists &nbsp; ✦</b>'+board+'</section>')
+}
+function listBounds(fighter){
+ fighter.x=clamp(fighter.x,36.86,48.15);fighter.z=clamp(fighter.z,54.36,62.64)
+}
+function stepRival(dt){
+ const m=meet,k=rivals[m.index],e=E[0],load=mobility(e);
+ const dx=P.x-e.x,dz=P.z-e.z,d=hyp(dx,dz),bearing=Math.atan2(dz,dx);
+ const c=Math.cos(bearing),s=Math.sin(bearing),r=IT[e.weapon].wep.r;
+ const pole=e.weapon==='spear',reach=r-(pole?.04:.093);
+ e.spd=0;e.stag-=dt;e.str-=dt;e.recoil=Math.max(0,(e.recoil||0)-dt);
+ if(e.knock){
+  const f=e.knock,h=Math.min(dt,.154-f.t);
+  move(e,f.x*h*2.98,f.z*h*2.98);f.t+=h;
+  if(f.t>=.153)e.knock=null
+ }
+ if(e.stag>0)return;
+ e.yaw+=angd(e.yaw,bearing)*Math.min(1,dt*(e.wind>.16?4:e.wind?0:11));
+ if(e.wind>0){
+  e.wind-=dt;
+  if(e.feigning&&e.wind<=.32){
+   e.feigning=false;e.side=e.side==='R'?'L':'R';
+   e.wind=e.windSpan=.432
+  }
+  if(e.wind<.145&&d>reach-.25)move(e,c*dt*1.8,s*dt*1.8);
+  if(e.wind<=0){
+   e.wind=0;e.str=.36;e.cd=(1.14-.143*m.index)+.084*(e.strokes%3);
+   e.direction*=-1;snd(pole?952:643,.109,.308);
+   if(d<reach+(pole?.29:.198))hitP(e)
+  }
+  return
+ }
+ if(e.str>.132)return;
+ if((e.guardAt-=dt)<=0){
+  const react=m.index>=2&&P.sw>0&&P.cut.held>.16;
+  e.gs=react?P.side:pick(['L','R','H'].filter(q=>q!==e.gs));
+  e.guardAt=1.32-.23*m.index
+ }
+ e.cd-=dt;
+ if(e.cd<=0&&d<reach){
+  const style=handling[e.weapon];
+  e.side=pole||m.index===0&&!e.strokes?'H':pick(['L','R','H']);
+  e.gs=e.side;e.poke=pole;
+  e.wind=e.windSpan=clamp(k.wind*style.time/load.hands*(m.index?.94+.148*Math.random():1),.51,1.01);
+  e.feigning=m.index===3&&e.strokes%3===1;
+  e.strokes++;return
+ }
+ const close=d>reach-.13,wide=d<(pole?1.87:.98);
+ const step=wide?(pole?-1.96:-1.11):close?load.pace*k.pace:0;
+ const orbit=k.drift*e.direction*clamp(4.87-d,0,1)*(close?.63:1);
+ const x=c*step-s*orbit,z=s*step+c*orbit;
+ if((e.x<37.18&&x<0)||(e.x>47.8&&x>0)||(e.z<54.73&&z<0)||(e.z>62.27&&z>0))e.direction*=-1;
+ move(e,x*dt,z*dt);e.spd=hyp(x,z)
+}
+function stepLists(dt){
+ const m=meet,pad=I.dev==='pad',e=E[0];
+ if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;
+ if(m.phase==='entry'||m.phase==='result'||m.phase==='pause'){
+  if(m.phase!=='pause'){m.clock+=dt;G.time+=dt;positionBout()}
+  const choice=hit('start')?(m.phase==='pause'?'start':'back'):hit('back')||hit('b')?'back':
+   hit('a')||hit('enter')?'start':hit('y')?'retry':hit(pad?'up':'north')?'prev':hit(pad?'down':'south')?'next':
+    hit(pad?'left':'west')?'left':hit(pad?'right':'east')?'right':'';
+  if(choice)listsAction(choice);
+  return
+ }
+ if(hit('start')||hit('back'))return pauseBout();
+ if(m.phase==='live'){
+  // Keep combat inputs only. No packing, looting, missiles or travel.
+  const before=I.pre,now=I.now,combat=n=>({rt:n.rt,lt:n.lt,rb:n.rb,b:n.b,a:n.a});
+  I.now=combat(now);I.pre=combat(before);control(dt);I.pre=before;I.now=now
+ }
+ if(G.stop>0){const skip=Math.min(G.stop,dt);G.stop-=skip;dt-=skip}
+ const steps=Math.ceil(dt/.034);
+ for(let i=0;i<steps;i++){
+  const t=dt/steps;G.time+=t;
+  if(m.phase==='ready'){
+   m.cool-=t;
+   P.salute=e.salute=m.cool>.19?Math.sin(Math.PI*clamp((m.cool-.19)/((m.score[0]+m.score[1]) ? .67 : 1.17),0,1)):0;
+   if(m.cool<=0){m.phase='live';P.salute=e.salute=0;snd(1740,.194,.27)}
+  }else if(m.phase==='live'){
+   stepP(t);listBounds(P);
+   if(m.phase==='live')stepRival(t);
+   // Separate bodies at close quarters, including after a long dodge.
+   const dx=P.x-e.x,dz=P.z-e.z,dist=hyp(dx,dz);
+   if(dist<.736){
+    const a=Math.atan2(dz,dx),h=(.736-dist)/2;
+    move(e,-Math.cos(a)*h,-Math.sin(a)*h);move(P,Math.cos(a)*h,Math.sin(a)*h)
+   }
+   listBounds(P);listBounds(e)
+  }else{
+   m.cool-=t;P.spd=e.spd=0;P.tilt=0;
+   const loser=m.by?e:P;
+   loser.hurt=Math.max(0,loser.hurt-t);loser.recoil=Math.max(0,loser.recoil-t*.66);
+   const recoil=dt=>.427*ease(dt/.345);
+   const push=recoil(.95-m.cool)-recoil(.95-m.cool-t);
+   move(loser,-Math.cos(loser.yaw)*push,-Math.sin(loser.yaw)*push);listBounds(loser);
+   if(P.sw)advanceCut(t*.72);e.str-=t*.61;
+   if(G.result)G.result.t-=t;
+   if(m.cool<=0)return Math.max(...m.score)===firstTo?finishBout():readyBout(false)
+  }
+  advanceBody(P,t);advanceBody(e,t);fx(t);
+  if(rings.length)rings=[];
+  const blend=1-Math.exp(-t*6.87);
+  cam.x=lerp(cam.x,(P.x+e.x)/2,blend);cam.z=lerp(cam.z,(P.z+e.z)/2,blend);
+  cam.s=lerp(cam.s,fieldSize(),blend)
+ }
+}
 
 /* ---------- practice yard ---------- */
 // Keep the post out of the enemy list, quest counts, AI, and loot tables.
@@ -6314,6 +6809,7 @@ const handling={
  axe:{length:.73,time:1.14,point:.71,opener:'H',chop:1.39},
  falchion:{length:.845,time:1.06,point:1.04,cut:1.13},
  sword:{length:.959,time:1,point:1.34},
+ thorn:{length:1.02,time:.903,point:1.51},
  longsword:{length:1.181,time:1.18,point:1.21,cut:1.09},
  spear:{length:1.553,time:.865,point:1.32,opener:'T',cut:.73,chop:.88},
  bill:{length:1.817,time:1.29,point:1.02,chop:1.28},
@@ -6563,10 +7059,11 @@ function control(dt){ // reads input once per frame
  const[wx,wz]=s2w(I.mx,I.my);let m=hyp(I.mx,I.my);
  if(P.hold>0&&!awheel){P.hold-=dt;if(m<.3)P.hold=0;else m=0}
  if(awheel){const l=awheel.l;if(I.dev==='kb'&&I.aim&&!m)awheel.i=Math.round((Math.atan2(I.ax,I.ay)+TAU)/(TAU/l.length))%l.length;if(m>.4){const a=Math.atan2(I.mx,I.my);awheel.i=Math.round((a+TAU)/(TAU/l.length))%l.length}if(hit('b')){awheel=null;aUsed=1}else if(!I.now.a){const f=l[awheel.i];awheel=null;P.hold=.6;aUsed=0;f&&f[1]()}m=0}
- else if(!bashKey&&!(P.archery&&(P.nock||I.now.rt))){tgt=targets();
+ else if(!meet&&!bashKey&&!(P.archery&&(P.nock||I.now.rt))){tgt=targets();
   if(hit('a'))aUsed=0;
   if(I.now.a&&I.t.a>.32&&!aUsed&&tgt&&!P.chan){const l=opts(tgt);if(l.length>1){awheel={l,i:0,o:tgt};m=0}}
   if(rel('a')&&!awheel){if(!aUsed&&can){if(P.chan)P.chan=null;else if(tgt)opts(tgt)[0][1]();else if(P.arms)putDown()}aUsed=0}}
+ if(meet&&meet.phase!=='live')return;
  if(busy&&m>.3)P.chan=null;
  if(can&&!(P.chan&&!P.chan.mv)&&!awheel){P.wx=m?wx:0;P.wz=m?wz:0;P.tilt=Math.min(1,m)}
  if(P.archery)bowInput(can&&!P.row&&!awheel);
@@ -6666,6 +7163,7 @@ function hitE(e,d){const back=Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>
   if(!d.ranged){P.rec=.25;if(P.sw&&P.cut)P.cut.blocked=true}
   spark(e);if(e.st==='wary')e.st='fight';return false
  }
+ if(e.duel){listsPoint(true,d.pierce?'Riposte':hook?'Hook':breakGuard?'Guard break':d.thrust?'Thrust':'Cut');return true}
  const exposure=back?(d.kind==='knife'?2.85:1.65):e.stag>0&&!d.pierce?1.22:1;
  const m=d.d*exposure*(1-protection(e)*(1-(style.pierce||0))/100);
  const damage=Math.round(m*(hook||breakGuard?.5:1));
@@ -6705,6 +7203,7 @@ function hitP(e){if(!levelWithHero(e)||P.dodge>0.02)return;if(Math.abs(angd(e.ya
   if(P.st>=cost){
    P.st-=cost;P.blockTime=.2;
    if(parry){
+    if(armed()?.k==='thorn')P.st=Math.min(100,P.st+18);
     e.stag=1.19;e.str=0;e.recoil=.29;P.parry=.96;P.counter=e;P.guardStart=1;
     P.deflection=.315;P.deflectSide=e.side==='L'?-1:e.side==='R'?1:0;
     const point={x:P.x+.57*Math.cos(P.yaw),z:P.z+.57*Math.sin(P.yaw)};
@@ -6722,6 +7221,7 @@ function hitP(e){if(!levelWithHero(e)||P.dodge>0.02)return;if(Math.abs(angd(e.ya
  if(practice){
   resultAt(e,P.guardStart<.65?'Too early':'Missed');snd(185,.14,.25);return
  }
+ if(e.duel){listsPoint(false,e.poke?'Thrust':'Cut');return}
  const w=weaponOf(e),stats=IT[w].wep;
  const range=hyp(P.x-e.x,P.z-e.z);
  const force=(e.k==='looter'?.71:.76)*stats.d*(stats.r>2&&range<1.14?.53:1);
@@ -6909,7 +7409,7 @@ function weapon(b,i,lit){if(!i)return;const m=(t,s,c,f=0)=>dB.add(mul(mul(b,T(..
   ring(.495,.113,.167,iron);
   for(let n=0;n<6;n++)flange.add(mul(b,RX(n*Math.PI/3)),n%2?steel:bright,2);
   joint.add(model(b,[.606,0,0],[.076,.077,.077]),gilt,2)
- }else if(k==='falchion'||k==='sword'||k==='longsword'){
+ }else if(k==='falchion'||k==='sword'||k==='longsword'||k==='thorn'){
   const wide=k==='falchion',long=k==='longsword';
   const pommel=long?-.316:-.154;
   for(let i=0;i<(long?10:6);i++)m([pommel+.035+i*.039,0,0],[.04,.049,.048],i%2?timber:wd);
@@ -6921,6 +7421,15 @@ function weapon(b,i,lit){if(!i)return;const m=(t,s,c,f=0)=>dB.add(mul(mul(b,T(..
   blade.add(mul(edge,S(wide?1.95:long?1.59:1.37,len,1)),[.79,.855,.91],2);
   m([.393,0,0],[.491,.017,.044],steel);
   m([.155,0,0],[.069,.101,.065],bright);
+  if(k==='thorn'){
+   for(const q of [-1,1]){
+    const bough=mul(mul(b,T(.148,q*.135,0)),RZ(q*.755));
+    dB.add(model(bough,[.031,0,0],[.127,.034,.057]),gilt,2)
+   }
+   m([.277,0,0],[.239,.022,.052],brass);
+   joint.add(model(b,[.118,0,0],[.088,.099,.088]),wine,2);
+   ring(-.16,.096,.029,gilt)
+  }
  }
  else if(k=='cudgel'){shaft(-.09,.635,.065,timber);ring(.485,.131,.281,oak);ring(.381,.14,.045,steel);ring(.588,.142,.05,steel);joint.add(model(b,[.63,0,0],[.128,.139,.136]),timber,WOOD|2)}else if(k=='torch'){m([.22,0,0],[.6,.06,.06],wd);if(lit){
   m([.483,0,0],[.125,.106,.105],iron);
@@ -7562,7 +8071,8 @@ function human(e,o){
  const raise=arch?.lift||0,tension=arch?.pull||0;
  const pose=attackPose(e,o),combat=!o.preview&&(hero?P.drawn:o.guard);
  const stance=(motion?.armed??(combat?1:0))*(1-groundContact);
- const guard=(motion?.guard??(o.guard?1:0))*(1-ease(fall*4));
+ const exhibiting=(hero||e.duel)&&(meet?.phase==='entry'||meet?.phase==='result');
+ const guard=exhibiting?0:(motion?.guard??(o.guard?1:0))*(1-ease(fall*4));
  const direction=motion?.side??0,pivot=(motion?.turn||0)*(1-groundContact);
  const evade=!o.preview&&hero&&P.dodge>0?Math.sin(Math.PI*P.dodge/.34):0;
  const shock=o.preview?0:hero?P.hurt/.5:(e.recoil||0)/.29;
@@ -8095,7 +8605,7 @@ function human(e,o){
  sword=blend(sword,[.18,.264,.47,.43,.36,.54],flinch*.79+evade*.46);
  const draw=arch?0:hero&&!title&&!o.preview?Math.max(motion?.equip??stance,pose.power,guard,bash):1;
  // Reach to the belt, draw out along the scabbard, then bring the tip forward.
- const bladeWorn=hero&&e.R&&['sword','falchion','knife','longsword'].includes(e.R.k)&&!o.preview;
+ const bladeWorn=hero&&e.R&&['sword','falchion','knife','longsword','thorn'].includes(e.R.k)&&!o.preview;
  const gripAtBelt=[.117,.141,.242,Math.PI-.08,-.84,0];
  if(bladeWorn&&draw<1){
   const clear=ease((draw-.22)/.47),present=ease((draw-.62)/.38);
@@ -8118,6 +8628,9 @@ function human(e,o){
   const loose=arch.flight?ease(arch.flight/.115):0;
   sword=[...blend(hand,arch.flight?[.129-.23*loose,.673,.116+.096*loose]:[.429-.307*tension,.618+.065*tension,.116],raise),0,0,0]
  }
+ if(o.cheer)sword=blend(sword,[.223,.997,.412,0,0,0],o.cheer);
+ if(exhibiting&&!staff)sword=two?[.409,.279,.131,-.365,.912,.294]:[.277,.06,.327,-.096,1.038,.172];
+ if(e.salute)sword=blend(sword,[.398,.447,.206,.013,1.372,.35],e.salute);
  if(o.dead)sword=blend(sword,[-.048,.027,.623,0,0,0],ease(fall/.67));
  const pair=two&&!arch&&!tossing&&showing&&draw>.22?pairedGrip(sword,kind,trunk,hip,breath):null;
  if(pair)for(let i=0;i<3;i++)sword[i]=lerp(sword[i],pair.grip[i],ease((draw-.22)/.41));
@@ -8152,6 +8665,8 @@ function human(e,o){
  off=blend(off,[.196,.201,-.422],flinch*.69+evade*.46);
  if(o.lit&&!pair)off=[.412,.313,-.361];
  if(o.busy)off=[.415,.226,-.124];
+ if(o.cheer)off=blend(off,[.406,.862,-.386],o.cheer);
+ if(exhibiting)off=[.217,.067,-.319];
  if(o.dead)off=blend(off,[-.044,.214,-.716],ease(fall/.79));
  // Reach behind the left shoulder and bring the shield round the elbow.
  const transfer=ease((draw-.21)/.79);
@@ -8407,8 +8922,13 @@ function render(){
  CH=Math.max(1,Math.round(scale));CW=Math.max(1,Math.round(scale*innerWidth/innerHeight));
  if(cv.width!=CW||cv.height!=CH){cv.width=CW;cv.height=CH}
  if(P.inspect?.preview)return renderArmor();
- const asp=CW/CH,pi=mode==="title"?.38:.607,cp=Math.cos(pi),sp=Math.sin(pi),f=[-Math.cos(cam.yaw)*cp,-sp,-Math.sin(cam.yaw)*cp],e=[cam.x-f[0]*45,P.y*.747+(mode==="title"&&asp<.8?-.12:.8)-f[1]*45,cam.z-f[2]*45];
+ const portraitBout=meet?.phase==='entry'||meet?.phase==='result';
+ const asp=CW/CH,pi=portraitBout?.284:mode==="title"?.38:.607,cp=Math.cos(pi),sp=Math.sin(pi),f=[-Math.cos(cam.yaw)*cp,-sp,-Math.sin(cam.yaw)*cp],e=[cam.x-f[0]*45,P.y*.747+(mode==="title"&&asp<.8?-.12:.8)-f[1]*45,cam.z-f[2]*45];
  const vs=Math.max(cam.s,cam.s*.85/asp);VP=viewM(e,f,[vs*asp,vs]);
+ if(portraitBout){
+  if(innerWidth<=768&&innerHeight>=innerWidth)VP[13]+=.58;
+  else VP[12]-=.49
+ }
  if(!P.inspect&&mode!=='title')VP[13]-=cam.rise/vs;
  if(P.inspect&&innerWidth/innerHeight>.89){
   VP[12]+=VP[0]*(cam.x-P.x)+VP[8]*(cam.z-P.z)-panelFraction();
@@ -8449,13 +8969,14 @@ function render(){
  lampPos=null;
  if(!below&&hyp(P.x-hearth.x,P.z-hearth.z)<28)firelight();
  else{fire.k=halos.k=0;torchLight=null;hearthLight=[-100,-100,-100,.01,0,0,0]}
+ drawCrowd();
  siteEffects();
  if(!below&&hyp(P.x-trainer.x,P.z-trainer.z)<30)drawTrainer();drawKnives();drawFlights();
  if(area==='vale'&&hyp(P.x-reeve.x,P.z-reeve.z)<30)human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
  for(const v of people)if(hyp(v.x-P.x,v.z-P.z)<21&&los(P.x,P.z,v.x,v.z))human(v,{legs:[.28,.219,.175],tun:v.coat,hood:v.hood,sack:v.bundle?6:0,lean:v.prisoner&&!v.escaping?.136:0});
- human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:burningTorch(),busy:P.chan||P.row,lean:P.row?.5:0});
- for(const q of E)if(q.vis>.35){human({...q,R:mk(weaponOf(q))},{legs:q.k=='looter'?[.3,.25,.2]:[.25,.22,.22],tun:q.k=='looter'?[.42,.35,.2]:[.45,.17,.13],hood:q.k=='looter'?[.3,.27,.2]:[.33,.14,.12],side:mir(q.wind||q.str>0?q.side:q.gs),wind:q.wind,str:q.str,guard:!q.archery&&['fight','wary'].includes(q.st),blood:q.hp<30?3:q.hp<60&&q.k!='looter'?1:0,limp:q.hp<30,sw:0,shv:0,lean:q.stag>0?-.3:0});
-  if(!q.archery&&!trainer.drill&&q.st=='fight'&&hyp(q.x-P.x,q.z-P.z)<6){if(q.wind)mark(P,q,q.side,[1,.25,.12],1);else if(q.stag<=0)mark(P,q,q.gs,[.75,.75,.7]);}}
+ if(!portraitBout||meet.phase==='result'&&meet.won)human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:burningTorch(),busy:P.chan||P.row,lean:P.row?.5:0});
+ for(const q of E)if(q.vis>.35&&(!portraitBout||meet.phase==='entry'||!meet.won)){human({...q,R:mk(weaponOf(q))},{legs:q.k=='looter'?[.3,.25,.2]:[.25,.22,.22],tun:q.k=='looter'?[.42,.35,.2]:[.45,.17,.13],hood:q.k=='looter'?[.3,.27,.2]:[.33,.14,.12],side:mir(q.wind||q.str>0?q.side:q.gs),wind:q.wind,str:q.str,guard:!q.archery&&['fight','wary'].includes(q.st),blood:q.hp<30?3:q.hp<60&&q.k!='looter'?1:0,limp:q.hp<30,sw:0,shv:0,lean:q.stag>0?-.3:0});
+  if(!portraitBout&&!q.archery&&!trainer.drill&&q.st=='fight'&&hyp(q.x-P.x,q.z-P.z)<6){if(q.wind)mark(P,q,q.side,[1,.25,.12],1);else if(q.stag<=0)mark(P,q,q.gs,[.75,.75,.7]);}}
  if(P.guard&&P.lock){const l=P.lock,a=Math.atan2(l.z-P.z,l.x-P.x);const far={x:P.x-Math.cos(a),z:P.z-Math.sin(a)};mark(far,P,P.side,[.95,.72,.3],P.gT<.28)}
  if(P.listen)for(const r of rings)if(r.src!='P'){const d=hyp(r.x-P.x,r.z-P.z);if(d<18){const k=r.t/.9*2+.3;for(let i=0;i<14;i++){const a=i/14*TAU;dB.add(box(r.x+Math.cos(a)*k,.3,r.z+Math.sin(a)*k,.07,.07,.25,a),[.95,.85,.6].map(v=>v*(1-r.t*.8)),8)}}}
  for(const p of parts)pB.add(box(p.x,p.y,p.z,p.s,p.s,p.s,p.t*3),p.c,p.f||2);
@@ -8466,6 +8987,7 @@ function render(){
  if(G.sleep){for(let i=0;i<3;i++)ac[i]*=.4}
  const lf=sd.map(v=>-v),le=[P.x+sd[0]*45,P.y+sd[1]*45,P.z+sd[2]*45],LP=viewM(le,lf,[24,24]);
  const L=[hearthLight];if(torchLight)L.push(torchLight);if(dl<.5)L.push([P.x,P.y+2,P.z,3.6,.16,.17,.22]);
+ if(meet&&dl<.74)L.push([field.x,6,field.z,13,.267,.35,.51]);
  if(lampPos){
   const intensity=H?.89:lerp(1.16,.19,dl);
   L.push([...lampPos,(H?7:9.4)*(.985+.015*Math.sin(G.time*7)),intensity,intensity*.72,intensity*.38]);
@@ -8595,7 +9117,7 @@ function duelHud(){
   const cue=e.nock?(e.nock.fixed?'Step aside':shielding()?'Raise your shield':'Keep moving'):e.wind&&e.wind<=parrySpan()?'Parry now':e.wind?e.poke?'Thrust':['Left','Right','High'][['L','R','H'].indexOf(e.side)]+' strike':
     P.parry>0&&e===P.counter?GL[I.dev].rt+' · Riposte':e.stag>0?'Exposed':'';
   line='<div class="enemy">'+(e.title||(e.k==='looter'?'Highwayman':'Deserter'))+
-   '<div class="health"><i style="width:'+Math.ceil(life*100)+'%"></i></div>'+
+   (e.duel?'<br>':'<div class="health"><i style="width:'+Math.ceil(life*100)+'%"></i></div>')+
    (e.wind?timingBar(e):'')+
    (cue?'<span class="'+(e.wind||e.nock?'warning':'opening')+'">'+cue+'</span>':'')+'</div>'
  }
@@ -8605,7 +9127,7 @@ function duelHud(){
  }
  html('duel',line+bowThreats()+bowSight())
 }
-function hud(){duelHud();const play=mode=='play';
+function hud(){if(meet){listsHud();return}duelHud();const play=mode=='play';
  pinHud(play);
  cv.style.cursor=play&&I.dev==='kb'&&P.drawn?(P.archery&&P.nock?'none':'crosshair'):'default';
  const battle=P.drawn,health=Math.max(0,Math.ceil(P.hp));
@@ -8916,7 +9438,7 @@ function itemArt(k,compact=false){
      line('M11 7 10 79M10 43H40','#e6d3a7',1.5)+path('M34 33H43V54H34Z','hide')+
      line('M34 34H43M34 51H43M16 10L13 16M16 76L13 70','gold',3)
    }
- }else if(k==='longsword'||k==='sword'||k==='falchion'||k==='knife'){
+ }else if(k==='longsword'||k==='sword'||k==='falchion'||k==='thorn'||k==='knife'){
   const short=k==='knife';
   view=short?'0 0 44 86':'0 0 54 118';
   art='<g transform="rotate(-17 27 59)">'+
@@ -8930,6 +9452,9 @@ function itemArt(k,compact=false){
   if(short){view='0 0 40 72';art='<g transform="rotate(-13 20 36)">'+path('M16 46 17 5 22 12 24 38 22 47Z','steel')+path('M10 45H29V49H22V66H16V49H10Z','hide')+line('M10 46H29M16 64H23','gold',3)+'</g>'}
   if(k==='longsword')art+='<g transform="rotate(-17 27 59)">'+path('M11 76 20 80H34L44 76 47 81 30 85H24L8 81Z','iron')+
    line('M26 21V70','#fff7d1',1.6)+stud(27,79,3.4)+path('M24 76V66H30V76Z','gold')+'</g>';
+  if(k==='thorn')art+='<g transform="rotate(-17 27 59)">'+line('M27 32V74','#f0bd60',1.7)+
+   path('M7 70L13 74Q17 81 27 78Q38 81 41 74L47 70L43 82L27 86L11 82Z','gold')+
+   path('M27 73L33 80 27 87 21 80Z','#b93128')+path('M27 75L30 79H24Z','#ffd78c','none')+'</g>';
  }else if(k==='throwers'){
   for(const a of [-21,0,21])art+='<g transform="rotate('+a+' 32 50)">'+path('M27 36V13L32 3 37 13V36Z','steel')+path('M31 5V34H28V13Z','#eee7dc','none')+'</g>';
   art+=path('M8 30H56L51 60H13Z','hide')+path('M8 33H56V39H8Z','gold')+line('M16 44L18 55H46L48 44','#efb666')+stud(32,39,3)
@@ -9254,7 +9779,7 @@ function readSlots(){
  newest=!manualSave||auto&&auto.stamp>manualSave.stamp?auto:manualSave
 }
 function saveGame(manual=false){
- if(!['play','pause'].includes(mode)||P.hp<=0||G.sleep)return false;
+ if(meet||!['play','pause'].includes(mode)||P.hp<=0||G.sleep)return false;
  if(!manual&&(P.chan||P.hp<32||P.dodge||P.throwing||P.sw||P.stag>0||E.some(e=>hyp(e.x-P.x,e.z-P.z)<6.4&&e.st==='fight')))return false;
  const hero={};
  for(const k of ['x','y','z','yaw','hp','st','armor','shield','R','L','B','belt','sel','sack','cloak','lit','crouch','drawn','archery','arrows','arms','look'])hero[k]=P[k];
@@ -9385,6 +9910,7 @@ function battleView(size,k,inside){
 }
 function tick(dt){readInput(dt);
  if(mode==='play'){
+  if(meet){stepLists(dt);return}
   if(P.inspect){armorControls(dt);return}
   if(shop){tradeInput(dt);return}
   if(chart){chartControls(dt);return}
@@ -9394,6 +9920,7 @@ function tick(dt){readInput(dt);
  }
  if(mode!='play')menuControls(dt);
  else{control(dt);
+  if(meet)return;
   if(G.stop>0){const pause=Math.min(G.stop,dt);G.stop-=pause;dt-=pause}
   if(P.inspect||shop)return;
   fast=G.sleep?8:1;const sl=awheel||bwheel?.35:1;const tot=dt*(G.sleep?8:sl),sub=Math.ceil(tot/.034);for(let i=0;i<sub&&mode=='play';i++)step(tot/sub)}
