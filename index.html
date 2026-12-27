@@ -118,6 +118,12 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rende
 @media(max-width:440px){#row .cell{width:35px;height:38px}#row .cells{gap:3px}#row .hint{font-size:12px}}
 #carry .cell{transition:background .14s}
 #duel{pointer-events:none}
+.bowSight{position:fixed;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #100700);color:#ffedc6}
+.bowSight.locked{color:#ffd586}
+.bowSight b{display:block;position:absolute;top:calc(100% + 3px);font:600 13px Georgia;white-space:nowrap;left:50%;transform:translateX(-50%);text-shadow:0 1px 3px #100800}
+.bowSight svg{display:block;height:100%;width:100%}
+#stance .bowstring{background:#241b12;height:4px}
+#stance .bowstring em{background:#e8bc6e;transition:none}
 .enemy,.contact{position:fixed;left:50%;transform:translateX(-50%);text-align:center;color:#ffe4b2;white-space:nowrap;text-shadow:0 2px 3px black,0 0 6px #170a06}
 .enemy{top:18px;background:linear-gradient(90deg,transparent,#1e1317eb 15%,#1e1317eb 85%,transparent);padding:6px 36px 7px;font:small-caps 19px Georgia;letter-spacing:.07em}
 .enemy .health{width:158px;border:1px solid #c69d67;background:#230f10;margin:4px auto;height:7px}
@@ -196,10 +202,9 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
  #outfit.zoomed .scene{display:flex}
  #outfit .actions .mobileView{display:block}
 }
-#outfit .purse{position:absolute;left:55.7cqw;top:6.5cqw;width:8cqw;height:12cqw;text-align:center;font-size:3.1cqw;color:#f0d396}
-#outfit .purse .art{height:8cqw;top:0}
-#outfit .purse span{position:absolute;bottom:0;width:100%;left:0}
-#outfit .well[data-key="C"] .caption{font-size:2.2cqw}
+#outfit .well:is([data-key="C"],[data-key="B"]) .caption{font-size:2.2cqw}
+#outfit .stats{gap:1.5cqw;font-size:2.67cqw}
+#outfit .stats .funds{color:#f3cc88}
 </style>
 </head>
 <body>
@@ -235,7 +240,11 @@ function armorPiece(slot,n,def,color){
  ][slot];
  return {slot,n,def,c:[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255),s:'<path d="'+paths[0]+'" fill="'+color+'" stroke="#321f1a"/><path d="'+paths[1]+'" stroke="#ffdaa0" stroke-width="1.7" fill="none"/>'}
 }
+const bowIcon='<path d="M6 2Q38 16 6 30" stroke="#dfa754" stroke-width="3" fill="none"/><path d="M6 2V30M3 16H28L24 13M28 16L24 19" fill="none" stroke="#f3e1b9"/>';
 const IT={
+ bow:{n:'Hunting bow',long:1,bow:{damage:44,draw:.76,range:16},c:[.53,.28,.105],s:bowIcon},
+ warbow:{n:'Yew war bow',long:1,bow:{damage:62,draw:.91,range:20},c:[.38,.173,.08],s:bowIcon},
+ arrows:{n:'Arrows',c:[.81,.683,.45],s:'<path d="M4 28 26 6M10 30 29 11M3 22 20 3" stroke="#f1c57f" stroke-width="1.7"/><path d="m19 2 5-1-1 6m1 0 6-5-1 8m-4 2 6-3-1 6" fill="#d5deea"/><path d="m2 23 4-4v4l-4 4m4-2 5-4v4l-5 4m4 0 5-5v4l-5 4" fill="#db653d"/>'},
  cowl:armorPiece(0,'Russet hood',1,'#ba4a30'),
  jack:armorPiece(1,'Leather jack',5,'#9e5634'),
  splints:armorPiece(2,'Steel splints',3,'#8194a3'),
@@ -268,7 +277,8 @@ const IT={
  falchion:{n:'Falchion',long:1,wep:{d:38,r:1.8,cost:16},c:[.72,.74,.77],s:'<path d="M13 20L20 3q7 6 1 14l-4 5z" fill="#c8ccd0"/><path d="M9 19l9 4M12 22l-3 7" stroke="#6b4a25" stroke-width="3"/>'},
  seal:{n:'Bailiff’s seal',c:[.93,.59,.18],s:'<path fill="#9e3826" d="M9 12h14v18l-7-5-7 5z"/><circle cx="16" cy="12" r="10" fill="#e5ad48"/><path stroke="#654124" stroke-width="3" d="M16 5v14m-6-9h12"/>'}
 };
-const mk=k=>(k==='throwers'?{k,count:4}:{k});
+const mk=k=>k==='arrows'?{k,count:4}:k==='throwers'?{k,count:4}:{k};
+const arrowBundle=count=>({k:'arrows',count});
 const ico=i=>i?`<svg viewBox="0 0 32 32">${IT[i.k].s}</svg>`:'';
 
 /* ---------- WebGL ---------- */
@@ -809,9 +819,9 @@ function rumble(a,ms){const p=padNow();if(I.dev=='pad'&&p?.vibrationActuator?.pl
 
 /* ---------- input ---------- */
 const BT=['a','b','x','y','lb','rb','lt','rt','back','start','l3','r3','up','down','left','right'];
-const KB={KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
-const GL={pad:{armor:'D-pad ↑',back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
- kb:{armor:'I',back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
+const KB={KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
+const GL={pad:{bow:'D-pad ↓',armor:'D-pad ↑',back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
+ kb:{bow:'B',armor:'I',back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
 const I={dev:'kb',mx:0,my:0,ax:0,ay:0,aim:0,now:{},pre:{},t:{}};const K={},Mo={x:0,y:0,b:{}};
 const hit=b=>I.now[b]&&!I.pre[b],rel=b=>!I.now[b]&&I.pre[b],g=b=>`<span class="key">${GL[I.dev][b]}</span>`;
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;if(mode!=='play'&&e.code==='Tab')return;if(e.target.closest?.('button')&&['Space','Enter'].includes(e.code))return;K[e.code]=1;I.dev='kb';if(KB[e.code]||e.code.startsWith('Arrow'))e.preventDefault();audio()});
@@ -851,6 +861,7 @@ addEventListener('mousedown',e=>{
   const n=[...$('carry').querySelectorAll('.cell')].indexOf(slot);
   carryT=5;
   if(n===6){openArmor()}
+  else if(n<2&&P.archery){toggleBow()}
   else if(n<2){
    if(n===0&&P.L?.k==='torch')light();
    else{[P.R,P.L]=[P.L,P.R];P.lit=0}
@@ -889,9 +900,9 @@ const reeve={t:'reeve',x:33.26,z:30.68,yaw:1.8,spd:0};
 function reset(){
  document.body.classList.remove('inspecting');
  build();tgt=awheel=null;bwheel=0;Mo.attack=Mo.raise=false;Mo.b={};
- $('check').style.opacity=0;$('toast').style.opacity=0;P={armor:[...kits.player],shield:true,x:26,z:40.6,yaw:1.78,hp:100,st:100,drawn:false,R:mk('sword'),L:null,arms:null,belt:[mk('apple'),mk('lantern'),mk('throwers'),null],sel:0,sack:[],cloak:0,crouch:0,listen:0,sw:0,rec:0,side:'H',combo:0,chain:0,buffer:0,parry:0,guardStart:1,parryCD:0,deflection:0,dodge:0,stag:0,shv:0,walk:0,spd:0,row:null,chan:null,lit:0,hurt:0,gT:0};
+ $('check').style.opacity=0;$('toast').style.opacity=0;P={armor:[...kits.player],shield:true,x:26,z:40.6,yaw:1.78,hp:100,st:100,drawn:false,B:mk('bow'),arrows:12,archery:false,nock:null,loose:0,R:mk('sword'),L:null,arms:null,belt:[mk('apple'),mk('lantern'),mk('throwers'),null],sel:0,sack:[],cloak:0,crouch:0,listen:0,sw:0,rec:0,side:'H',combo:0,chain:0,buffer:0,parry:0,guardStart:1,parryCD:0,deflection:0,dodge:0,stag:0,shv:0,walk:0,spd:0,row:null,chan:null,lit:0,hurt:0,gT:0};
  for(const k of ['knife','bread','linen','herbs'])toSack(mk(k));
- G={knives:[],h:15,day:1,time:0,killed:0,spared:0,looted:0,cause:'',quest:0,sleep:0};E=[];parts=[];rings=[];says=[];decals=[];fast=1;cam.ty=cam.yaw=3*Math.PI/4;cam.x=P.x;cam.z=P.z;cam.s=3.57*zoom;
+ G={flights:[],knives:[],h:15,day:1,time:0,killed:0,spared:0,looted:0,cause:'',quest:0,sleep:0};E=[];parts=[];rings=[];says=[];decals=[];fast=1;cam.ty=cam.yaw=3*Math.PI/4;cam.x=P.x;cam.z=P.z;cam.s=3.57*zoom;
  spawn('looter',44,33);spawn('deserter',32,20);spawn('looter',17.9,24);carryT=6}
 function spawn(k,x,z){E.push({k,x,z,armor:[...kits[k]],yaw:R(0,6),hp:k=='looter'?60:100,st:'patrol',w:R(0,2),path:[],rp:0,al:0,walk:0,spd:0,side:'H',gs:'H',gt:1,wind:0,cd:.6,stag:0,last:{x,z},t:0,vis:0,step:0,bash:0})}
 const night=()=>G.h<6.5||G.h>=18.5;
@@ -900,18 +911,18 @@ function toast(t,d=3){$('toast').innerHTML=t;$('toast').style.opacity=1;toastT=d
 function say(e,t,d=2.4){says=says.filter(s=>s.e!=e);says.push({e,t,d})}
 function noise(x,z,r,src){rings.push({x,z,r,t:0,src});if(src=='P')for(const e of E)if(e.st!='leave'&&e.st!='dead'&&e.st!='fight'&&e.st!='wary'&&e.st!='flee'&&hyp(e.x-x,e.z-z)<r){if(e.st!='seek')say(e,pick(['What was that?','Who goes?','Hm?']));e.st='seek';e.last={x,z};e.t=4;e.path=[];e.rp=0}}
 /* carrying */
-const armed=()=>!P.drawn||P.arms?null:P.R&&IT[P.R.k].wep?P.R:null;
+const armed=()=>!P.drawn||P.archery||P.arms?null:P.R&&IT[P.R.k].wep?P.R:null;
 function drop(i,x=P.x,z=P.z){if(i)ground.push({t:'item',i,x:x+R(-.25,.25),z:z+R(-.25,.25)})}
 // A tool only works while it occupies one of the four belt slots.
 const worn=k=>P.belt.find(item=>item?.k===k);
-const hasLight=()=>!!(P.lit||worn('lantern')?.on);
+const hasLight=()=>!!(P.lit&&!P.archery||worn('lantern')?.on);
 const protection=e=>e.armor.reduce((sum,k)=>sum+(IT[k]?.def||0),0);
 const armorKey=()=>I.dev==='pad'?'D-pad ↑':'I';
 function compareArmor(d){
  const old=IT[P.armor[d.slot]];
  return slots[d.slot]+' · '+d.def+'% protection · '+(!old?'Empty slot':old===d?'Already worn':'Wearing '+old.n+' ('+old.def+'%)')
 }
-const gearHint=i=>i?i.k==='throwers'?i.count+'/4 · Walk over knives to recover them.':IT[i.k].def?compareArmor(IT[i.k]):IT[i.k].tip||(IT[i.k].heal?'Restores '+IT[i.k].heal+' health.':''):'';
+const gearHint=i=>i?i.k==='arrows'?i.count+' for your quiver':IT[i.k].bow?IT[i.k].bow.damage+' damage · '+IT[i.k].bow.range+' m range':i.k==='throwers'?i.count+'/4 · Walk over knives to recover them.':IT[i.k].def?compareArmor(IT[i.k]):IT[i.k].tip||(IT[i.k].heal?'Restores '+IT[i.k].heal+' health.':''):'';
 function lamp(){
  const item=worn('lantern');
  if(!item)return toast('Equip the lantern on your belt first.',2);
@@ -977,6 +988,7 @@ function toSack(i){
  P.sack.push(i);return true
 }
 function toBelt(i){
+ if(IT[i.k].bow||i.k==='arrows')return false;
  const s=P.belt.indexOf(null);
  if(s<0||IT[i.k].def||i.k==='cloak'||i.k==='shield')return false;
  P.belt[s]=i;return true
@@ -984,6 +996,16 @@ function toBelt(i){
 const shielding=()=>P.shield&&!P.L;
 const packCount=()=>P.sack.reduce((n,i)=>{const [w,h]=footprint(i.k);return n+w*h},0);
 function take(i,bulk=false){carryT=5;const d=IT[i.k];
+ if(i.k==='arrows'){
+  P.arrows+=i.count;
+  toast('Recovered '+i.count+(i.count===1?' arrow':' arrows')+' · '+P.arrows+' in quiver',2.3);
+  snd(1280,.18,.13);return true
+ }
+ if(d.bow){
+  if(!P.B){P.B=i;toast(d.n+' equipped',2);return true}
+  if(toSack(i)){toast(d.n+' in backpack',2);return true}
+  toast('Make room in your pack first.',2);return false
+ }
  if(d.def){
   const old=P.armor[d.slot],equip=!old||!bulk||d.def>IT[old].def;
   if((!equip||old)&&!toSack(equip?mk(old):i)){
@@ -1003,7 +1025,7 @@ function take(i,bulk=false){carryT=5;const d=IT[i.k];
  }
  if(i.k==='seal'){G.quest=2;toast('The bailiff’s seal. Return it to Hugh at the well.',5);return true}
  if(i.k=='cloak'&&!P.cloak){P.cloak=1;toast('You pull the wool cloak around you.');return true}
- if(d.bulky){if(P.arms){toast('Your arms are full.');return false}P.prev=[P.R,P.L];for(const q of[P.R,P.L])if(q&&!toBelt(q)&&!toSack(q))drop(q);if(P.L?.k=='torch')P.lit=0;P.R=P.L=null;P.arms=i;return true}
+ if(d.bulky){if(P.arms){toast('Your arms are full.');return false}lowerBow();P.prev=[P.R,P.L];for(const q of[P.R,P.L])if(q&&!toBelt(q)&&!toSack(q))drop(q);if(P.L?.k=='torch')P.lit=0;P.R=P.L=null;P.arms=i;return true}
  if(d.wep&&!P.arms){if(i.k==='torch'&&toBelt(i))return true;if(!P.R){P.R=i;return true}}
  if(!d.wep&&i.k!='coin'&&!P.belt.some(b=>b?.k==i.k)&&toBelt(i))return true;
  if(toSack(i)||toBelt(i))return true;
@@ -1013,6 +1035,7 @@ function putDown(){const i=P.arms;if(!i)return;P.arms=null;drop(i,P.x+Math.cos(P
 function redraw(){if(!P.prev)return;P.prev.forEach((q,n)=>{const b=P.belt.indexOf(q);if(q&&b>=0&&!(n?P.L:P.R)){P.belt[b]=null;n?P.L=q:P.R=q}});P.prev=null}
 function chan(label,dur,fn,o={}){P.chan={label,dur,fn,t:0,...o}}
 function useItem(i,rm,clicked=false){const d=IT[i.k];carryT=4;
+ if(d.wep)lowerBow();
  if(d.gear){
   if(!P.belt.includes(i)){
    if(worn(i.k))return toast('Already equipped.',1.3);
@@ -1037,7 +1060,7 @@ function useItem(i,rm,clicked=false){const d=IT[i.k];carryT=4;
  else if(i.k=='torch'){if(P.arms)return toast('Your arms are full.');rm();const o=P.L;P.L=i;if(o)toBelt(o)||toSack(o)||drop(o);P.lit=1}
  else if(d.wep){if(P.arms)return toast('Your arms are full.');rm();const o=P.R;P.R=i;P.drawn=true;if(o)toBelt(o)||toSack(o)||drop(o)}
  else toast(i.k=='coin'?'A few pennies might persuade a highwayman to let you pass.':'You already wear one.')}
-function light(){if(P.lit){P.lit=0;if(P.L?.k==='torch'&&toBelt(P.L))P.L=null;carryT=3;return}if(P.R?.k=='torch'&&!P.L){P.L=P.R;P.R=null}if(P.L?.k!='torch'){const b=P.belt.findIndex(i=>i?.k=='torch');if(b<0||P.arms)return toast(P.arms?'Your arms are full.':'You have no torch.');const o=P.L;P.L=P.belt[b];P.belt[b]=o}P.lit=1;carryT=3;snd(1500,.4,.15)}
+function light(){lowerBow();if(P.lit){P.lit=0;if(P.L?.k==='torch'&&toBelt(P.L))P.L=null;carryT=3;return}if(P.R?.k=='torch'&&!P.L){P.L=P.R;P.R=null}if(P.L?.k!='torch'){const b=P.belt.findIndex(i=>i?.k=='torch');if(b<0||P.arms)return toast(P.arms?'Your arms are full.':'You have no torch.');const o=P.L;P.L=P.belt[b];P.belt[b]=o}P.lit=1;carryT=3;snd(1500,.4,.15)}
 /* interactions */
 function talkToHugh(){
  reeve.yaw=Math.atan2(P.z-reeve.z,P.x-reeve.x);
@@ -1101,6 +1124,7 @@ function nearPost(range){
  return hyp(P.x-trainer.x,P.z-trainer.z)<=range&&los(P.x,P.z,trainer.x,trainer.z)
 }
 function startDrill(){
+ lowerBow();
  if(!nearPost(2.08)||P.arms||P.sw||P.chan)return;
  P.drawn=true;P.toggle=false;P.ty=Math.atan2(trainer.z-P.z,trainer.x-P.x);
  Object.assign(trainer,{drill:true,delay:.86,wind:0,str:0,stag:0,parries:0,hits:0});
@@ -1136,7 +1160,7 @@ function stepTrainer(dt){
 function strikePost(c,damage){
  const d=trainer;
  d.hits++;d.recoil=.54;d.twist=c.dir==='L'?1:c.dir==='R'?-1:0;
- const name=c.dir==='K'?'Knife':c.riposte?'Riposte':c.thrust?'Thrust':c.dir==='B'?'Bash':c.dir==='H'?'Overhead':c.dir==='L'?'Left cut':'Right cut';
+ const name=c.dir==='A'?'Arrow':c.dir==='K'?'Knife':c.riposte?'Riposte':c.thrust?'Thrust':c.dir==='B'?'Bash':c.dir==='H'?'Overhead':c.dir==='L'?'Left cut':'Right cut';
  resultAt(d,name+(damage?' · '+Math.round(damage):''),c.riposte);
  snd(123,.25,.78);snd(550,.12,.36);rumble(.5,91);
  for(let i=0;i<7;i++)parts.push({x:d.x,y:1.3,z:d.z,vx:R(-1.4,1.4),vy:R(.2,1.5),vz:R(-1.4,1.4),t:.31,s:.032,c:[.95,.66,.29],f:2})
@@ -1168,7 +1192,7 @@ function beginThrow(fromBelt=false){
  }
  if(trainer.drill)target=trainer;
  if(target)yaw=Math.atan2(target.z-P.z,target.x-P.x);
- P.throwing={t:0,pouch,target,yaw};P.ty=yaw;P.st-=10;P.chain=P.buffer=0;
+ lowerBow();P.throwing={t:0,pouch,target,yaw};P.ty=yaw;P.st-=10;P.chain=P.buffer=0;
  P.guard=false;P.guardStart=1;P.drawn=true;tgt=null
 }
 function releaseKnife(a){
@@ -1233,6 +1257,142 @@ function stepKnives(dt){
   G.knives.splice(i,1);q.pouch.count++;carryT=3;
   snd(1800,.104,.2,null,null,5);toast('Knife recovered · '+q.pouch.count+'/4',1.25)
  }
+}
+
+/* ---------- archery ---------- */
+// Bow and quiver travel with the melee set. Putting the bow down never
+// deletes the items that were in the hands before it was drawn.
+function lowerBow(){
+ P.archery=false;P.nock=P.bowAim=null;P.loose=0;P.queueShot=false
+}
+function toggleBow(){
+ if(P.arms||P.sw||P.shv>0||P.chan||P.stag>0||P.dodge||P.throwing||P.row||awheel||bwheel)return;
+ if(P.archery){lowerBow();P.drawn=true;snd(760,.23,.145);return}
+ if(!P.B){
+  const i=P.sack.findIndex(i=>IT[i.k].bow);
+  if(i<0)return toast('Equip a bow in your inventory.',2);
+  P.B=P.sack.splice(i,1)[0]
+ }
+ if(trainer.drill)stopDrill();
+ P.drawn=P.archery=true;P.guard=P.toggle=false;P.parry=P.deflection=P.chain=P.buffer=0;
+ P.guardStart=1;P.lock=null;P.bowAim=null;P.loose=0;P.queueShot=false;
+ carryT=4;snd(710,.16,.135);
+ if(!G.bowHint){
+  G.bowHint=true;
+  toast('Hold '+GL[I.dev].rt+' to draw. Release to shoot. '+GL[I.dev].lt+' cancels.',4)
+ }
+}
+function drawPower(){
+ return P.nock&&P.B?ease((P.nock.t-.095)/(IT[P.B.k].bow.draw-.095)):0
+}
+function sightBow(){
+ const [x,z]=s2w(I.ax,I.ay),stick=I.aim&&hyp(x,z)>.12;
+ const yaw=stick?Math.atan2(z,x):P.ty??P.yaw;
+ const cursor=I.dev==='kb'&&Mo.moved&&!K.ArrowLeft&&!K.ArrowRight&&!K.ArrowDown&&!K.ArrowUp;
+ const range=IT[P.B.k].bow.range;
+ let target=null,score=1;
+ for(const e of [...E,trainer]){
+  if(e!==trainer&&(e.vis<.32||e.st==='dead'))continue;
+  const dx=e.x-P.x,dz=e.z-P.z,d=hyp(dx,dz);
+  if(d>range+.3||d<.25||!los(P.x,P.z,e.x,e.z))continue;
+  const angle=Math.abs(angd(yaw,Math.atan2(dz,dx)));
+  let error=angle/(cursor?.105:stick?.251:.42)+.008*d;
+  if(cursor){
+   const [sx,sy]=proj(e.x,1.01,e.z);
+   const h=Math.abs(proj(e.x,1.97,e.z)[1]-sy);
+   const gap=hyp(sx-Mo.x,Math.max(0,Math.abs(sy-Mo.y)-h));
+   error=Math.min(error,gap/Math.max(26,h*.78)+.0007*d)
+  }
+  if(error<score){score=error;target=e}
+ }
+ return {target,yaw:target?Math.atan2(target.z-P.z,target.x-P.x):yaw}
+}
+function bowInput(can){
+ P.guard=false;P.lock=null;P.guardStart=1;
+ P.bowAim=sightBow();
+ if(can)P.ty=P.bowAim.yaw;
+ if(!can||I.now.lt||hit('b')||I.now.lb||P.chan){
+  if(P.nock)snd(350,.19,.064);
+  P.nock=null;P.queueShot=false;return
+ }
+ if(hit('rt'))P.queueShot=true;
+ if(P.queueShot&&!P.nock&&P.loose<=.015){
+  P.queueShot=false;
+  if(P.arrows<=0)return toast('Quiver empty. Collect missed arrows or search fallen enemies.',2.4);
+  if(P.st<9)return toast('Catch your breath.',1);
+  P.nock={t:0,release:false};P.listen=0;snd(920,.31,.095,null,null,3)
+ }
+ if(P.nock&&!I.now.rt)P.nock.release=true
+}
+function looseArrow(power){
+ const stats=IT[P.B.k].bow,speed=13+power*16,range=4+(stats.range-4)*power;
+ const {target,yaw}=P.bowAim;
+ let dx=Math.cos(yaw)*range,dz=Math.sin(yaw)*range;
+ if(target&&(target===trainer||E.includes(target))){
+  // Estimate the crossing point before the string leaves the fingers.
+  // The arrow has no steering once it is in flight.
+  dx=target.x-P.x;dz=target.z-P.z;
+  for(let i=0;i<4;i++){
+   const lead=Math.min(.78,Math.max(.01,(hyp(dx,dz)-.69)/speed));
+   dx=target.x-P.x+(target.vx||0)*lead;
+   dz=target.z-P.z+(target.vz||0)*lead
+  }
+ }
+ const angle=Math.atan2(dz,dx);
+ const t=Math.max(.064,Math.min(hyp(dx,dz),range)/speed);
+ const y=P.crouch?1.235:1.50;
+ const q={x:P.x,y,z:P.z,safeX:P.x,safeZ:P.z,yaw:angle,
+  vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,vy:4.905*t+(1.16-y)/t,
+  speed,age:0,damage:Math.round(stats.damage*(.36+.64*power)),reach:range+1.2};
+ G.flights.push(q);
+ P.arrows--;P.st=Math.max(0,P.st-6-5*power);P.loose=.44;
+ P.lastDraw=power;P.nock=null;carryT=3;
+ snd(340,.27,.49,null,null,3);snd(2080,.11,.27,null,null,2.5);
+ if(!nearPost(3))noise(P.x,P.z,3,'P');
+ advanceArrow(q,.69/speed)
+}
+function groundArrow(q,wall=false){
+ q.still=true;q.landed=G.time;q.wall=wall;
+ if(!wall){q.x=q.safeX;q.z=q.safeZ;q.y=houseAt(q.x,q.z)?.165:.079}
+ q.pitch=wall?-.075:-.18;
+ snd(wall?485:240,.165,.24,q.x,q.z,2)
+}
+function advanceArrow(q,dt){
+ const samples=Math.max(1,Math.ceil(q.speed*dt/.12)),h=dt/samples;
+ for(let n=0;n<samples&&!q.still&&!q.spent;n++){
+  const x=q.x+h*q.vx,z=q.z+h*q.vz,y=q.y+q.vy*h-4.905*h*h;
+  const tile=cell(x,z);
+  if(tile===1||tile===3||tile===2&&y<.84){groundArrow(q,true);break}
+  q.age+=h;q.vy-=9.81*h;q.x=x;q.y=y;q.z=z;
+  if(free(x,z)){q.safeX=x;q.safeZ=z}
+  if(y<.10||q.age*q.speed>q.reach){groundArrow(q);break}
+  if(y<.38||y>1.97)continue;
+  const e=E.find(e=>e.st!=='dead'&&hyp(e.x-x,e.z-z)<.344);
+  if(e){
+   const stopped=hitE(e,{ranged:true,arrow:true,d:q.damage,yaw:q.yaw,height:y})===false;
+   if(stopped)groundArrow(q);else q.spent=true;
+   break
+  }
+  if(hyp(trainer.x-x,trainer.z-z)<.35){
+   strikePost({dir:'A'},q.damage);groundArrow(q,true);break
+  }
+ }
+}
+function stepArchery(dt){
+ P.loose=Math.max(0,P.loose-dt);
+ for(let i=G.flights.length-1;i>=0;i--){
+  const q=G.flights[i];
+  if(!q.still)advanceArrow(q,dt);
+  if(q.spent){G.flights.splice(i,1);continue}
+  if(!q.still||G.time-q.landed<.3||hyp(P.x-q.x,P.z-q.z)>1.14||!los(P.x,P.z,q.x,q.z,.1))continue;
+  G.flights.splice(i,1);
+  P.arrows++;carryT=3;snd(1280,.1,.12);toast('Arrow recovered · '+P.arrows+' in quiver',1.4)
+ }
+ if(!P.nock)return;
+ const a=P.nock,bow=IT[P.B.k].bow;
+ a.t=Math.min(bow.draw,a.t+dt);
+ if(!a.strain&&a.t>.19){a.strain=true;snd(491,.46,.102,null,null,4)}
+ if(a.release&&a.t>=.236&&P.bowAim)looseArrow(drawPower())
 }
 
 /* ---------- player step ---------- */
@@ -1419,6 +1579,7 @@ function control(dt){ // reads input once per frame
   else if(hit('y')&&P.sack.length)stow(r.o);
   return
  }
+ if(hit('bow')||I.dev==='pad'&&rel('down')&&I.t.down<.42)toggleBow();
  if(hit('throw')||I.dev==='pad'&&I.now.lb&&hit('rt')){
   bwheel=0;P.ws=-1;beginThrow()
  }
@@ -1431,12 +1592,12 @@ function control(dt){ // reads input once per frame
  if(hit('back')&&!P.chan&&!awheel)P.toggle=true;
  if(P.toggle&&P.shv<=0&&!P.sw&&!P.chan&&!I.now.lt&&!awheel){
   P.toggle=false;
-  P.drawn=!P.drawn;P.chain=P.buffer=0;carryT=3;snd(P.drawn?1750:670,.19,.14,null,null,4)
+  lowerBow();P.drawn=!P.drawn;P.chain=P.buffer=0;carryT=3;snd(P.drawn?1750:670,.19,.14,null,null,4)
  }
  if((I.now.lt||hit('rt')||hit('rb'))&&!P.chan&&!awheel)P.drawn=true;
- const bashKey=P.drawn&&I.dev==='kb';
+ const bashKey=P.drawn&&!P.archery&&I.dev==='kb';
  // belt wheel: LB + right stick
- if(I.now.lb){bwheel=1;carryT=2;if(I.dev=='pad'?I.aim:hyp(I.ax,I.ay)>.3){const a=Math.atan2(I.ax,I.ay);P.ws=Math.round((a+TAU)/(TAU/5))%5}
+ if(I.now.lb){P.nock=null;P.queueShot=false;bwheel=1;carryT=2;if(I.dev=='pad'?I.aim:hyp(I.ax,I.ay)>.3){const a=Math.atan2(I.ax,I.ay);P.ws=Math.round((a+TAU)/(TAU/5))%5}
   if(hit('y')&&P.ws>=0&&P.ws<4)packSlot(P.ws);
   P.wx=P.wz=P.tilt=0;P.guard=false;return
  }else if(bwheel){bwheel=0;if(P.ws==4){P.ws=-1;if(openArmor())return}else if(P.ws>=0)P.sel=P.ws;P.ws=-1}
@@ -1444,12 +1605,14 @@ function control(dt){ // reads input once per frame
  const[wx,wz]=s2w(I.mx,I.my);let m=hyp(I.mx,I.my);
  if(P.hold>0&&!awheel){P.hold-=dt;if(m<.3)P.hold=0;else m=0}
  if(awheel){const l=awheel.l;if(I.dev==='kb'&&I.aim&&!m)awheel.i=Math.round((Math.atan2(I.ax,I.ay)+TAU)/(TAU/l.length))%l.length;if(m>.4){const a=Math.atan2(I.mx,I.my);awheel.i=Math.round((a+TAU)/(TAU/l.length))%l.length}if(hit('b')){awheel=null;aUsed=1}else if(!I.now.a){const f=l[awheel.i];awheel=null;P.hold=.6;aUsed=0;f&&f[1]()}m=0}
- else if(!bashKey){tgt=targets();
+ else if(!bashKey&&!(P.archery&&(P.nock||I.now.rt))){tgt=targets();
   if(hit('a'))aUsed=0;
   if(I.now.a&&I.t.a>.32&&!aUsed&&tgt&&!P.chan){const l=opts(tgt);if(l.length>1){awheel={l,i:0,o:tgt};m=0}}
   if(rel('a')&&!awheel){if(!aUsed&&can){if(P.chan)P.chan=null;else if(tgt)opts(tgt)[0][1]();else if(P.arms)putDown()}aUsed=0}}
  if(busy&&m>.3)P.chan=null;
  if(can&&!(P.chan&&!P.chan.mv)&&!awheel){P.wx=m?wx:0;P.wz=m?wz:0;P.tilt=Math.min(1,m)}
+ if(P.archery)bowInput(can&&!P.row&&!awheel);
+ else{
  const raising=I.now.lt||P.guardStart<parryWindow;
  const lock=trainer.drill&&raising?trainer:raising&&!P.arms?E.filter(e=>e.st!='dead'&&e.vis>.3&&hyp(e.x-P.x,e.z-P.z)<6).sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||(nearPost(2.52)?trainer:null):null;P.lock=lock;
  if(P.sw&&P.cut.sword&&P.sw<=P.cut.wind&&!P.cut.riposte){
@@ -1489,13 +1652,14 @@ function control(dt){ // reads input once per frame
   startCut(lock);
   if(P.sw&&P.cut.sword&&!P.cut.released){chooseCut(P.cut);if(P.cut.selected&&!lock&&!trainer.drill)P.ty=P.cut.aim}
  }
+ }
  if(hit('b')&&can&&(!P.sw||P.done)){if(P.chan)P.chan=null;else if(P.st>=18&&!P.arms){P.shv=0;P.dodge=.34;P.st-=18;P.sw=P.chain=P.buffer=0;P.guard=false;let x=P.wx,z=P.wz;if(hyp(x,z)<.2){x=-Math.cos(P.yaw);z=-Math.sin(P.yaw)}const l=hyp(x,z);P.dx=x/l;P.dz=z/l;snd(260,.2,.2)}}
  if(hit('x')&&can&&!P.chan&&!P.sw){let s=P.sel;if(!P.belt[s])s=P.belt.findIndex(i=>i);if(s>=0){P.sel=s;const i=P.belt[s];useItem(i,()=>{const q=P.belt.indexOf(i);if(q>=0)P.belt[q]=null})}else toast('Your belt is empty.')}
- if(hit('y')&&!P.arms&&!P.sw&&P.shv<=0){[P.R,P.L]=[P.L,P.R];carryT=4;if(P.L?.k!='torch')P.lit=0}
- if((hit('rb')||bashKey&&hit('a'))&&can&&!P.arms&&!P.chan&&!P.sw&&P.st>=15&&P.rec<=0){P.chain=P.buffer=0;P.st-=15;P.rec=.39;P.shv=.3;P.guardStart=1;P.guard=false;}
+ if(!P.archery&&hit('y')&&!P.arms&&!P.sw&&P.shv<=0){[P.R,P.L]=[P.L,P.R];carryT=4;if(P.L?.k!='torch')P.lit=0}
+ if(!P.archery&&(hit('rb')||bashKey&&hit('a'))&&can&&!P.arms&&!P.chan&&!P.sw&&P.st>=15&&P.rec<=0){P.chain=P.buffer=0;P.st-=15;P.rec=.39;P.shv=.3;P.guardStart=1;P.guard=false;}
  if(hit('l3'))P.crouch^=1;if(hit('r3')){P.listen^=1;if(P.listen)toast('You hold your breath and listen.',2)}
  if(hit('up'))selfCheck();if(hit('lamp')||(hit('left')&&I.dev==='pad'&&worn('lantern')&&P.L?.k!=='torch'))lamp();else if(hit('left'))light();if(hit('right'))cam.ty+=Math.PI/2;
- if(hit('down')){say(P,pick(['Hallo! Is anyone there?','Peace! I mean no harm!']));noise(P.x,P.z,16,'P')}
+ if(I.dev==='pad'?rel('down')&&I.t.down>=.42:hit('down')){say(P,pick(['Hallo! Is anyone there?','Peace! I mean no harm!']));noise(P.x,P.z,16,'P')}
 }
 function bashContact(){
  snd(150,.2,.4);
@@ -1510,8 +1674,8 @@ function stepP(dt){
  P.parryCD-=dt;P.deflection=Math.max(0,P.deflection-dt);
  P.chain-=dt;P.buffer-=dt;P.parry-=dt;P.guardStart=(P.guardStart??1)+dt;
  if(G.result)G.result.t-=dt;
- if(!P.throwing&&!P.sw&&!P.dodge&&P.shv<=0&&P.stag<=0)P.st=Math.min(100,P.st+(P.guard?6:P.spd>3?10:22)*dt);P.rec-=dt;P.shv-=dt;P.stag-=dt;P.gT+=dt;P.hurt=Math.max(0,P.hurt-dt);
- const lame=P.hp<45?.72:1,mx=(P.arms?2.3:P.throwing?2.16:P.sw?(P.sw<=P.cut.wind?2.08:1.26):P.guard?1.95:P.crouch?1.5:3.8)*lame*(P.chan?.5:1);
+ if(!P.nock&&!P.throwing&&!P.sw&&!P.dodge&&P.shv<=0&&P.stag<=0)P.st=Math.min(100,P.st+(P.guard?6:P.spd>3?10:22)*dt);P.rec-=dt;P.shv-=dt;P.stag-=dt;P.gT+=dt;P.hurt=Math.max(0,P.hurt-dt);
+ const lame=P.hp<45?.72:1,mx=(P.arms?2.3:P.nock?1.6:P.throwing?2.16:P.sw?(P.sw<=P.cut.wind?2.08:1.26):P.guard?1.95:P.crouch?1.5:3.8)*lame*(P.chan?.5:1);
  let sp=P.tilt>.05?Math.max(.6,P.tilt*mx):0,x=P.wx,z=P.wz,l=hyp(x,z)||1;
  if(P.dodge>0){
   const elapsed=1-P.dodge/.34;P.dodge=Math.max(0,P.dodge-dt);
@@ -1521,7 +1685,7 @@ function stepP(dt){
  P.spd=sp;P.yaw+=angd(P.yaw,P.ty??P.yaw)*Math.min(1,dt*14);
  if(P.chan){const c=P.chan;c.t+=dt;if(c.nz&&(c.k=(c.k||0)-dt)<0){c.k=.7;noise(P.x,P.z,c.nz,'P');snd(200,.2,.35)}if(c.t>=c.dur){P.chan=null;c.fn()}}
  if(P.sw)advanceCut(dt);
- stepKnives(dt);
+ stepKnives(dt);stepArchery(dt);
  // The clock and weather never consume health.
  if(P.hp<=0)end()
 }
@@ -1533,18 +1697,25 @@ function selfCheck(){
  $('check').style.opacity=1;P.ckT=6
 }
 function hitE(e,d){const back=Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>1.7||!['fight','wary'].includes(e.st);
- if(!d.pierce&&!back&&e.stag<=0&&!e.wind&&!(e.str>0)&&e.gs===(d.ranged?'H':P.side)){resultAt(e,'Blocked');if(!d.ranged)P.chain=P.buffer=0;snd(2400,.18,.4,null,null,6);rumble(.4,90);e.cd=Math.min(e.cd,.25);if(!d.ranged)P.rec=.25;if(!d.ranged&&P.sw&&P.cut)P.cut.blocked=true;spark(e);if(e.st=='wary')e.st='fight';return}
+ if(!d.pierce&&(!d.arrow||e.shield)&&!back&&e.stag<=0&&!e.wind&&!(e.str>0)&&e.gs===(d.ranged?'H':P.side)){resultAt(e,'Blocked');if(!d.ranged)P.chain=P.buffer=0;snd(2400,.18,.4,null,null,6);rumble(.4,90);e.cd=Math.min(e.cd,.25);if(!d.ranged)P.rec=.25;if(!d.ranged&&P.sw&&P.cut)P.cut.blocked=true;spark(e);if(e.st=='wary')e.st='fight';return false}
  const m=d.d*(back?1.65:e.stag>0&&!d.pierce?1.22:1)*(1-protection(e)/100);
  const damage=Math.round(m);
+ if(d.arrow){
+  (e.shafts??=[]).push({angle:angd(e.yaw,d.yaw),height:d.height});
+  e.vis=1
+ }
  e.hp-=damage;e.stag=Math.max(e.stag,d.thrust?.54:.32);e.recoil=.24;e.wind=e.str=0;
- if(d.ranged)resultAt(e,'Knife · '+damage,back);
+ if(d.ranged)resultAt(e,(d.arrow?'Arrow · ':'Knife · ')+damage,back);
  else if(d.pierce||back||d.thrust)resultAt(e,d.pierce?'Riposte':back?'Ambush':'Thrust',true);
  else resultAt(e,'−'+damage);
  for(let j=0;j<(d.thrust?4:2);j++)move(e,.064*Math.cos(d.yaw??P.yaw),.064*Math.sin(d.yaw??P.yaw));snd(160,.22,.6);rumble(.8,140);for(let i=0;i<4;i++)decal(e.x,e.z,.16);
  if(e.hp<=0){e.st='dead';G.killed++;const loot=e.k==='looter'?['knife','apple']:['falchion','bread','linen'];
  const c=addCont(e.x,e.z,'corpse',e.armor.concat(loot).map(mk),null);
+ if(e.shafts?.length){
+  c.items.unshift(arrowBundle(e.shafts.length));c.shafts=e.shafts
+ }
  c.fresh=1;c.fell=G.time;c.stance=e.motion;c.hitSide=P.side==='L'?-1:1;c.yaw=e.yaw;c.k=e.k;
- toast((I.dev==='kb'&&P.drawn?'X to sheathe · ':'')+GL[I.dev].a+' to search for armor',4);
+ toast((I.dev==='kb'&&P.drawn&&!P.archery?'X to sheathe · ':'')+GL[I.dev].a+(c.shafts?' to recover arrows and armor':' to search for armor'),4);
  E=E.filter(q=>q!=e);say({x:e.x,z:e.z},'...',1);return}
  if(e.k=='looter'&&e.hp<28){e.st='flee';e.path=[];e.rp=0;e.t=14;say(e,'Mercy! Mercy!')}else if(e.st!='flee')e.st='fight'}
 const parryWindow=.24;
@@ -1574,7 +1745,7 @@ function hitP(e){if(P.dodge>0.02)return;if(Math.abs(angd(e.yaw,Math.atan2(P.z-e.
  if(practice){
   resultAt(e,P.guardStart<.65?'Too early':'Missed');snd(185,.14,.25);return
  }
- const m=e.k=='looter'?15:27;P.hp=Math.round(100*P.hp-m*(100-protection(P)))/100;P.hurt=.5;P.throwing=null;P.shv=0;P.stag=.3;P.chan=null;P.row=null;P.sw=P.chain=P.buffer=P.parry=0;P.guard=false;awheel=null;G.sleep=0;if(P.arms)putDown();G.cause=e.k=='looter'?'A highwayman cut you down.':'The deserter killed you.';for(let i=0;i<4;i++)decal(P.x,P.z,.15);snd(140,.28,.7);rumble(1,220)}
+ const m=e.k=='looter'?15:27;P.hp=Math.round(100*P.hp-m*(100-protection(P)))/100;P.hurt=.5;P.throwing=null;P.nock=null;P.queueShot=false;P.shv=0;P.stag=.3;P.chan=null;P.row=null;P.sw=P.chain=P.buffer=P.parry=0;P.guard=false;awheel=null;G.sleep=0;if(P.arms)putDown();G.cause=e.k=='looter'?'A highwayman cut you down.':'The deserter killed you.';for(let i=0;i<4;i++)decal(P.x,P.z,.15);snd(140,.28,.7);rumble(1,220)}
 function spark(e){for(let i=0;i<6;i++)parts.push({x:e.x,y:1.3,z:e.z,vx:R(-2,2),vy:R(0,2),vz:R(-2,2),t:.25,s:.05,c:[1,.85,.5],f:8})}
 
 /* ---------- people ---------- */
@@ -1604,7 +1775,7 @@ function stepE(e,dt){
   if(k.t>=1)e.knock=null
  }
  const d=hyp(P.x-e.x,P.z-e.z),toP=Math.atan2(P.z-e.z,P.x-e.x),clear=!trainer.drill&&los(e.x,e.z,P.x,P.z);
- const dark=1-dayl(),rg=(P.lit?15:lerp(13,5.5,dark))*(P.crouch?.55:1),sees=clear&&(d<1.3||d<rg&&Math.abs(angd(e.yaw,toP))<1);
+ const dark=1-dayl(),rg=(P.lit&&!P.archery?15:lerp(13,5.5,dark))*(P.crouch?.55:1),sees=clear&&(d<1.3||d<rg&&Math.abs(angd(e.yaw,toP))<1);
  const pv=clear&&(d<2.5||d<lerp(20,hasLight()?14:9,dark)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1.75);e.vis=clamp(e.vis+(pv?4:-2.5)*dt,0,1);
  e.stag-=dt;e.recoil=Math.max(0,(e.recoil||0)-dt);e.gt-=dt;if(e.gt<0){e.gt=R(.9,2);e.gs=pick(['L','R','H'])}
  if(sees)e.last={x:P.x,z:P.z};
@@ -1740,6 +1911,80 @@ function knifeModel(b){
  dB.add(model(b,[.002,0,0],[.024,.095,.051]),brass,2);
  blade.add(mul(mul(mul(b,T(.125,0,0)),RZ(-Math.PI/2)),S(.81,.244,.71)),[.89,.935,.996],2);
  dB.add(model(b,[.085,.019,0],[.168,.012,.017]),[1,.952,.755],8)
+}
+// Orthonormal frame with local +X along a shaft. Used for flights,
+// bow limbs and the taut string between the tip nocks and the draw hand.
+function shaftFrame(a,b){
+ const x=vNorm(vSub(b,a)),z=vNorm(vCross(x,Math.abs(x[1])>.97?[0,0,1]:[0,1,0])),y=vCross(z,x);
+ return [...x,0,...y,0,...z,0,...a,1]
+}
+function spar(batch,a,b,w,d,color,material=WOOD|2){
+ const len=hyp(...vSub(b,a));
+ if(len>.0001)batch.add(model(shaftFrame(a,b),[len*.5,0,0],[len+.002,w,d]),color,material)
+}
+const xyz=m=>m.slice(12,15);
+function arrowModel(tip,flying=false){
+ const shaft=[.71,.458,.202],plume=[.986,.878,.606];
+ dB.add(model(tip,[-.398,0,0],[.681,.024,.024]),shaft,WOOD|2);
+ blade.add(mul(mul(mul(tip,T(-.058,0,0)),RZ(-Math.PI/2)),S(.702,.119,.848)),bright,2);
+ dB.add(model(tip,[-.65,0,0],[.148,.068,.032]),plume,flying?8:2);
+ dB.add(model(tip,[-.575,0,0],[.039,.055,.049]),[.676,.101,.063],2);
+ if(flying)pB.add(model(tip,[-.871,0,0],[.301,.015,.015]),[1,.784,.438],8)
+}
+function drawFlights(){
+ for(const q of G.flights){
+  const b=mul(mul(T(q.x,q.y,q.z),RY(q.yaw)),RZ(q.still?q.pitch:Math.atan2(q.vy,q.speed)));
+  arrowModel(b,!q.still);
+  if(q.still){
+   const a=xyz(mul(b,T(-.676,0,0)));
+   const pulse=.5+.5*Math.sin(5.1*G.time+q.landed*3);
+   pB.add(box(...a,.036,.043+.096*pulse,.036),[1,.87,.51],8);
+   halo(...a,.46,.46,.23+.29*pulse)
+  }
+ }
+}
+function bowModel(left,right,body,pose,kind){
+ const {pull,lift,nocked,flight}=pose;
+ const grip=xyz(left),war=kind==='warbow';
+ const plane=mul(mul(T(...grip),RY(Math.atan2(body[2],body[0]))),RX(-.66+.53*lift));
+ const point=(x,y,z=0)=>xyz(mul(plane,T(x,y,z)));
+ const rest=-.168+(flight>0?.096*Math.sin(flight*112)*Math.exp(-flight*19):0);
+ const middle=nocked?xyz(right):point(rest,.042,.017);
+ const yew=war?[.516,.267,.134]:[.69,.401,.183];
+ const cord=[.892,.767,.556];
+ for(const side of [-1,1]){
+  let prev=point(0,side*.091);
+  for(let i=1;i<=7;i++){
+   const u=i/7,flex=(.163+.256*pull)*u*u;
+   const q=point(.019*Math.sin(u*Math.PI*1.4)-flex,side*(.09+u*(.784-.095*pull))*(war?1.075:1));
+   spar(dB,prev,q,.057-.026*u,.05-.024*u,i===7?bright:i===1?gilt:yew,i===1||i===7?2:WOOD|2);
+   prev=q
+  }
+  spar(dB,prev,middle,.012,.011,cord,2)
+ }
+ spar(dB,point(0,-.119),point(0,.119),.062,.063,[.251,.106,.063],HIDE|2);
+ if(nocked){
+  const axis=shaftFrame(middle,point(0,.059,.035));
+  arrowModel(mul(axis,T(.731,0,0)))
+ }
+}
+function drawQuiver(t,count,cloak){
+ const rack=mul(mul(t,T(cloak?-.336:-.261,.294,.136)),RX(.57));
+ const leather=[.349,.164,.085];
+ taper.add(model(rack,[0,0,0],[.174,.515,.222]),leather,HIDE|2);
+ for(const y of [-.239,.196,.239])band.add(model(rack,[0,y,0],[.172,.034,.221]),y<0?oak:gilt,2);
+ for(let n=0;n<Math.min(count,5);n++){
+  const base=mul(rack,T((n%2)*.055-.028,.3+.035*(n%3),.038*(n-2)));
+  dB.add(model(base,[0,0,0],[.022,.17,.022]),oak,2);
+  dB.add(model(base,[0,.092,0],[.046,.106,.031]),[.953,.876,.615],2);
+  dB.add(model(base,[0,.038,0],[.045,.023,.034]),[.686,.122,.092],2)
+ }
+}
+function bowPose(e){
+ const a=e.nock,flight=e.loose>0?.44-e.loose:0;
+ const lift=a?ease(a.t/.228):e.loose>0?ease(e.loose/.324):0;
+ const pull=a?(e===P?drawPower():a.pull):e.loose>0?(e.lastDraw||1)*(1-ease(flight/.084)):0;
+ return {lift,pull,flight,nocked:!!a&&a.t>.132,reach:a?ease(a.t/.085)*(1-ease((a.t-.086)/.105)):0}
 }
 function drawKnives(){
  for(const q of G.knives){
@@ -2112,6 +2357,8 @@ function human(e,o){
  const groundContact=ease((fall-.12)/.78),settle=ease((fall-.49)/.51);
  const fallTurn=groundContact*Math.PI*.5-.041*Math.sin(Math.PI*ease((fall-.88)/.12));
  const b=mul(mul(T(e.x,floor+.169*groundContact,e.z),RY(e.yaw)),RZ(fallTurn));
+ const arch=e.archery&&!o.dead&&!o.preview?bowPose(e):null;
+ const raise=arch?.lift||0,tension=arch?.pull||0;
  const pose=attackPose(e,o),combat=!o.preview&&(hero?P.drawn:o.guard);
  const stance=(motion?.armed??(combat?1:0))*(1-groundContact);
  const guard=(motion?.guard??(o.guard?1:0))*(1-ease(fall*4));
@@ -2128,7 +2375,7 @@ function human(e,o){
  const loaded=pose.load+.64*windArm,drive=pose.strike+.9*sendArm,wide=stance*(1-.6*mv);
  const lunge=pose.thrust?.197:.123;
  const sway=Math.sin(phase+.26)*mv;
- const pelvisYaw=pose.hips+.146*wide-.122*wl-.053*pivot;
+ const pelvisYaw=pose.hips+.261*raise+.146*wide-.122*wl-.053*pivot;
  const hipsX=lunge*drive-.074*loaded+.105*bash-.054*flinch-.07*cr;
  const hipsZ=.036*sway+.038*loaded-.044*drive-.052*bash-.021*pivot*mv;
  const breath=o.dead?0:Math.sin(G.time*2.45+e.z)*.009;
@@ -2184,13 +2431,18 @@ function human(e,o){
  }
  const lean=.198*slump+.026*settle+cr*.89+(motion?.lean??(o.lean||0))*.43+mv*(.065+.117*run)*Math.max(-.28,forward)
   +.159*drive-.085*loaded+.167*bash+.215*evade-.243*flinch-.064*recoil+.041*stance;
- const turn=(o.hitSide||0)*(.32*slump+.106*settle)+pose.turn+.53*windArm-.48*sendArm+.159*wl+.194*wide+.254*bash+.032*pivot+.145*flinch;
+ const turn=(o.hitSide||0)*(.32*slump+.106*settle)+pose.turn+.485*raise+.28*tension+.53*windArm-.48*sendArm+.159*wl+.194*wide+.254*bash+.032*pivot+.145*flinch;
  const roll=.185*(o.hitSide||0)*slump-.044*sway+.115*lateral*mv+.032*pivot*mv-.063*drive*pose.sign;
  const trunk=mul(mul(mul(T(hipsX,hip,hipsZ),RX(roll)),RZ(-lean)),RY(turn));
  let t=mul(b,trunk);
  // Narrow the rib cage and lengthen the waist independently of the limbs.
  t=mul(t,S(.89,1.083,.875));
  const waist=mul(mul(mul(at(b,hipsX,hip,hipsZ),RY(pelvisYaw)),RZ(-lean*.33)),S(.89,1.083,.875));
+ if((e===P&&!o.preview&&P.B&&mode!=='title')||e.archery)drawQuiver(t,e.arrows||0,o.cloak);
+ if(e.shafts)for(const [n,q] of e.shafts.slice(-5).entries()){
+  const stuck=mul(mul(at(t,0,clamp(q.height-.946,.07,.438),.044*((n%3)-1)),RY(q.angle-turn)),RZ(-.083-.078*(n%3)));
+  arrowModel(mul(stuck,T(-.106,0,0)))
+ }
  add(skirt,waist,0,-.061,0,.393,.297,.50,coat);
  disk(waist,0,-.182,0,.423,.021,.542,edge);
  if(body&&!padded){
@@ -2340,7 +2592,7 @@ function human(e,o){
   // so a raised shield and the hilt stay in the hands through the entire cut.
   const socket=at(trunk,0,(.474+breath)*1.083,q*.218);
   const chain=twoLinks(socket.slice(12,15),[hand[0],hip+hand[1],hand[2]],
-   [-.58+.79*settle,-1,q*flare],.341,.331,true);
+   [-.58+.79*settle,arch&&q===1?-1+1.48*raise:-1,q*flare],.341,.331,true);
   const upper=mul(mul(b,chain.upper),S(.845,1.086,.836));
   add(taper,upper,0,-.137,0,.177,.348,.162,coat);
   disk(upper,0,-.234,0,.163,.03,.162,edge);
@@ -2448,7 +2700,7 @@ function human(e,o){
   sword=blend(sword,cut,power)
  }
  sword=blend(sword,[.18,.264,.47,.43,.36,.54],flinch*.79+evade*.46);
- const draw=hero&&!title&&!o.preview?Math.max(motion?.equip??stance,pose.power,guard,bash):1;
+ const draw=arch?0:hero&&!title&&!o.preview?Math.max(motion?.equip??stance,pose.power,guard,bash):1;
  // Reach to the belt, draw out along the scabbard, then bring the tip forward.
  const bladeWorn=hero&&e.R&&['sword','falchion','knife'].includes(e.R.k)&&!o.preview;
  const gripAtBelt=[.117,.141,.242,Math.PI-.08,-.84,0];
@@ -2464,11 +2716,16 @@ function human(e,o){
   sword=blend(sword,[.937,.552,.06,-.08,.065,.11],sendArm);
   sword=blend(sword,[.576,.18,-.017,.13,-.51,.33],ease((throwTime-.319)/.119)*(1-ease((throwTime-.431)/.16)))
  }
+ if(arch){
+  const hand=blend([.141,.037,.297],[-.176,.719,.311],arch.reach);
+  const loose=arch.flight?ease(arch.flight/.115):0;
+  sword=[...blend(hand,arch.flight?[.129-.23*loose,.673,.116+.096*loose]:[.429-.307*tension,.618+.065*tension,.116],raise),0,0,0]
+ }
  if(o.dead)sword=blend(sword,[-.048,.027,.623,0,0,0],ease(fall/.67));
  const hr=arm(1,sword,.43+.39*pose.power);
  if(tossing&&throwTime>.05&&throwTime<.525){
   if(throwTime<releaseAt)knifeModel(mul(mul(hr,RY(sword[3])),RZ(sword[4])))
- }else if((!hero||title||draw>.22)&&!o.preview&&e.R){
+ }else if(!arch&&(!hero||title||draw>.22)&&!o.preview&&e.R){
   const grip=mul(mul(mul(hr,RY(sword[3])),RZ(sword[4])),RX(sword[5]));
   weapon(grip,e.R,false)
  }
@@ -2498,8 +2755,10 @@ function human(e,o){
   reach[2]-=.196*Math.sin(transfer*Math.PI);
   off=blend(off,reach,ease(draw/.22))
  }
+ if(arch)off=blend([.363,.214+.038*wl,-.336],[.611+.215*tension+.14*(arch.flight?1:0),.585+.05*tension,-.031],raise);
  const hl=arm(-1,off,shield?1.14+brace*.69:.54);
- weapon(mul(mul(hl,RY(-.177)),RZ(o.lit?1.49:.5)),e.L,o.lit);
+ if(arch)bowModel(hl,hr,b,arch,e.B?.k||'bow');
+ else weapon(mul(mul(hl,RY(-.177)),RZ(o.lit?1.49:.5)),e.L,o.lit);
  if(shield){
   // Span both straps from elbow to wrist. The shield's normal is perpendicular
   // to the forearm, so the rim turns with the elbow during guard and bash.
@@ -2590,7 +2849,7 @@ function render(){
   }
   if(!o.open&&(o.bar||o.lock))plank(.75,1.11,.13,1.74,.16,.43,oak,WOOD);
  }
- for(const c of cont){if(c.kind=='corpse'){human({x:c.x,z:c.z,yaw:c.yaw,spd:0,motion:c.stance,armor:c.fresh?slots.map((_,n)=>c.items.find(i=>IT[i.k].slot===n)?.k):null},{dead:1,fall:c.fresh?clamp((G.time-c.fell)/.69,0,1):1,hitSide:c.hitSide||1,legs:[.25,.2,.15],tun:c.fresh?(c.k=='looter'?[.4,.33,.2]:[.42,.18,.14]):[.4,.36,.28],hood:[.3,.25,.2],sick:1,side:'H'});continue}
+ for(const c of cont){if(c.kind=='corpse'){human({x:c.x,z:c.z,yaw:c.yaw,shafts:c.items.some(i=>i.k==='arrows')?c.shafts:null,spd:0,motion:c.stance,armor:c.fresh?slots.map((_,n)=>c.items.find(i=>IT[i.k].slot===n)?.k):null},{dead:1,fall:c.fresh?clamp((G.time-c.fell)/.69,0,1):1,hitSide:c.hitSide||1,legs:[.25,.2,.15],tun:c.fresh?(c.k=='looter'?[.4,.33,.2]:[.42,.18,.14]):[.4,.36,.28],hood:[.3,.25,.2],sick:1,side:'H'});continue}
   if(c.kind=='shelf'){for(const y of[.3,.8,1.3])dB.add(box(c.x,y,c.z,1.7,.08,.45),oak,WOOD|2);for(const q of[-.85,.85])dB.add(box(c.x+q,.75,c.z,.07,1.5,.45),[.32,.22,.13],2);c.items.forEach((i,n)=>joint.add(box(c.x-.64+(n%5)*.33,1.44-(n/5|0)*.5,c.z,.29,.214,.23),IT[i.k].c,HIDE|2))}
   else if(c.kind=='barrel'){
    band.add(box(c.x,.51,c.z,.72,.885,.72),oak,WOOD|2);
@@ -2606,9 +2865,9 @@ function render(){
    band.add(model(b,[0,0,0],[.187,.876,.187]),[.62,.44,.245],WOOD|2);
   }
  };for(const s of stacks)logs(s.x,s.z,s.n,0);logs(pile.x,pile.z-.02,Math.min(pile.n,7),.06);
- lampPos=null;firelight();drawTrainer();drawKnives();
+ lampPos=null;firelight();drawTrainer();drawKnives();drawFlights();
  human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
- human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:P.lit,busy:P.chan||P.row,lean:P.row?.5:0});
+ human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:P.lit&&!P.archery,busy:P.chan||P.row,lean:P.row?.5:0});
  for(const q of E)if(q.vis>.35){human({...q,R:mk(q.k=='looter'?'knife':'falchion')},{legs:q.k=='looter'?[.3,.25,.2]:[.25,.22,.22],tun:q.k=='looter'?[.42,.35,.2]:[.45,.17,.13],hood:q.k=='looter'?[.3,.27,.2]:[.33,.14,.12],side:mir(q.wind||q.str>0?q.side:q.gs),wind:q.wind,str:q.str,guard:['fight','wary'].includes(q.st),blood:q.hp<30?3:q.hp<60&&q.k!='looter'?1:0,limp:q.hp<30,sw:0,shv:0,lean:q.stag>0?-.3:0});
   if(!trainer.drill&&q.st=='fight'&&hyp(q.x-P.x,q.z-P.z)<6){if(q.wind)mark(P,q,q.side,[1,.25,.12],1);else if(q.stag<=0)mark(P,q,q.gs,[.75,.75,.7]);}}
  if(P.guard&&P.lock){const l=P.lock,a=Math.atan2(l.z-P.z,l.x-P.x);const far={x:P.x-Math.cos(a),z:P.z-Math.sin(a)};mark(far,P,P.side,[.95,.72,.3],P.gT<.28)}
@@ -2695,9 +2954,20 @@ function timingBar(e){
  const span=e.windSpan||.82;
  return '<div class="timing'+(e.wind<=parryWindow?' now':'')+'" style="--limit:'+100*(1-parryWindow/span)+'%"><i style="left:'+100*(1-e.wind/span)+'%"></i></div>'
 }
+function bowSight(){
+ if(!P.archery||P.inspect||!P.bowAim||bwheel)return '';
+ const {target,yaw}=P.bowAim;
+ const power=drawPower(),r=target?32:22;
+ const [x,y]=target?proj(target.x,1.23,target.z):I.dev==='kb'&&Mo.moved?[Mo.x,Mo.y]:proj(P.x+Math.cos(yaw)*4,1.25,P.z+Math.sin(yaw)*4);
+ const distance=target?hyp(target.x-P.x,target.z-P.z):0;
+ const out=target&&distance>4+power*(IT[P.B.k].bow.range-4);
+ const radius=Math.round(r+(P.nock?16*(1-power):0));
+ const label=target?'<b>'+Math.round(distance)+' m'+(out&&P.nock?' · Draw':'')+'</b>':'';
+ return '<div class="bowSight '+(target?'locked':'')+'" style="left:'+x+'px;top:'+y+'px;width:'+radius+'px;height:'+radius+'px"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 5H5V14M26 5H35V14M5 26V35H14M35 26V35H26"/><circle cx="20" cy="20" r="1.6" fill="currentColor"/>'+(P.nock?'<circle cx="20" cy="20" r="12" pathLength="100" stroke-dasharray="'+power*100+' 100" transform="rotate(-90 20 20)"/>':'')+'</svg>'+label+'</div>'
+}
 function duelHud(){
  if(mode!=='play'||G.sleep||P.row){html('duel','');return}
- const target=trainer.drill?trainer:P.lock||E.filter(e=>e.st==='fight'&&e.vis>.35&&hyp(e.x-P.x,e.z-P.z)<5.5)
+ const target=trainer.drill?trainer:P.bowAim?.target||P.lock||E.filter(e=>e.st==='fight'&&e.vis>.35&&hyp(e.x-P.x,e.z-P.z)<5.5)
   .sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||((trainer.drill||P.drawn&&nearPost(2.52))?trainer:null);
  const r=G.result;
  let line='';
@@ -2721,14 +2991,14 @@ function duelHud(){
   const [x,y]=proj(r.e.x,2.36,r.e.z);
   line+='<div class="contact" style="left:'+x+'px;top:'+(y+r.t*38-22)+'px;opacity:'+Math.min(1,r.t*5)+'">'+r.label+'</div>'
  }
- html('duel',line)
+ html('duel',line+bowSight())
 }
 function hud(){duelHud();const play=mode=='play';
- cv.style.cursor=play&&I.dev==='kb'&&P.drawn?'crosshair':'default';
+ cv.style.cursor=play&&I.dev==='kb'&&P.drawn?(P.archery&&P.nock?'none':'crosshair'):'default';
  const battle=P.drawn,health=Math.max(0,Math.ceil(P.hp));
  const ready=P.sw&&P.cut.sword&&!P.cut.released&&P.sw>.115;
- const hint=ready?({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir]+' · Release to strike'):battle?(I.dev==='kb'?'E '+(shielding()?'bash':'shove')+' · ':'')+GL[I.dev].back+' sheathe':GL[I.dev].back+' draw weapon · '+armorKey()+' inventory';
- html('stance',play&&!G.sleep?'<b>'+hint+'</b>'+(battle||health<100?'<i><em style="background:#c5523b;width:'+health+'%"></em></i><i><em style="background:#a5b471;width:'+Math.max(0,Math.round(P.st))+'%"></em></i>':''):'');
+ const hint=P.archery?('Arrows '+P.arrows+' · '+GL[I.dev].bow+' melee'):ready?({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir]+' · Release to strike'):battle?(I.dev==='kb'?'E '+(shielding()?'bash':'shove')+' · ':'')+GL[I.dev].back+' sheathe':GL[I.dev].back+' draw weapon · '+GL[I.dev].bow+' bow';
+ html('stance',play&&!G.sleep?'<b>'+hint+'</b>'+(battle||health<100?'<i><em style="background:#c5523b;width:'+health+'%"></em></i><i><em style="background:#a5b471;width:'+Math.max(0,Math.round(P.st))+'%"></em></i>'+(P.archery?'<i class="bowstring"><em style="width:'+Math.round(drawPower()*100)+'%"></em></i>':''):''):'');
  html('when',play?`Day ${G.day}, ${G.h<5.5?'deep night':G.h<8?'first light':G.h<11.5?'morning':G.h<13.5?'midday':G.h<17?'afternoon':G.h<19.5?'dusk':'night'}`:'');
  let p='';if(play&&!G.sleep){if(P.chan){p=`${P.chan.label}<div id="bar"><i style="width:${P.chan.t/P.chan.dur*100|0}%"></i></div>`;put('prompt',P.x,2.5,P.z)}else if(tgt&&!awheel&&!P.row){const l=opts(tgt);if(l.length){p=g('a')+l[0][0]+(l.length>1?`<small>hold for more</small>`:'');put('prompt',tgt.x,tgt===trainer?2.22:1.9,tgt.z)}}else if(P.arms&&!awheel&&!P.row){p=g('a')+'Put down';put('prompt',P.x,2.5,P.z)}}html('prompt',p);
  let r='';if(play&&P.row){const q=P.row,l=q.o.items;q.o.seen=1;r=`<div>${l.length?IT[l[q.i].k].n:'Empty'}</div>${l[q.i]&&(q.full||gearHint(l[q.i])||q.o?.fresh)?'<div class="desc">'+(q.full?'Pack full · '+armorKey()+' to make room':gearHint(l[q.i])||'')+'</div>':''}<div class="cells">${l.map((i,n)=>`<div class="cell${n==q.i?' on':''}">${ico(i)}</div>`).join('')||'<div class="cell"></div>'}</div><div class="hint">${(l.length?g('a')+(IT[l[q.i].k].def?'Wear · hold to take all and equip upgrades':'Take, hold for all')+' &nbsp;':'')+(P.sack.length?g('y')+'Store pack here &nbsp;':'')}${g('b')}Close</div>`}
@@ -2738,7 +3008,7 @@ function hud(){duelHud();const play=mode=='play';
  const selected=P.belt[P.ws];
  $('toast').style.visibility=bwheel||P.row||!play?'hidden':'visible';
  html('beltInfo',play&&bwheel&&selected?'<b>'+IT[selected.k].n+'</b> &nbsp;'+gearHint(selected)+' &nbsp; '+g('y')+'Stow':'');
- const c=(i,on)=>`<div title="${i?IT[i.k].n+' '+gearHint(i):''}" class="cell${on?' on':''}${i?.on?' lit':''}">${ico(i)}</div>`;html('carry',play?(P.arms?`<div><span>Arms</span>${c(P.arms)}</div>`:`<div><span>Left</span>${c(P.L||(P.shield?{k:'shield'}:null))}</div><div><span>Right</span>${c(P.R)}</div>`)+'<div class="gap"></div>'+P.belt.map((i,n)=>`<div>${i?.k==='throwers'?`<span>${I.dev==='kb'?'T':'LB+RT'} · ${i.count}</span>`:i?.k==='lantern'?`<span>${I.dev==='kb'?'L':'←'} · ${i.on?'On':'Off'}</span>`:n===P.sel&&i?`<span>${GL[I.dev].x}</span>`:i&&IT[i.k].gear?'<span>Picks</span>':''}${c(i,n==P.sel)}</div>`).join('')+`<div class="gap"></div><div><span>Pack</span><div class="cell">${packCount()}/40</div></div>`:'');$('carry').style.opacity=carryT>0?1:(worn('lantern')?.on ? .82 : .56);
+ const c=(i,on)=>`<div title="${i?IT[i.k].n+' '+gearHint(i):''}" class="cell${on?' on':''}${i?.on?' lit':''}">${ico(i)}</div>`;html('carry',play?(P.arms?`<div><span>Arms</span>${c(P.arms)}</div>`:`<div><span>Left</span>${c(P.archery?P.B:P.L||(P.shield?{k:'shield'}:null))}</div><div><span>Right</span>${c(P.archery?arrowBundle(P.arrows):P.R)}</div>`)+'<div class="gap"></div>'+P.belt.map((i,n)=>`<div>${i?.k==='throwers'?`<span>${I.dev==='kb'?'T':'LB+RT'} · ${i.count}</span>`:i?.k==='lantern'?`<span>${I.dev==='kb'?'L':'←'} · ${i.on?'On':'Off'}</span>`:n===P.sel&&i?`<span>${GL[I.dev].x}</span>`:i&&IT[i.k].gear?'<span>Picks</span>':''}${c(i,n==P.sel)}</div>`).join('')+`<div class="gap"></div><div><span>Pack</span><div class="cell">${packCount()}/40</div></div>`:'');$('carry').style.opacity=carryT>0?1:(worn('lantern')?.on ? .82 : .56);
  $('says').innerHTML=play?says.filter(s=>s.e==P||s.e.vis==null||s.e.vis>.3||hyp(s.e.x-P.x,s.e.z-P.z)<14).map(s=>{const[a,b]=proj(s.e.x,2.6,s.e.z);return`<div class="lab" style="transform:translate(${clamp(a,130,innerWidth-130)}px,${clamp(b,50,innerHeight-60)}px) translate(-50%,-100%)">${s.t}</div>`}).join(''):'';
  const hurt=clamp((45-P.hp)/45+P.hurt,0,1);
  $('vig').style.background='radial-gradient(ellipse at center,transparent 45%,rgba(90,10,5,'+hurt*.7+') 110%)'+(G.sleep?',linear-gradient(#0009,#0009)':'')
@@ -2753,7 +3023,8 @@ const equipSlots=[
  ['a2','Arms','splints',0,32.9,19.4,16.4],
  ['a1','Torso','jack',30.7,22.6,23.6,26.7],
  ['a3','Legs','greaves',65.6,32.9,19.4,16.4],
- ['C','Cloak','cloak',21.9,5.6,8.2,13.7]
+ ['C','Cloak','cloak',21.9,5.6,8.2,13.7],
+ ['B','Bow','bow',54.9,5.6,8.2,13.7]
 ];
 const beltKeys=['b0','b1','b2','b3'];
 const inPack=id=>id?.[0]==='p',onBelt=id=>id?.[0]==='b';
@@ -2770,8 +3041,9 @@ function accepts(id,i){
  if(!i)return true;
  const d=IT[i.k];
  if(inPack(id))return !d.bulky;
- if(onBelt(id))return !d.def&&i.k!=='cloak'&&i.k!=='shield';
+ if(onBelt(id))return !d.bow&&!d.def&&i.k!=='cloak'&&i.k!=='shield';
  if(id[0]==='a')return d.slot===Number(id[1]);
+ if(id==='B')return !!d.bow;
  if(id==='C')return i.k==='cloak';
  if(id==='L')return !!d.wep||i.k==='shield';
  return id==='R'&&!!d.wep
@@ -2780,6 +3052,7 @@ function setGear(id,i){
  const n=Number(id.slice(1));
  if(onBelt(id)){P.belt[n]=i;return}
  if(id[0]==='a'){P.armor[n]=i?.k||null;return}
+ if(id==='B'){P.B=i;lowerBow();return}
  if(id==='C'){P.cloak=!!i;return}
  if(id==='L'){
   P.lit=i?.k==='torch'?1:0;
@@ -2821,6 +3094,7 @@ function exchange(from,to,commit=true){
 }
 function equipKey(i){
  const d=IT[i.k];
+ if(d.bow)return 'B';
  if(d.def)return 'a'+d.slot;
  if(i.k==='cloak')return 'C';
  if(i.k==='shield'||i.k==='torch')return 'L';
@@ -2874,6 +3148,7 @@ function dropPacked(){
 }
 function openArmor(){
  if(G.sleep||awheel||bwheel||P.chan||P.sw||P.throwing)return false;
+ P.nock=null;P.queueShot=false;
  P.inspect={yaw:-.47,id:'a0',vertical:0,preview:false};
  document.body.classList.add('inspecting');Mo.attack=false;cv.style.cursor='default';
  armorSheet();return true
@@ -2944,7 +3219,13 @@ function itemArt(k,compact=false){
  const stud=(x,y,r=1.4)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="url(#inv-gold)" stroke="#41281c" stroke-width=".6"/>';
  const mirror=s=>s+'<g transform="translate(64 0) scale(-1 1)">'+s+'</g>';
  const clothes=k==='jack'?'hide':k==='gambeson'?'gold':'rust';
- if(k==='sword'||k==='falchion'||k==='knife'){
+ if(d.bow){
+  view='0 0 44 108';
+  art=line('M7 4L6 104M6 52L39 52','#e6dbb6',1.6)+
+   path('M5 2 Q7 8 14 14 Q32 27 32 54 Q32 81 14 94 Q7 100 5 106 L10 104 Q40 83 37 54 Q40 24 10 4Z',k==='warbow'?'rust':'hide')+
+   line('M10 11Q35 31 34 55Q35 79 11 98','#ebbb69',1.45)+
+   path('M28 43H39V65H28Z','hide')+line('M28 44H39M28 49H39M28 59H39M28 64H39','#f2c979',2)+stud(33,54,2.3)
+ }else if(k==='sword'||k==='falchion'||k==='knife'){
   const short=k==='knife';
   view=short?'0 0 44 86':'0 0 54 118';
   art='<g transform="rotate(-17 27 59)">'+
@@ -3084,8 +3365,8 @@ function inventoryFrame(){
  return ornamentDefs()+`<section class="scene ${a.preview?'inspect':''}"><button data-act="view">${pad?'Y':'F'} &nbsp; ${a.preview?(innerWidth/innerHeight<=.89?'Inventory':'Return to world'):'Inspect character'}</button></section>
  <aside class="slab"><div class="sheet">
  ${carving(false)}${carving(true)}<h2>Inventory</h2><button class="closeInv" data-act="close" aria-label="Close inventory">×</button>
- <div class="stats"><span>Health &nbsp;<b>${Math.ceil(P.hp)} / 100</b></span> ◆ <span>Protection &nbsp;<b>${protection(P)}%</b></span></div>
- <div class="gear">${wells}<div class="purse" title="Silver pennies">${itemArt('coin')}<span>${coins}</span></div></div>
+ <div class="stats"><span>Health &nbsp;<b>${Math.ceil(P.hp)} / 100</b></span> ◆ <span>Protection &nbsp;<b>${protection(P)}%</b></span> ◆ <span>Arrows <b>${P.arrows}</b></span> ◆ <span class="funds">${coins} silver</span></div>
+  <div class="gear">${wells}</div>
  <div class="belt"><b>Belt</b>${beltKeys.map(id=>well(id)).join('')}<i class="buckle"></i></div>
  <div class="packTitle"><span>Backpack</span><span>${packCount()} / 40</span></div>
  <div class="bag">${pack}</div>
@@ -3100,6 +3381,7 @@ function describeItem(id){
  if(i){
   const d=IT[i.k],k=i.k;
   if(d.def)info=pack?compareArmor(d):slots[d.slot]+' · '+d.def+'% protection';
+  else if(d.bow)info=d.bow.damage+' damage · '+d.bow.range+' m · '+P.arrows+' arrows · '+GL[I.dev].bow+' to switch';
   else if(d.wep)info=d.wep.d+' damage · '+d.wep.r+' m reach · '+d.wep.cost+' stamina';
   else info=d.heal?'Restores '+d.heal+' health':k==='shield'?'Guards against strikes from the front':k==='cloak'?'A heavy wool travelling cloak':k==='coin'?'A highwayman may accept payment':d.tip;
   action=d.heal?'Use':k==='lantern'&&belt?(i.on?'Douse':'Light'):k==='torch'&&id==='L'?(P.lit?'Douse':'Light'):k==='coin'?'':(k==='picks'||k==='throwers')&&belt?'Ready':pack||belt?'Equip':'Stow';
@@ -3116,7 +3398,7 @@ function describeItem(id){
 function armorSheet(){
  const a=P.inspect,root=$('outfit');
  root.classList.toggle('zoomed',a.preview);
- const signature=JSON.stringify([a.preview,I.dev,P.armor,P.shield,P.cloak,P.L,P.R,P.lit,P.hp,P.belt,P.sack,innerWidth/innerHeight<=.89]);
+ const signature=JSON.stringify([a.preview,I.dev,P.armor,P.B,P.arrows,P.shield,P.cloak,P.L,P.R,P.lit,P.hp,P.belt,P.sack,innerWidth/innerHeight<=.89]);
  const refresh=a.signature!==signature;
  if(refresh){
   root.innerHTML=inventoryFrame();
@@ -3197,8 +3479,8 @@ $('outfit').addEventListener('click',ev=>{
  if(action==='close')closeArmor();
  if(P.inspect)armorSheet()
 });
-function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Tap to parry, hold to guard')}${d('x','Use the chosen belt item')}<dt><span class="key">${I.dev==='kb'?'T':'LB + RT'}</span></dt><dd>Throw a belt knife</dd>${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('down','Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
-function setMode(m){if(P.inspect)closeArmor();mode=m;drawMenu()}
+function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Tap to parry, hold to guard')}${d('x','Use the chosen belt item')}<dt><span class="key">${I.dev==='kb'?'T':'LB + RT'}</span></dt><dd>Throw a belt knife</dd>${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('bow','Bow · hold attack, release to shoot')}${d('down',I.dev==='pad'?'Hold to call out':'Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
+function setMode(m){if(P.inspect)closeArmor();if(P&&m!=='play'){P.nock=null;P.queueShot=false}mode=m;drawMenu()}
 const ornament='<div class="rule"><svg viewBox="0 0 100 28" fill="currentColor"><path d="M50 0 54 10 65 14 54 18 50 28 46 18 35 14 46 10Z M20 14 27 10 34 14 27 18Z M66 14 73 10 80 14 73 18Z M4 14 10 12 16 14 10 16Z M84 14 90 12 96 14 90 16Z"/><path d="M50 8 54 14 50 20 46 14Z" fill="#321c1b"/></svg></div>';
 let menuKey='',helpOpen=false;
 $('menu').addEventListener('click',e=>{
@@ -3247,7 +3529,7 @@ function tick(dt){readInput(dt);
   const k=Math.min(1,dt*5),inside=houseAt(P.x,P.z),look=inside?.38:.98;
   cam.x+=(P.x+Math.cos(P.yaw)*look-cam.x)*k;
   cam.z+=(P.z+Math.sin(P.yaw)*look-cam.z)*k;
-  cam.s+=((inside?3.57:5.45)*zoom-cam.s)*k*.67;
+  cam.s+=((inside?3.57:P.archery?6.19:5.45)*zoom-cam.s)*k*.67;
  }
  if(wind)wind.gain.value=houseAt(P.x,P.z)?.02:.05+.05*snowing()}
 let last=0,manual=false;
