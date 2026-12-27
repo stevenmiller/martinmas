@@ -2214,6 +2214,9 @@ function camp(x,z){
 function surfaceFoes(){
  sentry('deserter',104,63.8,[[101.6,64.35],[98.38,64.16]],{spawnId:'deserter:102.5:53.54',yaw:3.06,title:'Gate watch',shield:true});
  sentry('looter',116.67,62.4,[[115.896,65.54],[108.18,64.77]],{spawnId:'looter:116.5:54.74',title:'Bowman',bowman:true,yaw:2.67});
+ sentry('looter',109.61,44.081,[[116.26,44.072]],{
+  title:'Gatehouse lookout',watch:true,y:deckH,bowman:true,yaw:-1.56,arrows:5
+ });
  sentry('deserter',113,38,[[106.71,35.92],[118.61,36.84],[113.12,42.76]],{title:'Man-at-arms',shield:true});
  sentry('deserter',113,19.65,[[108.23,23.01],[117.58,23.24],[113,18.92]],{title:'Castellan',shield:true,hp:132});
  for(const [x,z] of [[131.5,93.5],[49.5,123.5],[63.5,66.5],[15.5,113.5]])sentry('looter',x-1.33,z+1.02,[[x+2,z+.42],[x-2.8,z-1.19]]);
@@ -3596,7 +3599,9 @@ function hartIsle(){
  camp(80,49);
  sentry('looter',79.16,48.51,[[73.57,54],[78,50.24]],{title:'Wrecker'});
  sentry('deserter',51,49.2,[[51.7,41],[53,47.52]],{hp:124,title:'Sea captain',shield:true});
- sentry('looter',56.11,50,[[55.72,47],[59.21,50.07]],{title:'Fort archer',bowman:true});
+ sentry('looter',50.24,36.21,[[44.49,36.984],[53.71,36.04]],{
+  spawnId:'looter:56.11:50',title:'Fort archer',watch:true,y:deckH,bowman:true,yaw:1.68
+ });
  sentry('looter',42,56,[[46,57],[40,57.4]],{title:'Sea thief'});
  sentry('deserter',67,80,[[68,71],[66.16,77]],{title:'Marooned guard',shield:true});
  hartStory()
@@ -4743,6 +4748,7 @@ function clearLanding(o){
  return o
 }
 function startArea(key){
+ cam.rise=0;
  ramparts=[];parapets=[];stairs=[];deckH=0;P.y=0;
  area=key;below=!worldAreas[key];W=regionSize(key);regionRoads=[];compassPath=null;
  G.visited??={vale:true};G.visited[key]=true;
@@ -4792,7 +4798,8 @@ function startArea(key){
    const m={...base,...e,path:[],rp:0,spd:0,vx:0,vz:0};
    if(base?.route){
     Object.assign(m,{route:base.route,post:base.post,title:base.title,index:e.index||0});
-    if((!e.route&&e.st==='patrol')||!free(m.x,m.z)){m.x=base.x;m.z=base.z;m.last={x:m.x,z:m.z}}
+    if(base.watch){m.watch=true;m.y=deckH}
+    if(base.watch?!onGallery(m.x,m.z):!e.route&&e.st==='patrol'||!free(m.x,m.z)){m.x=base.x;m.z=base.z;m.last={x:m.x,z:m.z}}
    }
    return clearLanding(m)
   }).concat(added);
@@ -4929,7 +4936,7 @@ function readInput(dt){I.pre=I.now;const n={};const p=padNow();
  I.flick=0;const f=Math.abs(I.mx)>.55?Math.sign(I.mx):0;if(f&&f!=I.lf)I.flick=f;I.lf=f;if(hit('left')&&I.dev=='pad')I.flick=-1;if(hit('right')&&I.dev=='pad')I.flick=1}
 
 /* ---------- state ---------- */
-let trainer,P,E,G,mode='title',cam={yaw:Math.PI/4,ty:Math.PI/4,x:26,z:36,s:9},parts=[],rings=[],says=[],decals=[],fast=1,toastT=0,carryT=0;
+let trainer,P,E,G,mode='title',cam={rise:0,yaw:Math.PI/4,ty:Math.PI/4,x:26,z:36,s:9},parts=[],rings=[],says=[],decals=[],fast=1,toastT=0,carryT=0;
 const reeve={t:'reeve',x:33.26,z:30.68,yaw:1.8,spd:0};
 function reset(){
  document.body.classList.remove('inspecting');
@@ -5344,12 +5351,12 @@ function castleBlock(x,y,z,from,tile){
  }
  return tile===1||tile===3
 }
-function openSight(x,z){
- if(P.y<.28)return los(P.x,P.z,x,z);
+function openSight(x,z,y=0){
+ if(P.y<.28&&y<.28)return los(P.x,P.z,x,z);
  const n=Math.ceil(hyp(x-P.x,z-P.z)/.154);
  let last=P.y+1.365;
  for(let i=1;i<n;i++){
-  const k=i/n,u=lerp(P.x,x,k),v=lerp(P.z,z,k),h=lerp(P.y+1.365,1.287,k);
+  const k=i/n,u=lerp(P.x,x,k),v=lerp(P.z,z,k),h=lerp(P.y+1.365,y+1.287,k);
   if(castleBlock(u,h,v,last,cell(u,v)))return false;
   last=h
  }
@@ -5378,9 +5385,9 @@ function beginThrow(fromBelt=false){
  let target=null,best=Infinity;
  for(const e of [...E,trainer]){
   const dx=e.x-P.x,dz=e.z-P.z,d=hyp(dx,dz);
-  if(d>11.5||e!==trainer&&(e.st==='dead'||e.vis<.25)||!openSight(e.x,e.z))continue;
+  if(d>11.5||e!==trainer&&(e.st==='dead'||e.vis<.25)||!openSight(e.x,e.z,e.y))continue;
   const angle=Math.abs(angd(yaw,Math.atan2(dz,dx)));
-  const [px,py]=proj(e.x,.99,e.z),radius=Math.abs(py-proj(e.x,1.92,e.z)[1]);
+  const [px,py]=proj(e.x,(e.y||0)+.99,e.z),radius=Math.abs(py-proj(e.x,(e.y||0)+1.92,e.z)[1]);
   const miss=pointer?hyp(px-Mo.x,Math.max(0,Math.abs(py-Mo.y)-radius)):Infinity;
   const score=Math.min(miss/Math.max(23,radius*.75),angle/(pointer?.136:.33))+.007*d;
   if(score<1&&score<best){target=e;best=score}
@@ -5405,7 +5412,7 @@ function releaseKnife(a){
  }
  const time=range/knifeSpeed;
  const q={x:P.x,z:P.z,y:P.y+1.51,yaw,vx:Math.cos(yaw)*knifeSpeed,vz:Math.sin(yaw)*knifeSpeed,
-  safeX:P.x,safeZ:P.z,vy:4.905*time-Math.min(25,(P.y+.33)/time),age:0,pouch:a.pouch};
+  safeX:P.x,safeZ:P.z,vy:4.905*time-Math.min(25,(P.y+.33-(e?.y||0))/time),age:0,pouch:a.pouch};
  a.pouch.count--;G.knives.push(q);snd(1650,.14,.28);
  // Include the hand-to-body offset in collision checks at point blank.
  flyKnife(q,.5/knifeSpeed+a.t-releaseAt);
@@ -5423,8 +5430,8 @@ function flyKnife(q,dt){
   if(free(x,z)){q.safeX=x;q.safeZ=z}
   q.x=x;q.z=z;q.y+=q.vy*h-4.905*h*h;q.vy-=9.81*h;
   if(q.y<.1||q.age>.87){q.grounded=true;break}
-  if(q.y<.44||q.y>1.97)continue;
-  const e=!trainer.drill&&E.find(e=>e.st!=='dead'&&hyp(x-e.x,z-e.z)<.385);
+  if(q.y<.44||q.y>deckH+1.97)continue;
+  const e=!trainer.drill&&E.find(e=>e.st!=='dead'&&strikesHeight(e,q.y)&&hyp(x-e.x,z-e.z)<.385);
   if(e){
    hitE(e,{d:24,ranged:true,yaw:q.yaw});q.grounded=true
   }else if(hyp(x-trainer.x,z-trainer.z)<.37){
@@ -5447,7 +5454,7 @@ function stepKnives(dt){
   const q=G.knives[i];
   if(q===launched)continue;
   if(!q.grounded){flyKnife(q,dt);continue}
-  if(Math.abs(P.y-(q.floor||0))>.83||G.time-q.settled<.31||hyp(P.x-q.x,P.z-q.z)>1.08||!los(P.x,P.z,q.x,q.z))continue;
+  if(Math.abs(P.y-(q.floor||0))>.83||G.time-q.settled<.31||hyp(P.x-q.x,P.z-q.z)>1.08||P.y<.71&&!los(P.x,P.z,q.x,q.z))continue;
   if(!P.belt.includes(q.pouch)&&!P.sack.includes(q.pouch))continue;
   G.knives.splice(i,1);q.pouch.count++;carryT=3;
   snd(1800,.104,.2,null,null,5);toast('Knife recovered · '+q.pouch.count+'/4',1.25)
@@ -5489,12 +5496,12 @@ function sightBow(){
  for(const e of [...E,trainer]){
   if(e!==trainer&&(e.vis<.32||e.st==='dead'))continue;
   const dx=e.x-P.x,dz=e.z-P.z,d=hyp(dx,dz);
-  if(d>range+.3||d<.25||!openSight(e.x,e.z))continue;
+  if(d>range+.3||d<.25||!openSight(e.x,e.z,e.y))continue;
   const angle=Math.abs(angd(yaw,Math.atan2(dz,dx)));
   let error=angle/(cursor?.105:stick?.251:.42)+.008*d;
   if(cursor){
-   const [sx,sy]=proj(e.x,1.01,e.z);
-   const h=Math.abs(proj(e.x,1.97,e.z)[1]-sy);
+   const [sx,sy]=proj(e.x,(e.y||0)+1.01,e.z);
+   const h=Math.abs(proj(e.x,(e.y||0)+1.97,e.z)[1]-sy);
    const gap=hyp(sx-Mo.x,Math.max(0,Math.abs(sy-Mo.y)-h));
    // Keep the current target through the small camera shift as a bow
    // comes up. Moving the pointer to another body still switches aim.
@@ -5541,7 +5548,7 @@ function looseArrow(power){
  const t=Math.max(.064,Math.min(hyp(dx,dz),range)/speed);
  const y=P.y+(P.crouch?1.235:1.5);
  const q={x:P.x,y,z:P.z,safeX:P.x,safeZ:P.z,yaw:angle,
-  vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,vy:4.905*t+(1.16-y)/t,
+  vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,vy:4.905*t+(1.16+(target?.y||0)-y)/t,
   speed,age:0,damage:Math.round(stats.damage*(.36+.64*power)),reach:range+1.2};
  G.flights.push(q);
  P.arrows--;P.st=Math.max(0,P.st-6-5*power);P.loose=.44;
@@ -5566,16 +5573,17 @@ function advanceArrow(q,dt){
   q.age+=h;q.vy-=9.81*h;q.x=x;q.y=y;q.z=z;
   if(free(x,z)){q.safeX=x;q.safeZ=z}
   if(y<.10||q.age*q.speed>q.reach){groundArrow(q);break}
-  if(y<(q.hostile?P.y:0)+.38||y>(q.hostile?P.y:0)+1.97)continue;
+  // The arrow can pass cleanly above a guard in the yard.
+  if(y<.38||y>deckH+1.97)continue;
   if(q.hostile){
-   if(hyp(P.x-x,P.z-z)<.352&&y<P.y+(P.crouch?1.48:1.93)&&P.dodge<=.02){
+   if(strikesHeight(P,y)&&hyp(P.x-x,P.z-z)<.352&&y<P.y+(P.crouch?1.48:1.93)&&P.dodge<=.02){
     arrowContact(q);break
    }
    continue
   }
-  const e=E.find(e=>e.st!=='dead'&&hyp(e.x-x,e.z-z)<.344);
+  const e=E.find(e=>e.st!=='dead'&&strikesHeight(e,y)&&hyp(e.x-x,e.z-z)<.344);
   if(e){
-   const stopped=hitE(e,{ranged:true,arrow:true,d:q.damage,yaw:q.yaw,height:y})===false;
+   const stopped=hitE(e,{ranged:true,arrow:true,d:q.damage,yaw:q.yaw,height:y-(e.y||0)})===false;
    if(stopped)groundArrow(q);else q.spent=true;
    break
   }
@@ -5623,7 +5631,7 @@ function clearShot(e,yaw,d){
  for(const q of [...E,...people]){
   if(q===e||q.st==='dead')continue;
   const x=q.x-e.x,z=q.z-e.z,r=x*c+z*s;
-  if(r>.1&&r<d+.28&&Math.abs(z*c-x*s)<.476)return false
+  if(r>.1&&r<d+.28&&Math.abs(z*c-x*s)<.476&&Math.abs(lerp(e.y||0,P.y,r/d)-(q.y||0))<1.11)return false
  }
  return true
 }
@@ -5641,7 +5649,7 @@ function archerTurn(e,dt,d,toP,clear,sees){
   if(!clearShot(e,toP,d)){
    // Sidestep a companion instead of shooting through the line.
    const side=e.roundLeft?-1:1,dx=-Math.sin(toP)*side,dz=Math.cos(toP)*side;
-   if(free(e.x+.38*dx,e.z+.38*dz)){
+   if(e.watch?onGallery(e.x+.38*dx,e.z+.38*dz):free(e.x+.38*dx,e.z+.38*dz)){
     move(e,dt*dx,dt*dz);e.spd=1
    }else e.roundLeft=!e.roundLeft;
    return true
@@ -5656,8 +5664,8 @@ function archerTurn(e,dt,d,toP,clear,sees){
  if(a.t<1.26)return true;
  if(!clearShot(e,a.angle,a.distance)){e.nock=null;e.cd=.34;return true}
  const speed=21.5,t=Math.max(.14,a.distance/speed),yaw=a.angle;
- const q={x:e.x,z:e.z,y:1.46,yaw,safeX:e.x,safeZ:e.z,speed,age:0,hostile:true,damage:24,
-  reach:16.8,vx:Math.cos(yaw)*speed,vz:Math.sin(yaw)*speed,vy:4.905*t+(a.height-.34)/t};
+ const q={x:e.x,z:e.z,y:(e.y||0)+1.46,yaw,safeX:e.x,safeZ:e.z,speed,age:0,hostile:true,damage:24,
+  reach:16.8,vx:Math.cos(yaw)*speed,vz:Math.sin(yaw)*speed,vy:4.905*t+(a.height-.34-(e.y||0))/t};
  G.flights.push(q);e.arrows--;e.nock=null;e.loose=.44;e.cd=1.1;
  snd(310,.26,.52,e.x,e.z,3);snd(1960,.115,.24,e.x,e.z,3);
  advanceArrow(q,.65/speed);return true
@@ -5665,7 +5673,17 @@ function archerTurn(e,dt,d,toP,clear,sees){
 
 /* ---------- player step ---------- */
 const s2w=(x,y)=>{const a=cam.yaw;return[Math.sin(a)*x-Math.cos(a)*y,-Math.cos(a)*x-Math.sin(a)*y]};
+const levelWithHero=e=>Math.abs(P.y-(e.y||0))<.71;
+function strikesHeight(e,y){
+ const height=y-(e.y||0);
+ return height>.38&&height<1.97
+}
 function move(e,dx,dz){
+ if(e.watch){
+  if(onGallery(e.x+dx,e.z,.235))e.x+=dx;
+  if(onGallery(e.x,e.z+dz,.235))e.z+=dz;
+  return
+ }
  if(e===P&&deckH){
   const before=e.y;
   const a=highStep(e,e.x+dx,e.z);
@@ -5771,14 +5789,14 @@ function contact(c,from,to){
   for(const e of candidates){
    const dx=e.x-P.x,dz=e.z-P.z,x=cos*dx+sin*dz,z=cos*dz-sin*dx;
    const d=hyp(x,z),angle=Math.abs(Math.atan2(z,x));
-   if(P.y>.71||e.st==='dead'||d>c.reach+(c.thrust?.34:.1)||angle>(c.thrust?.58:1.18))continue;
+   if(!levelWithHero(e)||e.st==='dead'||d>c.reach+(c.thrust?.34:.1)||angle>(c.thrust?.58:1.18))continue;
    const edge=clamp(((x-hx)*bx+(z-hz)*bz)/Math.max(.001,bx*bx+bz*bz),.075,c.length);
    if(c.sword){
     const y=.91+hy+edge*by;
     if(hyp(x-hx-edge*bx,z-hz-edge*bz,Math.max(0,y-1.63,.58-y))>.355)continue
    }
    const score=d+angle*.5-(c.riposte&&e===P.counter?2:0);
-   if(score>=best||!los(P.x,P.z,e.x,e.z))continue;
+   if(score>=best||!openSight(e.x,e.z,e.y))continue;
    best=score;target=e;
    if(c.sword&&!c.thrust)leverage=.79+.28*ease(edge/.71)
   }
@@ -5894,7 +5912,7 @@ function control(dt){ // reads input once per frame
  if(P.archery)bowInput(can&&!P.row&&!awheel);
  else{
  const raising=I.now.lt||P.guardStart<parryWindow;
- const lock=trainer.drill&&raising?trainer:raising&&!P.arms?E.filter(e=>e.st!='dead'&&e.vis>.3&&(e.nock||P.y<.71)&&hyp(e.x-P.x,e.z-P.z)<(e.nock?14.6:6)).sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||(nearPost(2.52)?trainer:null):null;P.lock=lock;
+ const lock=trainer.drill&&raising?trainer:raising&&!P.arms?E.filter(e=>e.st!='dead'&&e.vis>.3&&(e.nock||levelWithHero(e))&&hyp(e.x-P.x,e.z-P.z)<(e.nock?14.6:6)).sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||(nearPost(2.52)?trainer:null):null;P.lock=lock;
  if(P.sw&&P.cut.sword&&P.sw<=P.cut.wind&&!P.cut.riposte){
   const c=P.cut;
   if(hit('lt')){
@@ -5945,7 +5963,7 @@ function bashContact(){
  snd(150,.2,.4);
  if(nearPost(1.6)&&Math.abs(angd(P.yaw,Math.atan2(trainer.z-P.z,trainer.x-P.x)))<1)strikePost({dir:'B'},0);
  if(trainer.drill)return;
- for(const e of E){const d=hyp(e.x-P.x,e.z-P.z);if(P.y<.71&&e.st!='dead'&&d<1.6&&d>.001&&los(P.x,P.z,e.x,e.z)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1){e.stag=shielding()?1.25:.75;e.wind=e.str=0;e.recoil=.29;resultAt(e,'Staggered');e.knock={x:(e.x-P.x)/d,z:(e.z-P.z)/d,t:0};if(e.st!='flee')e.st='fight';rumble(.5,120)}}
+ for(const e of E){const d=hyp(e.x-P.x,e.z-P.z);if(levelWithHero(e)&&e.st!='dead'&&d<1.6&&d>.001&&openSight(e.x,e.z,e.y)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1){e.stag=shielding()?1.25:.75;e.wind=e.str=0;e.recoil=.29;resultAt(e,'Staggered');e.knock={x:(e.x-P.x)/d,z:(e.z-P.z)/d,t:0};if(e.st!='flee')e.st='fight';rumble(.5,120)}}
 }
 function stepP(dt){
  const load=mobility(),handStep=dt*load.hands;
@@ -5970,7 +5988,7 @@ function stepP(dt){
  // The clock and weather never consume health.
  if(P.hp<=0)end()
 }
-function decal(x,z,s){if(decals.length<150)decals.push([x+R(-.25,.25),z+R(-.25,.25),s*R(.7,1.5),R(0,3)])}
+function decal(x,z,s,height=0){if(decals.length<150)decals.push([x+R(-.25,.25),z+R(-.25,.25),s*R(.7,1.5),R(0,3),height])}
 function currentLead(){return ['Hugh is by the village well.','Search the barn with red banners beside the church.','Return the seal to Hugh at the well.','You returned the bailiff’s seal.'][G.quest]}
 function selfCheck(){
  const lead=currentLead();
@@ -5989,7 +6007,7 @@ function hitE(e,d){const back=Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>
  if(d.ranged)resultAt(e,(d.arrow?'Arrow · ':'Knife · ')+damage,back);
  else if(d.pierce||back||d.thrust)resultAt(e,d.pierce?'Riposte':back?'Ambush':'Thrust',true);
  else resultAt(e,'−'+damage);
- for(let j=0;j<(d.thrust?4:2);j++)move(e,.064*Math.cos(d.yaw??P.yaw),.064*Math.sin(d.yaw??P.yaw));snd(160,.22,.6);rumble(.8,140);for(let i=0;i<4;i++)decal(e.x,e.z,.16);
+ for(let j=0;j<(d.thrust?4:2);j++)move(e,.064*Math.cos(d.yaw??P.yaw),.064*Math.sin(d.yaw??P.yaw));snd(160,.22,.6);rumble(.8,140);for(let i=0;i<4;i++)decal(e.x,e.z,.16,e.y);
  if(e.hp<=0){e.st='dead';G.killed++;const loot=e.k==='looter'?['knife','apple']:['falchion','bread','linen'];
  if(e.shield)loot.push('shield');
  if(e.bowman)loot.push('bow');
@@ -5998,12 +6016,12 @@ function hitE(e,d){const back=Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>
  if(shafts+spares){
   c.items.unshift(arrowBundle(shafts+spares));c.shafts=e.shafts
  }
- c.fresh=1;c.fell=G.time;c.stance=e.motion;c.hitSide=P.side==='L'?-1:1;c.yaw=e.yaw;c.k=e.k;
+ c.y=e.y||0;c.fresh=1;c.fell=G.time;c.stance=e.motion;c.hitSide=P.side==='L'?-1:1;c.yaw=e.yaw;c.k=e.k;
  toast((I.dev==='kb'&&P.drawn&&!P.archery?'X to sheathe · ':'')+GL[I.dev].a+(shafts+spares?' to recover arrows and armor':' to search for armor'),4);
- E=E.filter(q=>q!=e);say({x:e.x,z:e.z},'...',1);return}
- if(e.k=='looter'&&e.hp<28){e.st='flee';e.path=[];e.rp=0;e.t=14;say(e,'Mercy! Mercy!')}else if(e.st!='flee')e.st='fight'}
+ E=E.filter(q=>q!=e);say({x:e.x,z:e.z,y:e.y},'...',1);return}
+ if(!e.watch&&e.k=='looter'&&e.hp<28){e.st='flee';e.path=[];e.rp=0;e.t=14;say(e,'Mercy! Mercy!')}else if(e.st!='flee')e.st='fight'}
 const parryWindow=.24;
-function hitP(e){if(P.y>.71||P.dodge>0.02)return;if(Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>.8)return;
+function hitP(e){if(!levelWithHero(e)||P.dodge>0.02)return;if(Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>.8)return;
  const facing=Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1.2;
  const matched=P.side===e.side,practice=e===trainer;
  const parry=P.guardStart<=parryWindow&&(shielding()||armed());
@@ -6036,13 +6054,27 @@ function injurePlayer(force,cause){
  P.hp=Math.round(100*(P.hp-damage))/100;P.hurt=.5;P.throwing=null;P.nock=null;P.queueShot=false;
  P.shv=0;P.stag=.3;P.chan=null;P.row=null;P.sw=P.chain=P.buffer=P.parry=0;P.guard=false;
  awheel=null;G.sleep=0;if(P.arms)putDown();G.cause=cause;
- for(let i=0;i<4;i++)decal(P.x,P.z,.15);
+ for(let i=0;i<4;i++)decal(P.x,P.z,.15,P.y);
  snd(140,.28,.7);rumble(1,220);return damage
 }
-function spark(e){for(let i=0;i<6;i++)parts.push({x:e.x,y:1.3,z:e.z,vx:R(-2,2),vy:R(0,2),vz:R(-2,2),t:.25,s:.05,c:[1,.85,.5],f:8})}
+function spark(e){for(let i=0;i<6;i++)parts.push({x:e.x,y:1.3+(e.y||0),z:e.z,vx:R(-2,2),vy:R(0,2),vz:R(-2,2),t:.25,s:.05,c:[1,.85,.5],f:8})}
 
 /* ---------- people ---------- */
 function goTo(e,x,z,sp,dt){sp*=mobility(e).pace;e.rp-=dt;const d=hyp(x-e.x,z-e.z);if(d<.15){e.spd=0;return true}
+ if(e.watch){
+  // Watchmen keep to the planks at their post. Project a pursuit onto
+  // their own stretch of wall instead of borrowing a path in the yard.
+  const walk=ramparts.find(f=>{
+   const dx=e.post.x-f.x,dz=e.post.z-f.z,t=dx*f.c+dz*f.s;
+   return t>=0&&t<=f.l&&Math.abs(dx*f.s-dz*f.c)<f.w*.5
+  });
+  if(!walk){e.spd=0;return true}
+  const t=clamp((x-walk.x)*walk.c+(z-walk.z)*walk.s,.18,walk.l-.18);
+  const dx=walk.x+t*walk.c-e.x,dz=walk.z+t*walk.s-e.z,r=hyp(dx,dz);
+  if(r<.19){e.spd=0;return true}
+  e.spd=sp;e.yaw+=angd(e.yaw,Math.atan2(dz,dx))*Math.min(1,dt*9);
+  move(e,dx*dt*sp/r,dz*dt*sp/r);return false
+ }
  let a=x,b=z;if(!walkLine(e.x,e.z,x,z)){if(e.rp<=0||!e.path.length){e.path=path(e.x,e.z,x,z);e.rp=.7}while(e.path.length>1&&walkLine(e.x,e.z,...e.path[1]))e.path.shift();if(e.path.length&&hyp(e.path[0][0]-e.x,e.path[0][1]-e.z)<.15)e.path.shift();if(!e.path.length){e.spd=0;return d<1.2}[a,b]=e.path[0]}
  for(const o of doors)if(!o.open&&hyp(o.x-e.x,o.z-e.z)<1.15&&(o.x-e.x)*(a-e.x)+(o.z-e.z)*(b-e.z)>-.05){e.spd=0;e.yaw+=angd(e.yaw,Math.atan2(o.z-e.z,o.x-e.x))*dt*8;
   if(o.lock&&e.st=='patrol'){e.w=0;return true}e.bash+=dt;if(!o.bar&&!o.lock){if(e.bash>.5){e.bash=0;opend(o);noise(o.x,o.z,7,e)}}else if(e.bash>.8){e.bash=0;o.hp-=e.k=='looter'?9:15;snd(130,.25,.8,o.x,o.z);noise(o.x,o.z,14,e);if(G.sleep){G.sleep=0;toast('Someone is at the door!',3)}if(o.hp<=0){o.bar=o.lock=0;o.hp=100;opend(o);toast('The door gives way.')}}return false}
@@ -6067,7 +6099,7 @@ function stepE(e,dt){
   move(e,k.x*push,k.z*push);
   if(k.t>=1)e.knock=null
  }
- const d=hyp(P.x-e.x,P.z-e.z),toP=Math.atan2(P.z-e.z,P.x-e.x),clear=!trainer.drill&&openSight(e.x,e.z);
+ const d=hyp(P.x-e.x,P.z-e.z),toP=Math.atan2(P.z-e.z,P.x-e.x),clear=!trainer.drill&&openSight(e.x,e.z,e.y);
  const dark=1-dayl(),rg=(P.lit&&!P.archery?15:lerp(13,5.5,dark))*(P.crouch?.55:1),sees=clear&&(d<1.3||d<rg&&Math.abs(angd(e.yaw,toP))<1);
  const pv=clear&&(d<2.5||d<lerp(20,hasLight()?14:9,dark)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1.75);e.vis=clamp(e.vis+(pv?4:-2.5)*dt,0,1);
  e.stag-=dt;e.recoil=Math.max(0,(e.recoil||0)-dt);e.gt-=dt;if(e.gt<0){e.gt=R(.9,2);e.gs=pick(['L','R','H'])}
@@ -6081,14 +6113,14 @@ function stepE(e,dt){
  }
  if(['patrol','seek'].includes(e.st)){e.al=clamp(e.al+(sees?(1.7-d/rg)*1.5:-.4)*dt,0,1);
   if(e.al>=.6){e.al=1;G.sleep=0;if(e.k=='looter'&&!e.bowman&&!e.met&&d>1.3){e.st='wary';e.met=1;e.t=13;say(e,'Your pennies or your life!',5)}else{e.st='fight';say(e,e.bowman?'Stand clear!':e.k=='looter'?'You again!':'You there! Stand!');e.cd=1}snd(500,.3,.4,e.x,e.z,3)}}
- if(e.st=='patrol'){if(e.w>0){e.w-=dt;e.spd=0;e.yaw+=Math.sin(G.time*.7+e.hp)*dt*.8;if(e.w<=0){e.g=waypoint(e);e.path=[]}}else if(!e.g||goTo(e,e.g.x,e.g.z,1.35,dt)){e.g=null;e.w=R(2,6)}}
+ if(e.st=='patrol'){if(e.w>0){e.w-=dt;e.spd=0;e.yaw+=e.watch?angd(e.yaw,(area==='vale'?-1:1)*Math.PI/2+.53*Math.sin(G.time*.68))*dt*4:Math.sin(G.time*.7+e.hp)*dt*.8;if(e.w<=0){e.g=waypoint(e);e.path=[]}}else if(!e.g||goTo(e,e.g.x,e.g.z,1.35,dt)){e.g=null;e.w=R(2,6)}}
  else if(e.st=='seek'){if(sees)e.path=[];if(goTo(e,e.last.x,e.last.z,2.3,dt)){e.t-=dt;e.yaw+=dt*1.6;if(e.t<0){e.st='patrol';e.w=1;if(e.vis>.2)say(e,'Nothing. Rats.')}}}
  else if(e.st=='wary'){e.t-=dt;e.spd=0;e.yaw+=angd(e.yaw,toP)*dt*6;if(d>10||!clear&&d>5){e.st='patrol';e.w=2;e.al=0}else if(e.t<0||d<1.2){e.st='fight';say(e,'Then draw your blade!')}}
  else if(e.st=='leave'){const v=exile(e);if(goTo(e,v.x,v.z,1.8,dt))E=E.filter(q=>q!=e)}
  else if(e.st=='flee'){e.t-=dt;if(goTo(e,e.fx??=exile(e).x,e.fz??=exile(e).z,3.7,dt)||e.t<0){if(!sees)E=E.filter(q=>q!=e)}}
  else if(e.st=='fight'){e.lose=sees||d<2.5&&clear?0:(e.lose||0)+dt;if(e.lose>5){e.st='seek';if(e.bowman)lowerEnemyBow(e);e.t=4;e.al=0;return}
   if(e.bowman&&archerTurn(e,dt,d,toP,clear,sees))return;
-  if(P.y>.71){
+  if(!levelWithHero(e)){
    e.str=e.wind=0;
    if(d>6.5)goTo(e,e.last.x,e.last.z,2.4,dt);
    else{e.spd=0;e.yaw+=angd(e.yaw,toP)*dt*6;e.gs='H'}
@@ -7240,6 +7272,7 @@ function render(){
  if(P.inspect?.preview)return renderArmor();
  const asp=CW/CH,pi=mode==="title"?.38:.607,cp=Math.cos(pi),sp=Math.sin(pi),f=[-Math.cos(cam.yaw)*cp,-sp,-Math.sin(cam.yaw)*cp],e=[cam.x-f[0]*45,P.y*.747+(mode==="title"&&asp<.8?-.12:.8)-f[1]*45,cam.z-f[2]*45];
  const vs=Math.max(cam.s,cam.s*.85/asp);VP=viewM(e,f,[vs*asp,vs]);
+ if(!P.inspect&&mode!=='title')VP[13]-=cam.rise/vs;
  if(P.inspect&&innerWidth/innerHeight>.89){
   VP[12]+=VP[0]*(cam.x-P.x)+VP[8]*(cam.z-P.z)-panelFraction();
   VP[13]+=VP[1]*(cam.x-P.x)+VP[9]*(cam.z-P.z)+VP[5]*.253*P.y
@@ -7249,7 +7282,7 @@ function render(){
  // ground plane
  dB.add(box(W/2,-.05,W/2,W,.1,W),[.4,.4,.25],4);
  if(!below)dB.add(box(W/2,-.2,W/2,W+96,.1,W+96),[.27,.28,.18]);
- for(const[x,z,s,a]of decals)dB.add(box(x,houseAt(x,z)?.075:.012,z,s,.012,s*.7,a),[.3,.04,.03],2);
+ for(const[x,z,s,a,y=0]of decals)dB.add(box(x,y+(houseAt(x,z)?.075:.012),z,s,.012,s*.7,a),[.3,.04,.03],2);
  for(const o of doors){
   if(hyp(o.x-cam.x,o.z-cam.z)>35)continue;
   treeRoot=o.h.i==null?null:[0,0,-1-o.h.i];
@@ -7278,7 +7311,7 @@ function render(){
   if(!o.open&&(o.bar||o.lock))plank(.75,1.11,.13,1.74,.16,.43,oak,WOOD);
  }
  treeRoot=null;
- for(const c of cont){if(hyp(c.x-cam.x,c.z-cam.z)>34)continue;if(c.kind=='corpse'){human({x:c.x,z:c.z,yaw:c.yaw,shafts:c.items.some(i=>i.k==='arrows')?c.shafts:null,spd:0,motion:c.stance,armor:c.fresh?slots.map((_,n)=>c.items.find(i=>IT[i.k].slot===n)?.k):null},{dead:1,fall:c.fresh?clamp((G.time-c.fell)/.69,0,1):1,hitSide:c.hitSide||1,legs:[.25,.2,.15],tun:c.fresh?(c.k=='looter'?[.4,.33,.2]:[.42,.18,.14]):[.4,.36,.28],hood:[.3,.25,.2],sick:1,side:'H'});continue}
+ for(const c of cont){if(hyp(c.x-cam.x,c.z-cam.z)>34)continue;if(c.kind=='corpse'){human({x:c.x,z:c.z,y:c.y,yaw:c.yaw,shafts:c.items.some(i=>i.k==='arrows')?c.shafts:null,spd:0,motion:c.stance,armor:c.fresh?slots.map((_,n)=>c.items.find(i=>IT[i.k].slot===n)?.k):null},{dead:1,fall:c.fresh?clamp((G.time-c.fell)/.69,0,1):1,hitSide:c.hitSide||1,legs:[.25,.2,.15],tun:c.fresh?(c.k=='looter'?[.4,.33,.2]:[.42,.18,.14]):[.4,.36,.28],hood:[.3,.25,.2],sick:1,side:'H'});continue}
   if(c.kind=='shelf'){for(const y of[.3,.8,1.3])dB.add(box(c.x,y,c.z,1.7,.08,.45),oak,WOOD|3);for(const q of[-.85,.85])dB.add(box(c.x+q,.75,c.z,.07,1.5,.45),[.32,.22,.13],3);c.items.forEach((i,n)=>dB.add(box(c.x-.64+(n%5)*.33,1.44-(n/5|0)*.5,c.z,.29,.214,.23),IT[i.k].c,HIDE|3))}
   else if(c.kind=='barrel'){
    band.add(box(c.x,.51,c.z,.72,.885,.72),oak,WOOD|2);
@@ -7396,7 +7429,7 @@ function bowSight(){
  if(!P.archery||P.inspect||!P.bowAim||bwheel)return '';
  const {target,yaw}=P.bowAim;
  const power=drawPower(),r=target?32:22;
- const [x,y]=target?proj(target.x,1.23,target.z):I.dev==='kb'&&Mo.moved?[Mo.x,Mo.y]:proj(P.x+Math.cos(yaw)*4,1.25+P.y,P.z+Math.sin(yaw)*4);
+ const [x,y]=target?proj(target.x,(target.y||0)+1.23,target.z):I.dev==='kb'&&Mo.moved?[Mo.x,Mo.y]:proj(P.x+Math.cos(yaw)*4,1.25+P.y,P.z+Math.sin(yaw)*4);
  const distance=target?hyp(target.x-P.x,target.z-P.z):0;
  const out=target&&distance>4+power*(IT[P.B.k].bow.range-4);
  const radius=Math.round(r+(P.nock?16*(1-power):0));
@@ -7409,10 +7442,10 @@ function bowThreats(){
  const [cx,cy]=proj(P.x,P.y+1.05,P.z);
  for(const e of E){
   if(!e.nock||e.st!=='fight')continue;
-  const a=e.nock,[sx,sy]=proj(e.x,2.26,e.z);
+  const a=e.nock,[sx,sy]=proj(e.x,(e.y||0)+2.26,e.z);
   let x=sx,y=sy;
   if(e.vis<.35||x<24||y<32||x>innerWidth-24||y>innerHeight-32){
-   const [bx,by]=proj(e.x,1.05,e.z),dx=bx-cx,dy=by-cy;
+   const [bx,by]=proj(e.x,P.y+1.05,e.z),dx=bx-cx,dy=by-cy;
    const f=Math.min(.29*Math.min(innerWidth,innerHeight),155)/(hyp(dx,dy)||1);
    x=cx+dx*f;y=cy+dy*f
   }
@@ -7427,7 +7460,7 @@ function bowThreats(){
 }
 function duelHud(){
  if(mode!=='play'||G.sleep||P.row){html('duel','');return}
- const target=trainer.drill?trainer:P.bowAim?.target||P.lock||E.filter(e=>e.st==='fight'&&e.vis>.35&&(e.nock||P.y<.71&&hyp(e.x-P.x,e.z-P.z)<5.5))
+ const target=trainer.drill?trainer:P.bowAim?.target||P.lock||E.filter(e=>e.st==='fight'&&e.vis>.35&&(e.nock||levelWithHero(e)&&hyp(e.x-P.x,e.z-P.z)<5.5))
   .sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||((trainer.drill||P.drawn&&nearPost(2.52))?trainer:null);
  const r=G.result;
  let line='';
@@ -8071,6 +8104,24 @@ function drawMenu(){const el=$('menu');if(mode=='play'){el.style.display='none';
  :mode=='pause'?`<h1>Paused</h1>${savePanel()}<button class="go">Resume ${go}</button>${controls()}`
  :`<h1>You are dead</h1><p>${G.cause}</p>${begin}${savePanel()}`}
 function end(){if(mode!=='play')return;setMode('dead');G.over=.8}
+// When a visible archer draws, frame both fighters using the axes from
+// viewM. Keep a close manual zoom and avoid showing undiscovered enemies.
+function battleView(size,k,inside){
+ const aspect=innerWidth/innerHeight,scale=Math.min(1,zoom);
+ const c=Math.cos(cam.yaw),s=Math.sin(cam.yaw);
+ let high=0,low=0,width=0;
+ if(!inside&&!P.row&&!trainer.drill)for(const e of E){
+  if(e.st!=='fight'||!e.archery||e.vis<.35)continue;
+  const x=e.x-cam.x,z=e.z-cam.z;
+  const up=((e.y||0)-P.y*.747)*Math.cos(.607)-(x*c+z*s)*Math.sin(.607);
+  high=Math.max(high,up+1.32);low=Math.min(low,up-.81);
+  width=Math.max(width,Math.abs(x*s-z*c))
+ }
+ const shift=scale*clamp((Math.max(0,high-3.5)+Math.min(0,low+3.5))*.64,-1.48,1.88);
+ cam.rise+=(shift-cam.rise)*k;
+ const fit=Math.max(width/(.89*aspect),(high-shift)/.71,(shift-low)/.72)/Math.max(1,.85/aspect);
+ cam.s+=(Math.max(size,Math.min(10.24*scale,fit))-cam.s)*k
+}
 function tick(dt){readInput(dt);
  if(mode==='play'){
   if(P.inspect){armorControls(dt);return}
@@ -8097,7 +8148,8 @@ function tick(dt){readInput(dt);
   const k=Math.min(1,dt*5),inside=houseAt(P.x,P.z),look=inside?.38:.98;
   cam.x+=(P.x+Math.cos(P.yaw)*look-cam.x)*k;
   cam.z+=(P.z+Math.sin(P.yaw)*look-cam.z)*k;
-  cam.s+=((inside?3.57:P.archery?6.19:below?4.64:5.45)*(zoom+.033*P.y)-cam.s)*k*.67;
+  const frame=(inside?3.57:P.archery?6.19:below?4.64:5.45)*(zoom+.033*P.y);
+  battleView(frame,k*.67,inside);
  }
  if(wind)wind.gain.value=below?.012:houseAt(P.x,P.z)?.02:.05+.05*snowing()}
 let last=0,manual=false;
