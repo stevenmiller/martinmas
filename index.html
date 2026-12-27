@@ -285,6 +285,53 @@ body.inspecting #wayfinder{display:none}
 #atlas .folio h2,#atlas .journal h3,#atlas .journal p,#atlas footer p{margin:0}
 #atlas .journal p{margin-top:5px;grid-column:1}
 #atlas .journal article.finished{grid-template-columns:1fr}
+/* The trader's ledger */
+#trade{position:fixed;z-index:10;inset:0;background:#080806a8;display:grid;place-items:center;user-select:none;pointer-events:auto;color:#e3d2b4}
+#trade[hidden]{display:none}
+#trade .ledger{width:min(94vw,825px);height:min(91dvh,634px);border:1px solid #d1a360;outline:1px solid #755332;outline-offset:4px;box-shadow:0 0 0 4px #281b10,0 15px 60px 8px #000b,inset 0 0 32px #080502;background:repeating-linear-gradient(0deg,#2519141a 0 2px,#0d08041a 2px 4px),radial-gradient(ellipse at 32% 0,#3c2b20,#1e1612 73%);padding:clamp(8px,2.5vmin,26px);display:grid;grid-template-rows:auto auto 1fr auto;gap:12px}
+#trade header,#trade nav,#trade footer{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#trade h2,#trade h3{font:small-caps 500 clamp(20px,3.4vmin,31px)/1.22 Georgia;color:#ffdfa0;letter-spacing:.03em}
+#trade header b{color:#efe8d5;font:20px Georgia,serif;display:flex;gap:6px;align-items:center;white-space:nowrap}
+#trade button{color:inherit;font:small-caps 18px/1.3 Georgia;letter-spacing:.025em;cursor:pointer;background:#201712;padding:7px 15px;border:1px solid #745633}
+#trade nav {justify-content:start}
+#trade nav span{margin-left:auto}
+#trade .lots{display:grid;grid-template-columns:1.11fr 1fr;min-height:0;gap:15px}
+#trade .goods,#trade .sample{background:#100c0a;box-shadow:inset 0 0 14px #0007;border:1px solid #795536;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#805f3b #140f0b}
+#trade .goods button{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:.68em;padding:6px 12px;text-align:left;font:17px/1.23 Georgia;letter-spacing:0;width:100%;background:transparent;border:1px solid transparent;border-bottom-color:#38291f}
+#trade .goods b{color:#dbbc84;font-size:16px;font-weight:400}
+#trade .goods .empty{opacity:.6}
+#trade button:hover:enabled,#trade button[aria-pressed=true]{color:#ffde97;border-color:#cda061;background:#5036216b}
+#trade button:disabled{color:#9d8b77;cursor:default;border-color:#493526}
+#trade .sample{background:radial-gradient(ellipse at 50% 15%,#433b2c,#211a15 70%);padding:clamp(9px,2vmin,24px);text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+#trade .sample svg{height:clamp(62px,18vh,162px);width:85%;flex-shrink:0;filter:drop-shadow(2px 4px 4px #0009)}
+#trade .goods svg,#trade header svg{height:36px;width:36px}
+#trade .sample p{font:16px/1.45 Georgia}
+#trade [data-act=agree]{margin-top:auto;min-width:62%;padding:9px 8px;background:#4f2419;color:#fee1a7;border-color:#b18444}
+#trade [data-act=agree]:enabled:hover{background:#71301b}
+#trade [data-act=agree]:disabled{background:#261c14;color:#b39777;border-color:#553d28}
+#trade .explain{font:16px/1.54 Georgia;color:#c7ae85;padding:14px}
+#trade footer span{color:#e8cf98;text-align:center}
+#trade footer small,#trade nav span{color:#baa88c;font:15px/1.3 Georgia}
+@media (max-width:670px),(max-height:495px){
+ #trade .ledger{gap:6px;height:94dvh;padding:8px}
+ #trade button{padding:4px 7px;font-size:15px}
+ #trade h2,#trade h3{font-size:18px}
+ #trade header b,#trade .goods b,#trade .goods button,#trade .sample p,#trade footer span,#trade nav span{font-size:14px}
+ #trade .lots{gap:5px}
+ #trade .goods button{padding:6px 4px;gap:4px}
+ #trade .goods svg,#trade header svg{width:25px;height:25px}
+ #trade footer small{display:none}
+ #trade .sample{padding:8px;gap:5px}
+ #trade .sample svg{height:12vh}
+}
+@media (max-width:470px){
+ #trade .lots{grid-template-columns:1fr;grid-template-rows:minmax(120px,1fr) auto}
+ #trade .sample{display:grid;grid-template-columns:25% 1fr;max-height:38vh}
+ #trade .sample svg{grid-row:1/4}
+ #trade .sample button{grid-column:2}
+ #trade nav span{font-size:12px}
+ #trade header b svg{display:none}
+}
 </style>
 </head>
 <body>
@@ -296,6 +343,14 @@ body.inspecting #wayfinder{display:none}
 <div id="carry"></div><div id="beltInfo"></div><div id="duel"></div>
 <div id="autosaved">◆ &nbsp; Journey saved</div>
 <div id="outfit" role="dialog" aria-label="Inventory"></div>
+<div id="trade" hidden role="dialog" aria-modal="true" aria-labelledby="shopName">
+ <section class="ledger">
+  <header><h2 id="shopName"></h2><b id="purse"></b><button data-act="leave">Leave</button></header>
+  <nav><button data-act="buy">Buy</button><button data-act="sell">Sell</button><span id="tradePack"></span></nav>
+  <div class="lots"><div class="goods" id="goods"></div><div class="sample" id="sample"></div></div>
+  <footer><small id="tradeKeys"></small><span id="tradeNote" role="status"></span><button data-act="undo">Undo</button></footer>
+ </section>
+</div>
 <button id="wayfinder" hidden aria-label="Map and journal"></button>
 <div id="atlas" hidden role="dialog" aria-modal="true" aria-label="Maps and journal">
  <div class="folio">
@@ -1105,7 +1160,7 @@ function ruralLanes(){
  croftGarden(11.26,19.971,5.89,2.61);
  croftGarden(45.97,20.42,4.765,2.681);
  waysideCross(35.13,31.883,.741);
- marketStall(38.83,27.22,[.415,.282,.13]);
+ marketStall(38.83,27.22,[.415,.282,.13],0,'arrows');
  wagon(49.3,18.194,-.111,true);
  for(const [x,z] of [[10.37,35.28],[11.64,35.565],[35,41.94],[43.89,24.27],[54.24,17.79]])pannier(x,z,x);
  // The southern inn serves a much smaller roadside hamlet.
@@ -2485,6 +2540,58 @@ function resident(name,x,z,yaw,coat,hood,talk,r=2.06){
  Object.assign(man,{name,yaw,coat,hood,walk:0,spd:0,vis:1});
  people.push(man);return man
 }
+function settlements(){
+ const ochre=[.692,.426,.162],flax=[.776,.653,.463],woad=[.209,.343,.48],rust=[.57,.21,.135],leaf=[.334,.432,.243],umber=[.344,.193,.119];
+ const supplies=[['arrows',7],['linen',4],['bread',4],['herbs',3],['torch',2],['picks',2],['lantern',1],['throwers',2]];
+ const mail=[['shield',2],['axe',2],['sword',1],['falchion',1],['splints',2],['helm',1],['pauldrons',1],['greaves',1],['harness',1]];
+ const fletcher=[['arrows',12],['bow',2],['bracers',2],['knife',2],['throwers',3],['jack',1],['cap',2]];
+ const cloth=[['linen',5],['herbs',4],['cowl',3],['cloak',2],['wraps',2],['gambeson',2],['jack',1],['bracers',2]];
+ const kitchen=[['bread',5],['apple',5],['pork',4],['ale',6],['linen',3],['arrows',2],['torch',3]];
+ function shopkeeper(name,x,z,yaw,coat,hood,stock){
+  const v=resident(name,x,z,yaw,coat,hood,openTrade);
+  Object.assign(v,{stock,homeYaw:yaw,kerchief:['Alis','Nell','Bess','Joan'].includes(name.split(' ')[0]),apron:stock===mail||stock===kitchen,label:'Trade with '+name})
+ }
+ // A street is a reversible sequence of corners and stopping places.
+ // Its first point is a sheltered spot to return to at night.
+ function worker(name,coat,hood,style,words,...street){
+  const [x,z]=street[0],i=people.length%street.length;
+  const v=resident(name,x,z,0,coat,hood,v=>{
+   v.pause=4.5;v.chat=4.5;say(v,words,4.4)
+  },1.42);
+  const [a,b]=street[night()?0:i];
+  Object.assign(v,{street,x:a,z:b,stage:night()?0:i,dir:1,speed:1.07+(people.length%4)*.097,pause:(people.length%3)*.65,chat:0,[style]:true})
+ }
+ if(area==='vale'){
+  worker('Hob',woad,ochre,'bundle','Greywake? Cross the stone bridge east. Follow the river to the south.',[41.77,36.85,4],[38.61,34.67],[31.24,34.63],[27.46,32.76],[18.86,30.22,3]);
+  worker('Emma',rust,flax,'kerchief','Alis sells arrows here. Four for a penny.',[23.8,29.02,2],[28,31.64],[32.67,33.38],[36.77,33.36],[36.83,31.15],[37.82,29.51,4]);
+  worker('John',leaf,umber,'apron','Ask Kit at the mill. Just across the plank bridge.',[31.56,92.12,4],[36.78,93.17],[38.61,96],[44.87,96],[46.02,92.73,5]);
+  shopkeeper('Alis the pedlar',38.14,28.42,2.04,leaf,flax,supplies);
+  shopkeeper('Will at the Three Crows',39.27,89.12,2.74,ochre,umber,kitchen)
+ }else if(area==='salt'){
+  worker('Marian',woad,flax,'kerchief','The best cloth comes in at the south quay.',[47.14,64.31,4],[47.59,67.31],[47.66,70.86],[53.64,72.19],[54.88,70.64,3]);
+  worker('Geoffrey',rust,umber,'bundle','Two ships out of here. One to Hart and one to Gull.',[33.94,72.48,2],[41.13,72.29],[48.22,71.92],[55.42,72.28],[55.32,78.13],[54.02,85.67,4]);
+  worker('Odo',umber,leaf,'bundle','The smith works by the cistern, north of the inn.',[59.17,77.93,3],[58.43,72.52],[60.51,68.19],[60.74,59.22],[60.16,52.23],[54.99,50.75,2]);
+  worker('Rose',leaf,flax,'kerchief','They pay in silver for a sound blade.',[39.96,66.32,3],[43.71,66.28],[49.43,66.72],[54.57,66.16],[61.56,68.79],[66.98,69.39,3]);
+  worker('Gilbert',ochre,woad,'apron','Road thieves by the ruined tower. Leave by the east gate.',[36.19,50.83,3],[41.83,50.64],[45.41,51.49],[46.26,46.03],[45.53,41.73,4]);
+  worker('Wat',leaf,rust,'bundle','It takes a long arm to draw yew. A fine bow if you can find one.',[47.61,74.29,2],[42.85,72.96],[38.31,72.19],[31.41,71.41],[30.73,67.92,4]);
+  shopkeeper('Martin the fletcher',43.62,70.17,1.42,woad,flax,fletcher);
+  shopkeeper('Joan the mercer',52.29,70.16,2.1,leaf,ochre,cloth);
+  shopkeeper('Walter the smith',44.18,44.21,-.16,umber,rust,mail);
+  shopkeeper('Nell the baker',38.51,70.09,1.35,rust,flax,kitchen)
+ }else if(area==='tarn'){
+  worker('Ellen',ochre,flax,'kerchief','The salt men come and go through the north gate. Always at dusk.',[48.94,74.48,1],[49.51,70.01],[50.49,67.64],[51.52,64.65,3]);
+  worker('Peter',leaf,umber,'bundle','Edith keeps the accounts. Ask her about the missing ledger.',[61.07,74.91,4],[60.95,70.91],[56.42,68.16],[49.52,68.78],[42.32,69.32,3]);
+  worker('Hamo',umber,woad,'apron','I lost a barrel of salt overboard last night.',[53.56,59.43,4],[47.58,60.82],[45.42,62.43],[45.65,67.23],[47.83,71.91],[52,74.79,2]);
+  worker('Alice',rust,flax,'kerchief','The abbey on White Tor keeps a light in the snow.',[73.73,57.54,2],[68.92,58.38],[64.17,59.51],[58.44,60.37],[55.38,61.49,3]);
+  shopkeeper('Bess the chandler',56.24,64.14,1.51,rust,flax,supplies);
+  shopkeeper('Robin the bowyer',61,64.17,1.72,woad,ochre,fletcher);
+  shopkeeper('Matthew the armourer',77.41,74.73,-.41,umber,leaf,mail)
+ }else if(area==='tor'){
+  worker('Brother Simon',umber,umber,'robe','A rope and a cold wind will lead you to the workings.',[46.99,41.27,5],[46.39,46.1],[46.91,50.27],[47.68,57.63],[50.13,64.89,6]);
+  worker('Piers',woad,leaf,'bundle','Watch the snow. It covers every track within the hour.',[54.86,45.16,3],[52.63,45.29],[51.72,49.95],[47.83,49.99],[47.11,45.46,4]);
+  shopkeeper('Thomas the packman',55.13,65.22,2.37,ochre,woad,supplies.concat([['cloak',2],['gambeson',1],['axe',2]]))
+ }
+}
 function reward(list){
  for(const n of list){
   const i=typeof n==='string'?mk(n):n;
@@ -2585,6 +2692,36 @@ function leadOswin(dt){
   if(goTo(man,6.94,32.31,2.79,dt)){
    features=features.filter(f=>f!==man);people=people.filter(p=>p!==man)
   }else advanceBody(man,dt)
+ }
+}
+function townLife(dt){
+ for(const v of people){
+  if(v.stock){
+   const watching=hyp(P.x-v.x,P.z-v.z)<2.52;
+   v.yaw+=angd(v.yaw,watching?Math.atan2(P.z-v.z,P.x-v.x):v.homeYaw)*dt*3;
+   continue
+  }
+  if(!v.street)continue;
+  const d=hyp(P.x-v.x,P.z-v.z);
+  v.spd=0;v.chat=Math.max(0,v.chat-dt);v.pause-=dt;
+  if(v.chat>0||d<.81)v.yaw+=angd(v.yaw,Math.atan2(P.z-v.z,P.x-v.x))*dt*5;
+  else if(v.pause<=0&&!(night()&&v.stage===0&&hyp(v.x-v.street[0][0],v.z-v.street[0][1])<.1)){
+   if(v.to==null){
+    if(night()||v.stage===v.street.length-1)v.dir=-1;
+    if(!v.stage)v.dir=1;
+    v.to=v.stage+v.dir
+   }
+   const [x,z,rest]=v.street[v.to],dx=x-v.x,dz=z-v.z,dist=hyp(dx,dz);
+   const turn=angd(v.yaw,Math.atan2(dz,dx));
+   v.yaw+=turn*Math.min(dt*6.3,1);
+   if(dist<=.045){
+    v.x=x;v.z=z;v.stage=v.to;v.to=null;v.pause=rest||0
+   }else if(Math.abs(turn)<1.12){
+    const step=Math.min(dist,dt*v.speed);
+    v.x+=dx*step/dist;v.z+=dz*step/dist;v.spd=v.speed
+   }
+  }
+  if(d<25)advanceBody(v,dt);else v.motion=null
  }
 }
 
@@ -2924,7 +3061,7 @@ function drawCoaster(s,t){
  }
  for(let i=0;i<10;i++)block(.051+i*.118,5.491-i*.013,.343+.116*Math.sin(i*.866-4*t),.131,.35-.029*i,.048,col,WOOL|3)
 }
-function marketStall(x,z,color=wine,a=0){
+function marketStall(x,z,color=wine,a=0,goods='fruit'){
  const b=mul(T(x,0,z),RY(a));
  for(const q of [-1,1]){
   trim(b,1.549*q,1.26,0,.133,2.53,.142,timber,WOOD|3);
@@ -2940,9 +3077,38 @@ function marketStall(x,z,color=wine,a=0){
  }
  trim(b,0,.824,0,3.365,.153,1.174,oak,WOOD|2);
  trim(b,0,.46,0,3.111,.691,.849,timber,WOOD|2);
- for(let i=-3;i<=3;i++){
+ if(goods==='arrows'){
+  for(const q of [-1,1]){
+   const dx=q*1.051;
+   trim(b,dx,1.02,0,.531,.319,.662,timber);
+   for(let i=0;i<16;i++){
+    const u=dx+((i%4)-1.5)*.119,h=1.57+.09*Math.sin(i+dx),v=((i>>2)-1.5)*.138;
+    trim(b,u,1.335,v,.022,.693,.022,[.769,.535,.252],2);
+    trim(b,u,h,v,.054,.145,.047,i%3?[.879,.787,.589]:wine,2)
+   }
+   trim(b,dx,1.118,0,.549,.045,.692,[.46,.351,.236],1)
+  }
+  for(let n=-1;n<=1;n++){
+   trim(b,0,.937,.321*n,1.39,.046,.062,oak,WOOD|2);
+   trim(b,0,.947,.321*n,.248,.067,.072,[.292,.164,.096],2)
+  }
+ }else if(goods==='cloth'){
+  for(let i=0;i<8;i++){
+   const x=(i-3.5)*.385,c=[wine,teal,[.679,.383,.094],[.777,.69,.511]][i%4];
+   trim(b,x,1,0,.379,.209,1,c,WOOL|1);
+   trim(b,x,1.114,.013,.089,.042,.932,[.881,.738,.512],1);
+   trim(b,x,1,.497,.076,.22,.033,[.881,.738,.512],1);
+   if(i%3===0)trim(b,x,.647,.622,.378,.566,.091,c,WOOL|1)
+  }
+ }else for(let i=-3;i<=3;i++){
   trim(b,.391*i,.966,.08,.381,.17,.761,oak,WOOD|2);
-  for(let j=0;j<7;j++)sGem.add(model(b,[.392*i+.071*Math.sin(j),1.087+.021*(j%3),.38-j*.099],[.177,.161,.174]),i<0?[.599,.109,.046]:i%2?[.339,.518,.183]:[.907,.542,.185],2)
+  if(goods==='bread'){
+   for(let j=0;j<3;j++){
+    const x=.392*i+.033*Math.sin(i*j),z=.346-j*.316;
+    sGem.add(model(b,[x,1.119,z],[.329,.195,.298]),[.831,.489,.165],2);
+    for(const q of [-1,1])trim(b,x+.052*q,1.194,z,.041,.018,.14,[.939,.762,.449],1)
+   }
+  }else for(let j=0;j<7;j++)sGem.add(model(b,[.392*i+.071*Math.sin(j),1.087+.021*(j%3),.38-j*.099],[.177,.161,.174]),i<0?[.599,.109,.046]:i%2?[.339,.518,.183]:[.907,.542,.185],2)
  }
  if(a===0||a===Math.PI)setg(x-1.5,z-.5,3,1,2);else setg(x-.5,z-1.5,1,3,2)
 }
@@ -3234,7 +3400,7 @@ function saltwick(){
  harbourCrane(61.5,87.25,1);
  wagon(65.62,55.91,.168,true);wagon(25.57,69.78,-.32);
  bench(51.11,64.36,2.361);bench(44.6,64.29,2.36);
- for(const [x,z,c] of [[39,69,teal],[44,69,[.477,.181,.108]],[52,69,[.523,.324,.107]],[56.61,68.51,teal]])marketStall(x,z,c);
+ for(const [x,z,c] of [[39,69,teal],[44,69,[.477,.181,.108]],[52,69,[.523,.324,.107]],[56.61,68.51,teal]])marketStall(x,z,c,0,x===39?'bread':x===44?'arrows':x===52?'cloth':'fruit');
  for(const [x,z] of [[35,86],[57,85.5],[50.42,74.4],[29.5,67.5]])standLight(x,z,.763);
  for(let i=0;i<5;i++){
   const x=43+i*.967,z=86.51+.13*Math.cos(i);
@@ -3444,7 +3610,7 @@ function tarnhaven(){
   ['croft',21.5,73.5,4,5,'n'],['croft',25.5,64,5,5,'w'],['store',13,76,6,4,'n']
  ]);
  northQuay();
- marketStall(51,63,teal);marketStall(56,63);marketStall(61,63,teal);
+ marketStall(51,63,teal,0,'cloth');marketStall(56,63);marketStall(61,63,teal,0,'arrows');
  for(const [x,z] of [[59,73],[44,65],[56,87],[64,87.5],[24,65]])standLight(x,z,.72);
  for(const x of [54,55.22,56.44,63.16,64.4,65.66])pannier(x,89.16,1.2*x);
  cache(56.35,89.97,['coin','ale','pork','picks'],'barrel','north cargo');
@@ -3803,7 +3969,10 @@ function localMarks(){
   land(p.ax,p.az,district[p.to],p.label,p.shape==='ship'?'ship':p.shape==='road'?'road':'stairs');
   list.at(-1).link=p.link
  }
- for(const v of people)if(!v.escaping)land(v.x,v.z,v.name,'Speak with '+v.name+'.','man');
+ for(const v of people)if(!v.escaping&&!v.street){
+  if(v.stock)land(v.x,v.z,v.name,'Trade · '+v.stock.map(([k])=>IT[k].n.toLowerCase()).join(', ')+'.','coin');
+  else land(v.x,v.z,v.name,'Speak with '+v.name+'.','man');
+ }
  return list
 }
 function journalEntries(){
@@ -3991,7 +4160,7 @@ function chartTravelOK(m){
   E.some(e=>e.hp>0&&hyp(e.x-P.x,e.z-P.z)<10&&['fight','seek','wary'].includes(e.st)))
 }
 function openChart(page=0){
- if(mode!=='play'||P.inspect||G.sleep||P.chan)return false;
+ if(mode!=='play'||shop||P.inspect||G.sleep||P.chan)return false;
  P.row=P.nock=P.bowAim=awheel=null;bwheel=0;P.queueShot=Mo.attack=Mo.raise=false;Mo.b={};aUsed=1;
  $('atlas').hidden=false;$('wayfinder').hidden=true;
  chart={local:null,here:below?G.surface||'vale':area};
@@ -4105,7 +4274,7 @@ function chartIcon(g,m,x,z,scale,chosen,onRoute,world){
   g.beginPath();g.arc(0,0,world?22:15,0,TAU);g.stroke()
  }
  const radius=world?17:10;
- g.beginPath();g.arc(0,0,radius,0,TAU);g.fillStyle=chosen?'#7d2718':m.icon==='ship'?'#193b4d':'#352519';g.fill();
+ g.beginPath();g.arc(0,0,radius,0,TAU);g.fillStyle=chosen?'#7d2718':m.icon==='coin'?'#614222':m.icon==='ship'?'#193b4d':'#352519';g.fill();
  g.strokeStyle=ink;g.lineWidth=3.3;g.stroke();g.strokeStyle=fill;g.lineWidth=1.46;g.stroke();
  const shape=world?({vale:'fort',salt:'ship',tor:'chapel',tarn:'town',gull:'tower',hart:'fort'}[m.a]):m.icon;
  if(!world)g.scale(.56,.56);
@@ -4123,6 +4292,11 @@ function chartIcon(g,m,x,z,scale,chosen,onRoute,world){
    solid([-12,0,0,-10,12,0,9,0,9,9,2,9,2,2,-2,2,-2,9,-9,9,-9,0]);break;
   case 'stairs':
    line([-10,-8,-4,-8,-4,-2,2,-2,2,4,8,4,8,10],3);break;
+  case 'coin':
+   for(const [x,y] of [[-4,-3],[3,3]]){
+    g.beginPath();g.arc(x,y,7,0,TAU);g.fillStyle='#54321b';g.strokeStyle=fill;g.lineWidth=2;g.fill();g.stroke();
+    line([x-3,y,x+3,y]);line([x,y-3,x,y+3])
+   }break;
   case 'man':
    g.fillStyle=fill;g.beginPath();g.arc(0,-5,5,0,TAU);g.fill();solid([-9,10,-7,3,0,1,7,3,9,10]);break;
   case 'mill':line([-9,-8,9,8],4);line([-9,8,9,-8],4);break;
@@ -4380,13 +4554,19 @@ function startArea(key){
  E=[];decals=[];parts=[];rings=[];says=[];G.knives=[];G.flights=[];
  if(key==='vale'){
   build();landings();
-  spawn('looter',44,33);spawn('deserter',32,20);spawn('looter',17.9,24);surfaceFoes()
+  // Keep the market and training yard clear. The original three men
+  // still patrol the roads out and retain their identities in older games.
+  sentry('looter',57,33.5,[[65,35.91],[57.75,35.26]],{spawnId:'looter:44:33'});
+  sentry('deserter',43.43,13.88,[[42.19,10.4],[41.57,17.11]],{spawnId:'deserter:32:20',title:'Seal thief',yaw:2.6});
+  sentry('looter',17.9,19.05,[[10.18,19.14],[17.45,18.56]],{spawnId:'looter:17.9:24'});
+  surfaceFoes()
  }else{
   grid.fill(1);
   trainer={x:-100,z:-100,recoil:0,stag:0,str:0,wind:0,parries:0,hits:0,drill:false};
   bed=hearth=pile={x:-100,z:-100,n:0};
   if(below)buildInterior(key);else buildRegion(key)
  }
+ if(!below)settlements();
  roster=E.map(e=>e.origin=e.spawnId||e.k+':'+e.x+':'+e.z);
  const saved=levels[key];
  if(saved){
@@ -4407,8 +4587,8 @@ function startArea(key){
    const base=plan.get(e.origin);
    const m={...base,...e,path:[],rp:0,spd:0,vx:0,vz:0};
    if(base?.route){
-    Object.assign(m,{route:base.route,post:base.post,title:base.title});
-    if(!free(m.x,m.z)){m.x=base.x;m.z=base.z;m.last={x:m.x,z:m.z}}
+    Object.assign(m,{route:base.route,post:base.post,title:base.title,index:e.index||0});
+    if((!e.route&&e.st==='patrol')||!free(m.x,m.z)){m.x=base.x;m.z=base.z;m.last={x:m.x,z:m.z}}
    }
    return clearLanding(m)
   }).concat(added);
@@ -4469,7 +4649,7 @@ function rumble(a,ms){const p=padNow();if(I.dev=='pad'&&p?.vibrationActuator?.pl
 
 /* ---------- input ---------- */
 const BT=['a','b','x','y','lb','rb','lt','rt','back','start','l3','r3','up','down','left','right'];
-const KB={KeyM:'map',KeyJ:'journal',Minus:'minus',Equal:'plus',ArrowLeft:'west',ArrowRight:'east',ArrowUp:'north',ArrowDown:'south',KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
+const KB={KeyU:'undo',KeyM:'map',KeyJ:'journal',Minus:'minus',Equal:'plus',ArrowLeft:'west',ArrowRight:'east',ArrowUp:'north',ArrowDown:'south',KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
 const GL={pad:{bow:'D-pad ↓',armor:'D-pad ↑',back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
  kb:{bow:'B',armor:'I',back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
 const I={dev:'kb',mx:0,my:0,ax:0,ay:0,aim:0,now:{},pre:{},t:{}};const K={},Mo={x:0,y:0,b:{}};
@@ -4485,7 +4665,7 @@ $('row').addEventListener('mousemove',e=>{
 });
 addEventListener('mousedown',e=>{
  I.dev='kb';audio();
- if(mode!=='play'||P.inspect||chart||e.target.closest('#wayfinder,#atlas'))return;
+ if(mode!=='play'||P.inspect||shop||chart||e.target.closest('#wayfinder,#atlas'))return;
  if(e.target.closest('#stance')){openArmor();return}
  Mo.x=e.clientX;Mo.y=e.clientY;Mo.moved=true;
  if(e.button===1){e.preventDefault();cam.ty+=Math.PI/2;return}
@@ -4552,7 +4732,7 @@ function reset(){
  levels={};lastSave=0;saveNotice='';tgt=awheel=null;bwheel=0;Mo.attack=Mo.raise=false;Mo.b={};
  $('check').style.opacity=0;$('toast').style.opacity=0;P={armor:[...kits.player],shield:true,x:26,z:40.6,yaw:1.78,hp:100,st:100,drawn:false,B:mk('bow'),arrows:12,archery:false,nock:null,loose:0,R:mk('sword'),L:null,arms:null,belt:[mk('apple'),mk('lantern'),mk('throwers'),null],sel:0,sack:[],cloak:0,crouch:0,listen:0,sw:0,rec:0,side:'H',combo:0,chain:0,buffer:0,parry:0,guardStart:1,parryCD:0,deflection:0,dodge:0,stag:0,shv:0,walk:0,spd:0,row:null,chan:null,lit:0,hurt:0,gT:0};
  for(const k of ['knife','bread','linen','herbs'])toSack(mk(k));
- G={flights:[],knives:[],h:15,day:1,time:0,killed:0,spared:0,looted:0,cause:'',quest:0,sleep:0};E=[];parts=[];rings=[];says=[];decals=[];fast=1;cam.ty=cam.yaw=3*Math.PI/4;cam.x=P.x;cam.z=P.z;cam.s=3.57*zoom;
+ G={silver:0,markets:{},flights:[],knives:[],h:15,day:1,time:0,killed:0,spared:0,looted:0,cause:'',quest:0,sleep:0};E=[];parts=[];rings=[];says=[];decals=[];fast=1;cam.ty=cam.yaw=3*Math.PI/4;cam.x=P.x;cam.z=P.z;cam.s=3.57*zoom;
  startArea('vale');carryT=6}
 function spawn(k,x,z){E.push({k,x,z,armor:[...kits[k]],yaw:R(0,6),hp:k=='looter'?60:100,st:'patrol',w:R(0,2),path:[],rp:0,al:0,walk:0,spd:0,side:'H',gs:'H',gt:1,wind:0,cd:.6,stag:0,last:{x,z},t:0,vis:0,step:0,bash:0})}
 const night=()=>G.h<6.5||G.h>=18.5;
@@ -4590,6 +4770,116 @@ function compareArmor(d){
  return massLabel(d.kg)+' · Def '+delta(d.def,old?.def||0)+' · Move '+delta(100*next.pace,100*now.pace)+' · Atk speed '+delta(100*next.hands,100*now.hands)
 }
 const gearHint=i=>i?i.k==='arrows'?i.count+' for your quiver':IT[i.k].bow?IT[i.k].bow.damage+' damage · '+IT[i.k].bow.range+' m range':i.k==='throwers'?i.count+'/4 · Walk over knives to recover them.':IT[i.k].def?compareArmor(IT[i.k]):IT[i.k].tip||(IT[i.k].heal?'Restores '+IT[i.k].heal+' health.':''):'';
+
+/* ---------- market ---------- */
+const silverPrice={
+ arrows:1,apple:1,bread:2,ale:1,linen:1,herbs:2,pork:3,torch:2,lantern:6,picks:5,cloak:5,
+ throwers:6,knife:3,cudgel:4,axe:8,bow:9,sword:12,falchion:16,shield:8,
+ cowl:3,cap:5,jack:8,bracers:4,wraps:5,cops:5,gambeson:11,splints:8,helm:12,harness:22,pauldrons:13,greaves:13
+};
+let shop=null;
+function openTrade(v){
+ if(shop||P.chan||P.sw||P.throwing||P.stag>0||P.dodge||G.sleep)return;
+ if(E.some(e=>e.st==='fight'&&hyp(e.x-P.x,e.z-P.z)<9))return say(v,'Come back when the fighting’s over.');
+ const spent=G.markets[v.name];
+ if(spent?.day!==G.day)G.markets[v.name]={day:G.day};
+ shop={v,spent:G.markets[v.name],sell:false,i:0,history:[],dev:I.dev,dir:0};
+ P.row=P.nock=P.bowAim=awheel=null;bwheel=0;P.queueShot=Mo.raise=Mo.attack=false;Mo.b={};aUsed=1;
+ $('wayfinder').hidden=true;$('trade').hidden=false;
+ // Only one set of the etched artwork's gradients may be in the DOM.
+ $('outfit').replaceChildren();$('shopName').textContent=v.name;
+ paintTrade()
+}
+function closeTrade(){
+ const changed=shop.history.length>0;
+ shop=null;$('trade').hidden=true;$('purse').replaceChildren();
+ $('goods').replaceChildren();$('sample').replaceChildren();
+ document.activeElement?.blur();Mo.moved=Mo.attack=Mo.raise=false;Mo.b={};
+ aUsed=1;I.pre=I.now;pinHud(mode==='play');carryT=2;
+ if(changed)saveGame()
+}
+function tradeLots(){
+ // Offer only replaceable gear actually in the pack. Thrown knives keep
+ // references back to their pouch until recovered, so only sell full sets.
+ if(shop.sell)return P.sack.filter(i=>silverPrice[i.k]&&i.k!=='arrows'&&(i.k!=='throwers'||i.count===4))
+  .map(i=>({i,price:Math.max(1,Math.floor(silverPrice[i.k]*.4)),left:1}));
+ return shop.v.stock.map(([k,n])=>({i:mk(k),price:silverPrice[k],left:n-(shop.spent[k]||0)}))
+}
+function paintTrade(note=''){
+ const s=shop,lots=tradeLots(),pad=I.dev==='pad';s.dev=I.dev;
+ s.i=clamp(s.i,0,Math.max(0,lots.length-1));
+ const button=act=>$('trade').querySelector('[data-act="'+act+'"]');
+ button('buy').setAttribute('aria-pressed',!s.sell);
+ button('sell').setAttribute('aria-pressed',s.sell);
+ button('undo').disabled=!s.history.length;
+ button('undo').textContent=pad?'Y · Undo':'U · Undo';
+ $('purse').innerHTML=ornamentDefs()+itemArt('coin',true)+G.silver+' silver';
+ $('tradePack').textContent='Pack '+packCount()+' / '+capacity+'  ·  Arrows '+P.arrows;
+ $('tradeKeys').textContent=pad?'↑ ↓ Select   ·   LB / RB Switch   ·   B Leave':'↑ ↓ Select   ·   Tab Switch   ·   Esc Leave';
+ const el=$('goods'),offset=el.scrollTop;
+ el.innerHTML=lots.map(({i,price,left},n)=>'<button data-lot="'+n+'" aria-pressed="'+(n===s.i)+'" class="'+(!left?'empty':'')+'">'+
+  itemArt(i.k,true)+'<span>'+IT[i.k].n+(i.count?' × '+i.count:'')+'</span><b>'+(left?price+' d':'Sold')+'</b></button>').join('')||
+  '<p class="explain">Nothing to sell. Stow spare gear from your belt or equipment in your backpack first.</p>';
+ el.scrollTop=offset;
+ const active=el.children[s.i];
+ if(active)active.scrollIntoView({block:'nearest'});
+ const lot=lots[s.i];
+ if(!lot)$('sample').innerHTML=itemArt('coin')+'<h3>The silver penny</h3><p>Equipped items, unique finds and incomplete sets of knives stay with you.</p>';
+ else{
+  const {i,price,left}=lot,d=IT[i.k],poor=!s.sell&&G.silver<price;
+  const desc=d.wep?d.wep.d+' damage · '+d.wep.r+' m reach · '+d.wep.cost+' stamina':
+   gearHint(i)||(i.k==='shield'?'Covers your front while guarding.':'Heavy wool worn over your shoulders.');
+  const verb=s.sell?'Sell':'Buy',label=!left?'Out of stock':poor?'Short by '+(price-G.silver)+' silver':(pad?'A':'E')+' · '+verb+' for '+price+' d';
+  $('sample').innerHTML=itemArt(i.k)+'<h3>'+d.n+'</h3><p>'+desc+'</p><p>'+(s.sell?'From your backpack':left+' in stock · Restocked daily')+'</p>'+
+   '<button data-act="agree"'+(!left||poor?' disabled':'')+'>'+label+'</button>'
+ }
+ $('tradeNote').textContent=note||'1 d = 1 silver penny'
+}
+function agreeTrade(){
+ const s=shop,lot=tradeLots()[s.i];if(!lot||!lot.left||!s.sell&&G.silver<lot.price)return;
+ // Snapshot the arrangement as well, since fitting a long item can move other gear.
+ const {i,price}=lot,before={silver:G.silver,arrows:P.arrows,pack:P.sack.map(item=>[item,item.cell]),spent:{...s.spent}};
+ if(s.sell){
+  P.sack.splice(P.sack.indexOf(i),1);G.silver+=price
+ }else{
+  if(i.k==='arrows')P.arrows+=i.count;
+  else if(!toSack(i))return paintTrade('No room in your pack.');
+  G.silver-=price;s.spent[i.k]=(s.spent[i.k]||0)+1
+ }
+ s.history.push(before);
+ snd(1270,.15,.12);paintTrade((s.sell?'Sold ':'Bought ')+IT[i.k].n.toLowerCase()+' · '+(s.sell?'+':'−')+price+' d')
+}
+function tradeAction(act){
+ if(!shop)return;
+ if(act==='leave')return closeTrade();
+ if(act==='agree')return agreeTrade();
+ if(act==='undo'){
+  const old=shop.history.pop();if(!old)return;
+  G.silver=old.silver;P.arrows=old.arrows;shop.spent=G.markets[shop.v.name]=old.spent;
+  P.sack=old.pack.map(([item,cell])=>{item.cell=cell;return item});
+  snd(795,.12,.11);return paintTrade('Last trade undone.')
+ }
+ shop.sell=act==='sell';shop.i=0;paintTrade()
+}
+$('trade').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!shop||!b)return;
+ b.blur();
+ if(b.dataset.lot!==undefined){shop.i=+b.dataset.lot;paintTrade()}
+ else tradeAction(b.dataset.act)
+});
+function tradeInput(dt){
+ const s=shop;
+ if(hit('start')||hit('b'))return closeTrade();
+ if(hit('lb')||hit('rb'))return tradeAction(s.sell?'buy':'sell');
+ if(hit('undo')||I.dev==='pad'&&hit('y'))return tradeAction('undo');
+ if(hit('a')||hit('enter'))return agreeTrade();
+ const dir=I.now.north||I.now.up||I.my>.4?-1:I.now.south||I.now.down||I.my<-.4?1:0;
+ if(dir&&(s.dir!==dir||(s.wait-=dt)<=0)){
+  const n=tradeLots().length||1;
+  s.i=(s.i+dir+n)%n;s.wait=s.dir===dir?.14:.38;paintTrade()
+ }
+ s.dir=dir;if(I.dev!==s.dev)paintTrade()
+}
 function lamp(){
  const item=worn('lantern');
  if(!item)return toast('Equip the lantern on your belt first.',2);
@@ -4663,6 +4953,9 @@ function toBelt(i){
 const shielding=()=>P.shield&&!P.L;
 const packCount=()=>P.sack.reduce((n,i)=>{const [w,h]=footprint(i.k);return n+w*h},0);
 function take(i,bulk=false){carryT=5;const d=IT[i.k];
+ if(i.k==='coin'){
+  G.silver+=i.count||1;toast('Silver · '+G.silver+' in your purse',1.9);snd(1450,.15,.12);return true
+ }
  if(i.k==='arrows'){
   P.arrows+=i.count;
   toast('Recovered '+i.count+(i.count===1?' arrow':' arrows')+' · '+P.arrows+' in quiver',2.3);
@@ -4694,7 +4987,7 @@ function take(i,bulk=false){carryT=5;const d=IT[i.k];
  if(i.k=='cloak'&&!P.cloak){P.cloak=1;toast('You pull the wool cloak around you.');return true}
  if(d.bulky){if(P.arms){toast('Your arms are full.');return false}lowerBow();P.prev=[P.R,P.L];for(const q of[P.R,P.L])if(q&&!toBelt(q)&&!toSack(q))drop(q);if(P.L?.k=='torch')P.lit=0;P.R=P.L=null;P.arms=i;return true}
  if(d.wep&&!P.arms){if(i.k==='torch'&&toBelt(i))return true;if(!P.R){P.R=i;return true}}
- if(!d.wep&&i.k!='coin'&&!P.belt.some(b=>b?.k==i.k)&&toBelt(i))return true;
+ if(!d.wep&&!P.belt.some(b=>b?.k==i.k)&&toBelt(i))return true;
  if(toSack(i)||toBelt(i))return true;
 
  toast('No room. Hands, belt and pack are full.');return false}
@@ -4726,7 +5019,7 @@ function useItem(i,rm,clicked=false){const d=IT[i.k];carryT=4;
  }
  else if(i.k=='torch'){if(P.arms)return toast('Your arms are full.');rm();const o=P.L;P.L=i;if(o)toBelt(o)||toSack(o)||drop(o);P.lit=1}
  else if(d.wep){if(P.arms)return toast('Your arms are full.');rm();const o=P.R;P.R=i;P.drawn=true;if(o)toBelt(o)||toSack(o)||drop(o)}
- else toast(i.k=='coin'?'A few pennies might persuade a highwayman to let you pass.':'You already wear one.')}
+ else toast('You already wear one.')}
 function light(){lowerBow();if(P.lit){P.lit=0;if(P.L?.k==='torch'&&toBelt(P.L))P.L=null;carryT=3;return}if(P.R?.k=='torch'&&!P.L){P.L=P.R;P.R=null}if(P.L?.k!='torch'){const b=P.belt.findIndex(i=>i?.k=='torch');if(b<0||P.arms)return toast(P.arms?'Your arms are full.':'You have no torch.');const o=P.L;P.L=P.belt[b];P.belt[b]=o}P.lit=1;carryT=3;snd(1500,.4,.15)}
 /* interactions */
 function talkToHugh(){
@@ -4743,12 +5036,7 @@ function talkToHugh(){
   toast('“Follow the road to the church. Search the barn with the red banners beside it.”',7);
  }
 }
-function toll(){
- for(const bag of [P.sack,P.belt]){
-  const i=bag.findIndex(o=>o?.k==='coin');
-  if(i>=0)return ()=>{if(bag===P.sack)bag.splice(i,1);else bag[i]=null};
- }
-}
+function toll(){if(G.silver>0)return ()=>G.silver--}
 function opts(o){const H=houseAt(P.x,P.z),o_=[];
  if(o.t==='feature')o_.push([typeof o.label==='function'?o.label():o.label,o.action]);
  if(o===trainer&&!P.arms&&!trainer.drill)o_.push(['Practice parries',startDrill]);
@@ -4782,7 +5070,7 @@ function shut(o,bar){if([P,...E.filter(e=>e.st!='dead')].some(e=>Math.abs(e.x-o.
 function openRow(o){P.row={o,i:0};snd(350,.2,.2);noise(o.x,o.z,3,'P');carryT=9}
 function stow(o){const n=Math.max(0,Math.min(P.sack.length,14-o.items.length));o.items.push(...P.sack.splice(0,n));carryT=4;toast('Shelved.',1.5)}
 const useful=i=>!IT[i.k].bulky;
-function targets(){const l=[];const add=(o,x,z,r)=>{const d=hyp(x-P.x,z-P.z);if(d>r)return;if(o.t!='door'&&!los(P.x,P.z,x,z,.6))return;const c=((x-P.x)*Math.cos(P.yaw)+(z-P.z)*Math.sin(P.yaw))/(d||1);if(c<-.4&&d>.7)return;l.push([d-c*.6+(o.t=='item'?-.25:0),o])};
+function targets(){const l=[];const add=(o,x,z,r)=>{const d=hyp(x-P.x,z-P.z);if(d>r)return;if(o.t!='door'&&!los(P.x,P.z,x,z,.6))return;const c=((x-P.x)*Math.cos(P.yaw)+(z-P.z)*Math.sin(P.yaw))/(d||1);if(c<-.4&&d>.7)return;l.push([d-c*.6+(o.street?.85:0)+(o.t=='item'?-.25:0),o])};
  doors.forEach(o=>add(o,o.x,o.z,1.5));cont.forEach(o=>add(o,o.x,o.z,1.45));ground.forEach(o=>add(o,o.x,o.z,1.2));features.forEach(o=>add(o,o.x,o.z,o.r));if(area==='vale')add(reeve,reeve.x,reeve.z,2.12);add(bed,bed.x,bed.z,1.7);add(trainer,trainer.x,trainer.z,2.04);
  E.forEach(e=>e.st=='wary'&&add({t:'man',x:e.x,z:e.z,e},e.x,e.z,3.6));
  l.sort((a,b)=>a[0]-b[0]);for(const[,o]of l)if(opts(o).length)return o;return null}
@@ -5466,12 +5754,14 @@ function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++
  if(G.sleep===2&&h0<18.5&&G.h>=18.5){G.sleep=0;P.hp=100;toast('The sun is setting.',2)}
  if(h0<6.5&&G.h>=6.5){
   if(G.sleep){G.sleep=0;P.hp=100;toast('Dawn. You feel rested.',2)}
-  if(area==='vale'&&E.filter(e=>!e.route).length<2)spawn(E.some(e=>e.k==='deserter')?'looter':'deserter',32,61)
+  if(area==='vale'&&E.filter(e=>e.reinforcement||!e.origin).length<1&&E.length<10){
+   sentry('looter',32,61,[[28,69],[39,57]],{reinforcement:true})
+  }
  }
  if(G.sleep&&E.some(e=>e.st==='fight')){G.sleep=0;toast('You start awake.')}
  stepP(dt);if(mode!='play')return;
  for(const s of effects)if(s.t==='hatch')s.u=lerp(s.u,hyp(P.x-s.x,P.z-s.z)<1.54?1:0,Math.min(1,dt*6));
- leadOswin(dt);
+ leadOswin(dt);townLife(dt);
  for(const s of effects)if(s.t==='gate')s.u=clamp(s.u+dt*1.19*(s.open?1:-1),0,1);
   else if(s.t==='bridge'){
    const old=s.u;s.u=clamp(old+dt*.697*(s.open?1:-1),0,1);
@@ -6128,6 +6418,14 @@ function human(e,o){
  }
  add(skirt,waist,0,-.061,0,.393,.297,.50,coat);
  disk(waist,0,-.182,0,.423,.021,.542,edge);
+ if(e.kerchief||e.robe){
+  add(skirt,waist,0,-.287,0,.504,.705,.594,coat);
+  disk(waist,0,-.618,0,.555,.03,.65,lining)
+ }
+ if(e.apron){
+  m(waist,[.184,.203,0],[.043,.376,.281],leather);
+  m(mul(waist,RZ(.145)),[.189,-.138,0],[.043,.362,.344],leather)
+ }
  if(body&&!padded){
   disk(waist,0,-.206,0,.401,.051,.505,steel);
   disk(waist,0,-.228,0,.386,.014,.472,iron);
@@ -6263,10 +6561,20 @@ function human(e,o){
   m(face,[.14,.232,q*.048],[.022,.013,.067],leather);
  }
  j(face,.144,.175,0,.057,.054,.042,skin);
- j(face,.096,.107,0,.114,.091,.16,[.32,.168,.1]);
+ if(e.kerchief){
+  // A folded linen veil and undercap with a short tail at the nape.
+  const linen=[.937,.863,.731];
+  add(hood,face,-.019,.308,0,.308,.145,.346,linen);
+  disk(face,.017,.283,0,.32,.029,.344,red);
+  add(skirt,mul(at(face,-.152,.156,0),RZ(-.239)),0,0,0,.205,.361,.363,linen);
+  for(const q of [-1,1])j(face,.04,.17,q*.13,.114,.224,.053,linen);
+  j(face,.133,.131,0,.038,.011,.067,[.513,.193,.138])
+ }else{
+  j(face,.096,.107,0,.114,.091,.16,[.32,.168,.1]);
   add(hood,face,-.002,.289,0,.321,.166,.322,red);
   disk(face,.019,.271,0,.313,.026,.326,lining);
-  add(taper,mul(at(face,-.167,.152,0),RZ(-.43)),0,0,0,.131,.322,.148,red);
+  add(taper,mul(at(face,-.167,.152,0),RZ(-.43)),0,0,0,.131,.322,.148,red)
+ }
  }
  if(hero)beltTools(waist,wl,lean*.33);
  let elbow,leftWrist;
@@ -6563,7 +6871,7 @@ function renderArmor(){
 }
 function onScene(h){return Math.abs(h.x+h.w/2-cam.x)<39&&Math.abs(h.z+h.d/2-cam.z)<39}
 function render(){
- if(chart)return;
+ if(chart||shop)return;
  const scale=Math.min(480,innerHeight,830*innerHeight/innerWidth);
  CH=Math.max(1,Math.round(scale));CW=Math.max(1,Math.round(scale*innerWidth/innerHeight));
  if(cv.width!=CW||cv.height!=CH){cv.width=CW;cv.height=CH}
@@ -6630,7 +6938,7 @@ function render(){
  siteEffects();
  if(!below&&hyp(P.x-trainer.x,P.z-trainer.z)<30)drawTrainer();drawKnives();drawFlights();
  if(area==='vale'&&hyp(P.x-reeve.x,P.z-reeve.z)<30)human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
- for(const v of people)if(hyp(v.x-P.x,v.z-P.z)<21&&los(P.x,P.z,v.x,v.z))human(v,{legs:[.28,.219,.175],tun:v.coat,hood:v.hood,lean:v.prisoner&&!v.escaping?.136:0});
+ for(const v of people)if(hyp(v.x-P.x,v.z-P.z)<21&&los(P.x,P.z,v.x,v.z))human(v,{legs:[.28,.219,.175],tun:v.coat,hood:v.hood,sack:v.bundle?6:0,lean:v.prisoner&&!v.escaping?.136:0});
  human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:P.lit&&!P.archery,busy:P.chan||P.row,lean:P.row?.5:0});
  for(const q of E)if(q.vis>.35){human({...q,R:mk(q.k=='looter'?'knife':'falchion')},{legs:q.k=='looter'?[.3,.25,.2]:[.25,.22,.22],tun:q.k=='looter'?[.42,.35,.2]:[.45,.17,.13],hood:q.k=='looter'?[.3,.27,.2]:[.33,.14,.12],side:mir(q.wind||q.str>0?q.side:q.gs),wind:q.wind,str:q.str,guard:['fight','wary'].includes(q.st),blood:q.hp<30?3:q.hp<60&&q.k!='looter'?1:0,limp:q.hp<30,sw:0,shv:0,lean:q.stag>0?-.3:0});
   if(!trainer.drill&&q.st=='fight'&&hyp(q.x-P.x,q.z-P.z)<6){if(q.wind)mark(P,q,q.side,[1,.25,.12],1);else if(q.stag<=0)mark(P,q,q.gs,[.75,.75,.7]);}}
@@ -6711,7 +7019,7 @@ function scenery(radius){
 }
 let zoom=1;
 addEventListener('wheel',e=>{
- if(mode==='play'&&!chart&&!P.inspect&&!awheel&&!bwheel&&!P.row)zoom=clamp(zoom*Math.exp(Math.sign(e.deltaY)*.115),.55,1.6)
+ if(mode==='play'&&!shop&&!chart&&!P.inspect&&!awheel&&!bwheel&&!P.row)zoom=clamp(zoom*Math.exp(Math.sign(e.deltaY)*.115),.55,1.6)
 });
 const mir=s=>s=='L'?'R':s=='R'?'L':'H';
 
@@ -6916,7 +7224,7 @@ function dropPacked(){
  P.sack.splice(P.sack.indexOf(i),1);drop(i);a.hold=null;explain(IT[i.k].n+' dropped')
 }
 function openArmor(){
- if(G.sleep||awheel||bwheel||P.chan||P.sw||P.throwing)return false;
+ if(shop||G.sleep||awheel||bwheel||P.chan||P.sw||P.throwing)return false;
  P.nock=null;P.queueShot=false;
  P.inspect={yaw:-.47,id:'a0',vertical:0,preview:false};
  document.body.classList.add('inspecting');Mo.attack=false;cv.style.cursor='default';
@@ -7130,7 +7438,7 @@ function inventoryFrame(){
   const [w,h]=i?footprint(i.k):[1,1];
   return `<button tabindex="-1" class="${i?'packed':'square'}" style="grid-column:${n%10+1}/span ${w};grid-row:${Math.floor(n/10)+1}/span ${h}" data-key="p${n}" aria-label="${i?IT[i.k].n:'Empty cell'}">${i?itemArt(i.k,true):''}</button>`
  }).join('');
- const coins=[...P.sack,...P.belt].filter(i=>i?.k==='coin').length;
+ const coins=G.silver;
  return ornamentDefs()+`<section class="scene ${a.preview?'inspect':''}"><button data-act="view">${pad?'Y':'F'} &nbsp; ${a.preview?(innerWidth/innerHeight<=.89?'Inventory':'Return to world'):'Inspect character'}</button></section>
  <aside class="slab"><div class="sheet">
  ${carving(false)}${carving(true)}<h2>Inventory</h2><button class="closeInv" data-act="close" aria-label="Close inventory">×</button>
@@ -7308,6 +7616,9 @@ function loadGame(s){
  Object.assign(G,data.state,{sleep:0,over:0,cause:'',result:null,stop:0});
  startArea(data.area);
  Object.assign(P,data.hero,{ty:data.hero.yaw,guard:false,row:null,chan:null,motion:null});
+ // Older saves used one backpack square per penny.
+ const bank=i=>{if(i?.k!=='coin')return i;G.silver+=i.count||1;return null};
+ P.sack=P.sack.filter(bank);P.belt=P.belt.map(bank);
  clearLanding(P);
  P.archery=!!(P.archery&&P.B);
  zoom=clamp(data.zoom||1,.55,1.6);
@@ -7348,7 +7659,7 @@ function menuControls(dt){
 }
 
 function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl><dt><span class="key">${I.dev==='pad'?'LB + Start':'M / J'}</span></dt><dd>Maps and journal</dd>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Tap to parry, hold to guard')}${d('x','Use the chosen belt item')}<dt><span class="key">${I.dev==='kb'?'T':'LB + RT'}</span></dt><dd>Throw a belt knife</dd>${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('bow','Bow · hold attack, release to shoot')}${d('down',I.dev==='pad'?'Hold to call out':'Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
-function setMode(m){if(chart)closeChart();if(P.inspect)closeArmor();if(P&&m!=='play'){P.nock=null;P.queueShot=false}mode=m;if(m!=='play'){readSlots();saveNotice='';menuKey=''}drawMenu()}
+function setMode(m){if(shop)closeTrade();if(chart)closeChart();if(P.inspect)closeArmor();if(P&&m!=='play'){P.nock=null;P.queueShot=false}mode=m;if(m!=='play'){readSlots();saveNotice='';menuKey=''}drawMenu()}
 const ornament='<div class="rule"><svg viewBox="0 0 100 28" fill="currentColor"><path d="M50 0 54 10 65 14 54 18 50 28 46 18 35 14 46 10Z M20 14 27 10 34 14 27 18Z M66 14 73 10 80 14 73 18Z M4 14 10 12 16 14 10 16Z M84 14 90 12 96 14 90 16Z"/><path d="M50 8 54 14 50 20 46 14Z" fill="#321c1b"/></svg></div>';
 let menuKey='',helpOpen=false;
 $('menu').addEventListener('click',e=>{
@@ -7379,6 +7690,7 @@ function end(){if(mode!=='play')return;setMode('dead');G.over=.8}
 function tick(dt){readInput(dt);
  if(mode==='play'){
   if(P.inspect){armorControls(dt);return}
+  if(shop){tradeInput(dt);return}
   if(chart){chartControls(dt);return}
   if((hit('map')||hit('journal')||I.dev==='pad'&&I.now.lb&&hit('start'))&&openChart(hit('journal')?2:0))return;
   if((hit('armor')||I.dev==='pad'&&hit('up'))&&openArmor())return
@@ -7386,7 +7698,7 @@ function tick(dt){readInput(dt);
  if(mode!='play')menuControls(dt);
  else{control(dt);
   if(G.stop>0){const pause=Math.min(G.stop,dt);G.stop-=pause;dt-=pause}
-  if(P.inspect)return;
+  if(P.inspect||shop)return;
   fast=G.sleep?8:1;const sl=awheel||bwheel?.35:1;const tot=dt*(G.sleep?8:sl),sub=Math.ceil(tot/.034);for(let i=0;i<sub&&mode=='play';i++)step(tot/sub)}
  if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;carryT-=dt;if(P.ckT>0&&(P.ckT-=dt)<=0)$('check').style.opacity=0;for(const s of says)s.d-=dt;says=says.filter(s=>s.d>0);
  if(mode==='title'){
