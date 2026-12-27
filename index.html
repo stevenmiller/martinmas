@@ -220,6 +220,71 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
 #arrival{font:small-caps 600 clamp(19px,3.2vmin,34px) Georgia,serif;color:#ffde98;letter-spacing:.085em}
 #arrivalSub{font:16px/1.5 Georgia;color:#ffe7bd}
 @keyframes arrival{0%{opacity:0;top:9%}15%,70%{opacity:1;top:10.5%}100%{opacity:0;top:11.5%}}
+/* Maps and journal */
+#wayfinder{position:fixed;left:22px;top:55px;display:flex;align-items:center;gap:8px;background:#191315d6;color:#ead8bf;border:1px solid #625037;cursor:pointer;padding:3px 9px 4px;font:15px/1.5 Georgia;text-shadow:0 1px 2px #000;max-width:min(385px,39vw)}
+#wayfinder[hidden],#atlas[hidden]{display:none}
+#wayfinder:hover{border-color:#ddb370;color:#ffedb3}
+#wayfinder b{font:small-caps 15px Georgia;color:#ecc273}
+#wayfinder i{display:inline-block;font-style:normal;color:#ffd77e;font-size:18px;line-height:1}
+#check{top:95px}
+#atlas{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:radial-gradient(#120d09c9,#0e0b09f5 79%);color:#edd7b3;pointer-events:auto;user-select:none}
+#atlas .folio{display:flex;flex-direction:column;width:min(96vw,151vh,1800px);height:min(95vh,82vw);min-height:min(500px,98vh);gap:10px;position:relative}
+#atlas header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:45px}
+#atlas h2{color:#f6db9e;font:small-caps 500 clamp(21px,3.32vmin,39px)/1.01 Georgia;letter-spacing:.071em}
+#atlas .tabs{display:flex;gap:12px}
+#atlas button{color:#e5cfaa;background:#1c1411;border:1px solid #775f44;font:small-caps 17px/1.36 Georgia;cursor:pointer;padding:6px 15px;letter-spacing:.035em;white-space:nowrap}
+#atlas button[data-page]{background:none;border:0;border-bottom:1px solid transparent;padding:4px 10px}
+#atlas button[aria-selected=true],#atlas button:hover{color:#ffe09e;background:#48321d73;border-color:#e5b86b}
+#atlas button[disabled]{opacity:.46;cursor:default}
+#atlas .chartFrame{position:relative;flex:1;min-height:0;background:#191a17;border:1px solid #cda160;outline:1px solid #865e37;outline-offset:4px;box-shadow:0 10px 20px #0008,0 0 0 4px #2b1b10;overflow:hidden;margin:4px}
+#mapCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#atlas .zoom{position:absolute;right:9px;bottom:10px;display:flex;gap:3px}
+#atlas .zoom button{padding:5px 8px;min-width:36px;font-size:19px;box-shadow:0 0 7px #130d0a7a;background:#1c1411e5}
+#atlas footer{display:flex;align-items:center;gap:10px;min-height:73px}
+#atlas footer>div{flex:1}
+#atlas footer b{color:#f4d289;font:small-caps bold 20px/1.28 Georgia}
+#atlas footer p{font:15px/1.4 Georgia;margin-top:3px}
+#atlas .guideLine{font:14px/1.2 Georgia;color:#b6a587;text-align:center;letter-spacing:.035em}
+#atlas .journal{position:absolute;inset:0;background:radial-gradient(at 50% 34%,#ead9ad,#c7ac79 85%,#836239);padding:4vh 7vw;color:#382511;overflow-y:auto}
+#atlas .journal article{padding:1.25em 0;border-bottom:1px solid #816435;max-width:67em;margin:auto;display:grid;grid-template-columns:1fr auto;gap:1px 12px;align-items:center}
+#atlas .journal h3{font:small-caps bold clamp(20px,3.2vh,32px)/1.35 Georgia;color:#482b19}
+#atlas .journal article.finished{color:#674b32}
+#atlas .journal p{margin-top:.15em;max-width:70ch;font:17px/1.54 Georgia}
+#atlas .journal button{grid-column:2;grid-row:1/3}
+#atlas .journal button:hover{background:#452e1a}
+#atlas .journal small{letter-spacing:.166em;font:small-caps 16px Georgia}
+#atlas .journal article.active{border-bottom:2px solid #613619}
+#atlas .journal article.active h3{color:#7a2319}
+@media(max-width:830px),(max-aspect-ratio:1/1){
+ #atlas .folio{height:94dvh;gap:7px;width:94vw}
+ #atlas header{flex-wrap:wrap;gap:4px}
+ #atlas h2{font-size:22px}
+ #atlas button,#atlas button[data-page]{font-size:15px;padding:5px 7px}
+ #atlas .tabs{order:3;flex-basis:100%;justify-content:center;gap:5px}
+ #atlas footer{display:flex;flex-wrap:wrap;gap:6px}
+ #atlas footer>div{min-width:75%;flex-basis:100%}
+ #atlas footer p{font-size:14px}
+ #atlas .guideLine{display:none}
+ #atlas .journal{padding:12px}
+ #atlas .journal article{display:block}
+ #atlas .journal p{font-size:15px}
+ #atlas .journal button{margin-top:8px}
+ #wayfinder{left:12px;top:50px;font-size:13px}
+}
+@media(max-height:500px){
+ #atlas .folio{min-height:0;gap:4px}
+ #atlas .tabs{order:initial;flex-basis:auto}
+ #atlas footer{min-height:35px}
+ #atlas footer>div{min-width:45%;flex-basis:45%}
+ #atlas footer p,#atlas .guideLine{display:none}
+ #atlas button,#atlas button[data-page]{font-size:14px;padding:3px 6px}
+}
+#atlas [hidden]{display:none!important}
+#wayfinder{pointer-events:auto}
+body.inspecting #wayfinder{display:none}
+#atlas .folio h2,#atlas .journal h3,#atlas .journal p,#atlas footer p{margin:0}
+#atlas .journal p{margin-top:5px;grid-column:1}
+#atlas .journal article.finished{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -231,6 +296,27 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
 <div id="carry"></div><div id="beltInfo"></div><div id="duel"></div>
 <div id="autosaved">◆ &nbsp; Journey saved</div>
 <div id="outfit" role="dialog" aria-label="Inventory"></div>
+<button id="wayfinder" hidden aria-label="Map and journal"></button>
+<div id="atlas" hidden role="dialog" aria-modal="true" aria-label="Maps and journal">
+ <div class="folio">
+  <header>
+   <h2 id="chartTitle">The Western Sound</h2>
+   <nav class="tabs"><button data-page="0">World</button><button data-page="1">Local map</button><button data-page="2">Journal</button></nav>
+   <button data-map="close" id="mapClose">Close</button>
+  </header>
+  <div class="chartFrame">
+   <canvas id="mapCanvas" aria-label="Click a destination to set a waypoint"></canvas>
+   <div class="zoom"><button data-map="out" aria-label="Zoom out">−</button><button data-map="centred" aria-label="Center map">⌖</button><button data-map="in" aria-label="Zoom in">+</button></div>
+   <div id="journal" class="journal" hidden></div>
+  </div>
+  <footer><div><b id="mapName"></b><p id="mapDescription"></p></div>
+   <button data-map="prev" aria-label="Previous place">‹</button><button data-map="next" aria-label="Next place">›</button>
+   <button data-map="pin" id="mapPin">Track</button>
+   <button data-map="travel" id="mapTravel" hidden>Travel</button>
+  </footer>
+  <div class="guideLine" id="mapGuide"></div>
+ </div>
+</div>
 <div id="menu"><div class="in"></div></div>
 <script>
 'use strict';
@@ -771,27 +857,7 @@ function build(){
   ['mill',84,94,10,8,'n'],['inn',31,83,12,8,'s'],['croft',25,99,8,7,'n'],
   ['croft',40,102,7,7,'n'],['lodge',11,67,8,6,'e'],['chapel',108,113,11,8,'n']
  ];
- const cots=LOOT.cot.slice().sort(()=>Math.random()-.5);
- defs.forEach(([k,x,z,w,d,ds],hi)=>{const h={k,x,z,w,d,i:hi};houses.push(h);
-  treeRoot=[x,z,-1-hi];
-  const st=['church','keep','chapel','guardhouse'].includes(k),wc=st?[.5,.49,.45]:k=='barn'?[.36,.27,.18]:[.7,.63,.49],H=k==='keep'?4.6:st?3.4:k==='mill'||k==='inn'?3.05:2.4;h.H=H;
-  setg(x,z,w,d,1);setg(x+.5,z+.5,w-1,d-1,0);
-  sB.add(box(x+w/2,.02,z+d/2,w-.4,.08,d-.4),st?[.48,.47,.42]:[.53,.363,.228],st?STONE|2:FLOOR|2);
-  const hor=ds=='n'||ds=='s',cx=hor?x+w/2:(ds=='e'?x+w-.25:x+.25),cz=hor?(ds=='s'?z+d-.25:z+.25):z+d/2;
-  const wall=(a,b,c,e)=>{if(c>0&&e>0)sB.add(box(a+c/2,H/2,b+e/2,c,H,e),wc,(st?STONE:k=="barn"?WOOD:LIME)|3)};
-  const side=(s,a,b,len,hz)=>{if(s==ds){const g=(len-1.5)/2;hz?(wall(a,b,g,.5),wall(a+g+1.5,b,g,.5)):(wall(a,b,.5,g),wall(a,b+g+1.5,.5,g));
-    sB.add(hz?box(a+len/2,H-.2,b+.25,1.5,.4,.5):box(a+.25,H-.2,b+len/2,.5,.4,1.5),[.3,.21,.13],1|2)}else wall(a,b,hz?len:.5,hz?.5:len)};
-  side('n',x,z,w,true);side('s',x,z+d-.5,w,true);side('w',x,z+.5,d-1,false);side('e',x+w-.5,z+.5,d-1,false);
-  const door={t:'door',h,x:cx,z:cz,hor,open:0,bar:0,lock:0,hp:100,hi:hor?1.5:.3};doors.push(door);doorCells(door,3);h.door=door;architecture(h,st);
-  if(hi>=7){outbuilding(h);treeRoot=null;return}
-  if(k!='home'){if(k=='barn'||hi==3)door.lock=1;
-   const sets=k=='cot'?[cots.pop(),cots.pop()].filter(Boolean):LOOT[k],spots=[[x+1.1,z+.9],[x+w-1.1,z+d-.9],[x+w-1.1,z+.9]];
-   sets.forEach((s,i)=>{const[a,b]=spots[i];addCont(a,b,i==1?'barrel':'chest',s.map(mk),h)});
-   if(k=='cot'){sB.add(box(x+1.2,.28,z+d-1.1,1.1,.4,.9),[.55,.47,.3],2);setg(x+.5,z+d-1.5,1,1,2)}
-   if(st)chapelFurniture(h)
-  }
-  treeRoot=null;
- });
+ buildings(defs);
  const hm=houses[0];hearth={x:hm.x+hm.w-1.3,z:hm.z+hm.d-1.6,t:'hearth'};setg(hearth.x-.5,hearth.z-.4,1,1,2);
  sB.add(box(hearth.x,.14,hearth.z,1.2,.26,1.2),[.29,.19,.135],STONE|2);
  pile={x:hm.x+hm.w-1.1,z:hm.z+1,n:1,t:'pile'};setg(pile.x-.6,pile.z-.4,1,.5,2);
@@ -872,9 +938,11 @@ track([88,90],[96,88],[104,78],[100,66],[103,54]);
 track([96,88],[106,92],[110,104],[113.5,112]);
 track([113.5,112],[124,108],[130,98],[126,86],[117,80],[104,78]);
 track([113,36],[106,34.5]);track([113,36],[121,36.5]);
+track([26,36.5],[19,35.5],[17.75,35.5]);
+track([32,20],[24,17.65],[24,10.5]);
 function pathD(x,z){
  let best=1e5;
- for(const [a,b,c,d] of PATHS){
+ for(const [a,b,c,d] of (area==='vale'?PATHS:regionRoads)){
   const dx=c-a,dz=d-b;
   const t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1);
   const m=x-a-t*dx,n=z-b-t*dz;
@@ -993,7 +1061,7 @@ function curtain(x,z,len,vertical=false,height=3.65){
   if(i%4===0)trim(b,u,height*.42,0,.68,height*.84,1.43,rock,STONE|1)
  }
 }
-function roundTower(x,z,r=2.58,y=6.41,roof=false){
+function roundTower(x,z,r=2.58,y=6.41,roof=false,flag=true){
  for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){
   if(hyp(i*.5+.25,j*.5+.25)<r-.145)setg(x+i*.5,z+j*.5,.5,.5,1)
  }
@@ -1015,7 +1083,7 @@ function roundTower(x,z,r=2.58,y=6.41,roof=false){
   sC.add(box(x,y+2.319,z,2*r-.21,4.09,2*r-.21),slateBlue,TILE|1);
   ring(y+4.29,.14,.247,brass,1)
  }
- pennant(x,z,y+(roof?4.23:.167),1.05)
+ if(flag)pennant(x,z,y+(roof?4.23:.167),1.05)
 }
 function gearWinch(id,x,z,a=0){
  const t=mul(T(x,0,z),RY(a));
@@ -1495,9 +1563,9 @@ function villageLinks(){
  passage('quarry','hollow',55.55,40.5,54,40.5,'Enter Rook Hollow','mouth')
 }
 function buildInterior(key){
- const natural=key==='hollow';
- seed={cellar:1901,crypt:712,hollow:5941,gaol:730}[key];
- const plan={cellar:cellarPlan,hollow:hollowPlan,crypt:cryptPlan,gaol:gaolPlan}[key];
+ const natural=key==='hollow'||key==='mine';
+ seed={cellar:1901,crypt:712,hollow:5941,gaol:730,mine:3807}[key];
+ const plan={cellar:cellarPlan,hollow:hollowPlan,crypt:cryptPlan,gaol:gaolPlan,mine:minePlan}[key];
  plan();
  // Extract contiguous runs of exposed wall from the same half metre cells
  // used by combat and pathfinding. Inside corners always meet.
@@ -1744,6 +1812,11 @@ function sceneMotion(){
    dB.add(box(x+.16,s.y,z+.106,.062,.049,.149,.35),brass,2);
    band.add(box(x-.157,s.y,z-.061,.158,.067,.154),brass,2)
   }
+  if(s.t==='cog')drawCoaster(s,t);
+  if(s.t==='surf'){
+   const l=clamp(.51+.55*Math.sin(t*1.325-z*.771+x*.77),0,1);
+   if(l>.13)for(const q of [-1,1])pB.add(box(x+.16*q,.064,z+.181*Math.sin(t*1.343+z),.56*l,.021,.14*l,z),[.448+.279*l,.633+.228*l,.631+.221*l],2)
+  }
   if(s.t==='flag')streamFlag(s);
   if(s.t==='gate'||s.t==='lever')ironMotion(s);
   if(s.t==='wick'){
@@ -1909,7 +1982,7 @@ function hollowPlan(){
  cache(51.09,34.42,['linen','gambeson','coin',arrowBundle(7)]);
  cache(37.74,9.03,['warbow',arrowBundle(10),'bracers'],'chest','bowyer’s chest');
  cask(37.4,11.67,0,.4);
- manuscript(18.36,44.24,'Read the charcoal marks','“The bowyer left us a yew bow. North of the flooded hall, beyond the narrow chimney.”');
+ manuscript(18.36,44.24,'Read the charcoal marks',()=>{G.bowClue=true;return '“The bowyer left us a yew bow. North of the flooded hall, beyond the narrow chimney.”'});
  for(const [x,z,a] of [[15.6,44,.33],[39.72,28.64,.33],[52.6,43.9,-.5],[26.71,18.57,1.19],[9.76,19,1.14]])arch(x,z,a,2.53,2.12,false);
  sentry('looter',17.5,39.9,[[20.59,40.51],[15.2,43.33]],{yaw:-1});
  sentry('deserter',31.6,29.55,[[24.16,29.5],[37.29,29.54]],{yaw:2.89});
@@ -2030,9 +2103,1268 @@ function leadOswin(dt){
 /* ---------- sites and passages ---------- */
 // A passage has a matching end on the other map. The landing coordinates
 // belong to that end, so the same tunnel can be used in either direction.
+/* ---------- coastal survey ---------- */
+// Hand-traced in the 1710 by 922 frame of the supplied coastline.
+// This same outline is sampled by the island and harbour collision maps.
+const atlasWidth=1710,atlasHeight=922;
+const headlands=new Path2D(`
+ M-8 -8 H1718 V930 H759
+ L773 903 781 889 792 885 801 859 822 862 840 841 850 822 866 810 879 813 887 804 900 801 911 784 924 785
+ 949 775 964 762 972 745 990 742 1009 729 1024 711 1038 679 1022 653 1005 635 990 631 981 609 952 603 918 604
+ 906 594 902 560 868 556 845 556 814 571 775 579 773 598 781 606 775 619 765 614 756 597 735 600 721 593
+ 713 581 697 582 690 597 676 600 672 581 664 590 656 607 648 607 649 588 637 592 627 584 629 570 616 555
+ 624 539 636 524 625 519 627 512 637 504 631 490 638 476 650 472 632 461 632 449 647 428 634 419 634 409
+ 644 391 632 379 632 363 644 345 640 330 655 323 665 290 663 243 646 230 636 229 628 245 602 251 572 250
+ 565 241 547 248 524 311 521 329 536 321 551 327 552 345 568 356 567 370 558 383 549 391 539 404 525 414
+ 519 426 496 443 468 440 451 446 441 440 405 449 411 429 423 430 428 416 443 407 448 378 464 363 469 342
+ 485 345 476 358 477 368 497 361 506 352 504 335 496 329 487 336 475 322 441 297 405 299 393 294 376 303
+ 377 282 389 267 403 257 410 242 430 235 436 215 451 199 451 189 467 173 463 161 492 161 520 143 513 131
+ 503 124 464 128 443 120 409 129 392 127 357 133 342 147 313 164 284 189 264 205 258 232 257 255 247 274
+ 237 283 217 295 202 312 195 307 188 298 193 278 204 260 200 239 208 213 217 203 229 182 244 143 268 122
+ 253 111 233 110 208 137 191 168 172 219 166 242 170 271 151 300 151 318 177 331 171 347 160 360 157 396
+ 161 417 179 428 177 437 162 445 139 431 110 420 82 401 41 389 12 389 -8 397 Z
+ M282 747 L300 739 317 725 324 713 340 707 341 695 335 678 338 642 352 624 361 627 382 600 394 603 413 568
+ 427 592 433 616 445 634 457 662 461 684 477 675 495 641 517 631 530 630 519 663 502 689 495 711 481 735
+ 467 746 457 776 453 810 446 823 431 829 409 818 392 802 378 805 364 797 352 804 344 783 330 772 312 765
+ 283 759 Z
+ M538 779 L556 751 567 727 565 710 573 698 589 697 607 692 615 713 633 708 640 691 647 686 669 691 675 701
+ 668 730 659 737 640 748 615 760 598 776 580 794 557 791 536 796 Z
+ M459 488 L469 475 484 471 494 459 511 441 525 432 542 436 550 443 557 445 566 462 562 477 541 486 538 511
+ 531 526 512 528 487 523 470 516 451 502 Z
+ M423 490 L432 470 450 473 457 488 449 502 455 522 448 541 434 553 427 546 421 526 425 509 421 499 Z
+ M348 505 L377 491 383 473 398 466 410 457 416 468 392 492 381 516 361 527 350 520 Z
+ M231 775 L240 756 257 759 263 774 252 787 235 784 Z
+ M272 606 L292 599 305 611 300 623 284 624 Z
+ M685 713 L699 709 717 717 709 729 695 727 Z
+ M558 570 L566 557 580 556 583 572 570 588 556 585 Z
+ M534 602 L544 599 544 610 536 614 Z
+ M746 650 L752 638 757 644 750 656 Z M763 656 L773 654 772 663 766 668 Z M748 663 L755 657 759 664 755 670 Z
+ M19 569 L31 553 45 556 42 568 23 579 Z M339 505 L345 500 346 510 342 512 Z
+`);
+const worldAreas={
+ vale:{name:'Briar Vale',rect:[1128,396,248],beacon:[1195,455],note:'The Mere divides the hamlets from Greywake. Cross at either bridge.'},
+ salt:{name:'Saltwick',rect:[769,370,247],beacon:[886,523],note:'A salt port on the sheltered bay. Crossings to Hart Isle and Gull Rock sail from the quay.'},
+ hart:{name:'Hart Isle',rect:[253,538,315],beacon:[422,694],note:'The great island. A stranded ship lies below the sea fort.'},
+ gull:{name:'Gull Rock',rect:[514,652,170],beacon:[602,737],note:'A narrow island with a stranded lighthouse keeper.'},
+ tor:{name:'White Tor',rect:[1026,113,246],beacon:[1148,242],note:'A mountain pass, an iron mine and a snowbound priory.'},
+ tarn:{name:'Tarnhaven',rect:[447,45,221],beacon:[574,179],note:'An old free port between the two northern inlets.'}
+};
+const edges=[
+ ['vale','salt','lowroad',[[1086,465],[1003,489],[925,480]],'road'],
+ ['vale','tor','ridge',[[1191,380],[1132,353],[1128,295]],'road'],
+ ['salt','tor','pilgrim',[[902,407],[965,323],[1043,283]],'road'],
+ ['salt','hart','passage',[[877,569],[819,649],[663,661],[535,582],[482,602]],'ship'],
+ ['salt','gull','packet',[[851,600],[778,701],[684,749]],'ship'],
+ ['gull','hart','sound',[[517,731],[490,747]],'ship'],
+ ['salt','tarn','saltroad',[[812,520],[696,425],[728,302],[676,196]],'road'],
+ ['tarn','hart','deepwater',[[597,245],[606,367],[583,493],[545,536],[472,593]],'ship']
+];
+const regions=Object.keys(worldAreas);
+function areaPosition(k,x,z){
+ const [l,t,d]=worldAreas[k].rect,s=d/regionSize(k);
+ return [l+s*x,t+s*z]
+}
+const regionSize=k=>({vale:144,salt:118,hart:110,gull:76,tor:110,tarn:100})[k]||64;
+function geography(x,z){
+ const p=areaPosition(area,x,z);
+ return surveyContext.isPointInPath(headlands,...p)
+}
+const surveyContext=document.createElement('canvas').getContext('2d');
+
+function buildings(defs){
+ const cots=LOOT.cot.slice().sort(()=>Math.random()-.5);
+ defs.forEach(([k,x,z,w,d,ds],hi)=>{const h={k,x,z,w,d,i:hi};houses.push(h);
+  treeRoot=[x,z,-1-hi];
+  const st=['church','keep','chapel','guardhouse'].includes(k),wc=st?[.5,.49,.45]:k=='barn'?[.36,.27,.18]:[.7,.63,.49],H=k==='keep'?4.6:st?3.4:k==='mill'||k==='inn'?3.05:2.4;h.H=H;
+  setg(x,z,w,d,1);setg(x+.5,z+.5,w-1,d-1,0);
+  sB.add(box(x+w/2,.02,z+d/2,w-.4,.08,d-.4),st?[.48,.47,.42]:[.53,.363,.228],st?STONE|2:FLOOR|2);
+  const hor=ds=='n'||ds=='s',cx=hor?x+w/2:(ds=='e'?x+w-.25:x+.25),cz=hor?(ds=='s'?z+d-.25:z+.25):z+d/2;
+  const wall=(a,b,c,e)=>{if(c>0&&e>0)sB.add(box(a+c/2,H/2,b+e/2,c,H,e),wc,(st?STONE:k=="barn"?WOOD:LIME)|3)};
+  const side=(s,a,b,len,hz)=>{if(s==ds){const g=(len-1.5)/2;hz?(wall(a,b,g,.5),wall(a+g+1.5,b,g,.5)):(wall(a,b,.5,g),wall(a,b+g+1.5,.5,g));
+    sB.add(hz?box(a+len/2,H-.2,b+.25,1.5,.4,.5):box(a+.25,H-.2,b+len/2,.5,.4,1.5),[.3,.21,.13],1|2)}else wall(a,b,hz?len:.5,hz?.5:len)};
+  side('n',x,z,w,true);side('s',x,z+d-.5,w,true);side('w',x,z+.5,d-1,false);side('e',x+w-.5,z+.5,d-1,false);
+  const door={t:'door',h,x:cx,z:cz,hor,open:0,bar:0,lock:0,hp:100,hi:hor?1.5:.3};doors.push(door);doorCells(door,3);h.door=door;architecture(h,st);
+  if(area!=='vale'||hi>=7){outbuilding(h);treeRoot=null;return}
+  if(k!='home'){if(k=='barn'||hi==3)door.lock=1;
+   const sets=k=='cot'?[cots.pop(),cots.pop()].filter(Boolean):LOOT[k],spots=[[x+1.1,z+.9],[x+w-1.1,z+d-.9],[x+w-1.1,z+.9]];
+   sets.forEach((s,i)=>{const[a,b]=spots[i];addCont(a,b,i==1?'barrel':'chest',s.map(mk),h)});
+   if(k=='cot'){sB.add(box(x+1.2,.28,z+d-1.1,1.1,.4,.9),[.55,.47,.3],2);setg(x+.5,z+d-1.5,1,1,2)}
+   if(st)chapelFurniture(h)
+  }
+  treeRoot=null;
+ });
+}
+/* ---------- the harbours and the high pass ---------- */
+let regionRoads=[];
+const regionMarks={
+ salt:[[43,71.8,'Fish market','The Western Sound’s busiest quay. Speak with the harbourmaster.','post'],
+  [48,63.7,'The Snipe','A sailors’ inn.','home'],[41,84,'Saltwick quay','Take either jetty for a crossing.','ship'],
+  [87,24,'The Old Toll','An abandoned watchtower over the high road.','tower']],
+ hart:[[51,56.7,'Sea fort','The beacon mirror was taken to the fort. Find the winch beside its gate.','fort'],
+  [48,82.5,'Salt chapel','A sailors’ chapel near the black sand beach.','chapel'],
+  [67,83,'The wreck','A trader split her keel on the reef.','ship']],
+ gull:[[58,28,'Gull beacon','The watch fire fell dark after a raid.','tower'],
+  [25.5,48,'Keeper’s cottage','Home of the old light keeper.','home']],
+ tor:[[47,41.3,'White Priory','The iron road crosses the priory yard.','chapel'],
+  [79,25.5,'Whitestone mine','Abandoned by the miners. The gates still turn.','stairs'],
+  [76,83,'Pine camp','Riders camp in the shelter of the crags.','camp']],
+ tarn:[[54,65,'North market','Merchants meet beneath the dyed awnings.','town'],
+  [30,27,'Smugglers’ camp','Above the inner inlet, where the cliffs drop to the bay.','camp'],
+  [72,19,'Old Beacon','The coast watch abandoned this tower many winters ago.','tower']],
+ mine:[[21,33,'The rails','Follow the galleries by lantern light.','post'],[44,13,'Assay office','Where the miners kept their accounts.','home']]
+};
+// Each link has two landings. A sea landing is the tip of a real walkable pier.
+const stops={
+ vale:[['lowroad',17.75,35.5,19.05,35.5],['ridge',24,10.5,24,11.9]],
+ salt:[['lowroad',96,56,94.6,56],['pilgrim',60,15,60,16.44],['saltroad',14.5,37,15.88,37],
+  ['passage',54,95,54,93.64],['packet',38,94,38,92.64]],
+ hart:[['passage',55,8.5,55,9.84],['sound',58,104,58,102.63],['deepwater',44,17,44,18.44]],
+ gull:[['packet',33,16,33,17.4],['sound',22,67,22,65.58]],
+ tor:[['ridge',55,96,55,94.6],['pilgrim',12,62,13.42,62]],
+ tarn:[['deepwater',60,97,60,95.63],['saltroad',88,57,86.6,57]]
+};
+function landings(){
+ for(const [link,x,z,ax,az] of stops[area]){
+  const [a,b,,,kind]=edges.find(e=>e[2]===link);
+  const target=area===a?b:a,ship=kind==='ship';
+  const label=(ship?'Sail to ':'Take the road to ')+district[target]+(ship?' · 2 h':' · 1 h');
+  passage(link,target,x,z,ax,az,label,kind);
+  if(ship)jetty(x,z,Math.sign(z-az),link);
+  else fingerpost(x,z,Math.atan2(z-az,x-ax))
+ }
+}
+function lane(...pts){
+ for(let i=1;i<pts.length;i++)regionRoads.push([...pts[i-1],...pts[i]])
+}
+function buildRegion(key){
+ seed={salt:87871,hart:39308,gull:86329,tor:93822,tarn:72833}[key];
+ coastline();landings();
+ ({salt:saltwick,hart:hartIsle,gull:gullRock,tor:whiteTor,tarn:tarnhaven})[key]();
+ populateCoast();
+ coastGround()
+}
+function coastline(){
+ const size=W*2,[l,t,d]=worldAreas[area].rect,fac=size/d;
+ const pad=46,stride=size+pad*2;
+ const survey=chartCanvas(stride),g=survey.getContext('2d',{willReadFrequently:true});
+ g.setTransform(fac,0,0,fac,pad-l*fac,pad-t*fac);g.fill(headlands);
+ const pixels=g.getImageData(0,0,stride,stride).data;
+ for(let j=-pad;j<size+pad;j++){
+  let begin=null;
+  for(let i=-pad;i<=size+pad;i++){
+   if(i<size+pad){
+    const water=pixels[((j+pad)*stride+i+pad)*4+3]<=126;
+    if(i>=0&&j>=0&&i<size&&j<size)grid[i+j*N]=water?4:0;
+    if(water){
+     if(begin===null)begin=i;
+     continue
+    }
+   }
+   if(begin===null)continue;
+   sB.add(box((i+begin)*.25,.0215,j*.5+.25,(i-begin)*.5+.016,.043,.505),[.148,.341,.412],WATER|2);begin=null
+  }
+ }
+ // Peripheral islets are scenery. No chest, foliage or actor can spawn there.
+ const [x,z]=seats[area],root=Math.floor(z*2)*N+Math.floor(x*2);
+ const q=[root],seen=new Uint8Array(grid.length);seen[root]=1;
+ for(let i=0;i<q.length;i++)for(const step of [-1,1,-N,N]){
+  const k=q[i]+step;
+  if(k>=0&&grid[k]===0&&!seen[k]&&k%N<size&&Math.abs(q[i]%N-k%N)<2){seen[k]=1;q.push(k)}
+ }
+ for(let k=0;k<grid.length;k++)if(!seen[k]&&!grid[k])grid[k]=1
+}
+function coastalEdge(x,z,r=.5){
+ return cell(x-r,z)===4||cell(x+r,z)===4||cell(x,z-r)===4||cell(x,z+r)===4
+}
+function populateCoast(){
+ const high=area==='tor',islet=area==='gull',landmarks=[
+  seats[area],...E.flatMap(e=>e.route||[[e.x,e.z]]),
+  ...features.map(f=>[f.x,f.z]),...cont.map(o=>[o.x,o.z]),...doors.map(o=>[o.x,o.z]),
+  ...routes.map(p=>[p.ax,p.az])
+ ];
+ const reserved=(x,z)=>houses.some(h=>inH(h,x,z,2))||
+  landmarks.some(([a,b])=>hyp(x-a,z-b)<2.91)||
+  area==='hart'&&x>35&&x<68&&z>33&&z<58||
+  area==='salt'&&x>32&&x<61&&z>61||
+  area==='tarn'&&x>43&&x<72&&z>56||
+  area==='tor'&&x>29&&x<67&&z>23&&z<66;
+ const max=Math.floor(W*W*(high?.036:islet?.0126:.027));
+ for(let i=0;i<max;i++){
+  const x=rnd()*W,z=rnd()*W;
+  if(!free(x,z,1.17)||cell(x,z)||reserved(x,z)||coastalEdge(x,z,2)||pathD(x,z)<2.6)continue;
+  const d=Math.min(x,z,W-x,W-z);
+  if(high&&((d<7||Math.cos(x*.142)+Math.sin(z*.273)>.78)&&rnd()<.64)){
+   const h=1.3+rnd()*3.1;
+   sGem.add(box(x,h*.358,z,2.31,h,2.14,rnd()),[.446,.451,.44],CRAG|1);
+   setg(x-.75,z-.75,1.5,1.5,1)
+  }else wildTree(x,z,high||rnd()<(area==='tarn'?.72:.29),.81+rnd()*.56)
+ }
+ for(let j=0;j<W*2;j++)for(let i=0;i<W*2;i++){
+  const x=.25+i*.5,z=.25+j*.5;
+  if(cell(x,z)===4||!coastalEdge(x,z)||pathD(x,z)<1.9||reserved(x,z))continue;
+  const wide=rnd()>.83;
+  for(let k=0;k<1+Math.floor(rnd()*3);k++){
+   const s=(.23+rnd()*.65)*(wide?1.65:.62);
+   sGem.add(box(x+rnd()*.49-.26,s*.135,z+rnd()*.53-.22,s,s*.694,s*.81,rnd()*4),pick2([rock,[.333,.337,.32],[.413,.357,.277]]),CRAG|2)
+  }
+  if(rnd()<.33)effects.push({t:'surf',x,z})
+ }
+ for(let i=0;i<W*W*.51;i++){
+  const x=rnd()*W,z=rnd()*W;
+  if(cell(x,z)||houseAt(x,z)||pathD(x,z)<1.41)continue;
+  if(i%5===0){
+   const k=.17+rnd()*.329;sGem.add(box(x,k*.14,z,k*1.32,k,k,rnd()*5),rock,CRAG|2);continue
+  }
+  const c=pick2(high?[[.517,.447,.31],[.22,.285,.23],[.42,.45,.283]]:[[.57,.51,.25],[.43,.472,.222],[.691,.525,.19],[.327,.385,.214]]);
+  for(let q=0;q<3;q++)sGrass.add(mul(mul(box(x+.091*q,.129,z+.067*q,1,1,1,rnd()*TAU),RZ(.306)),S(.08,.21+rnd()*.365,.096)),c)
+ }
+}
+function coastGround(){
+ const size=W*16,c=chartCanvas(size),g=c.getContext('2d'),high=area==='tor';
+ const brush=high?['#7a8275','#595653','#68756d','#8c8877','#7c7e75']:
+  area==='gull'?['#957c48','#69653d','#97783e','#70783f','#9d884d']:
+  area==='tarn'?['#495737','#5f6537','#374a33','#597239','#687135']:
+  ['#7f8046','#767b42','#627035','#8b7a43','#606839'];
+ g.fillStyle=brush[0];g.fillRect(0,0,size,size);
+ for(let i=0;i<463;i++){
+  const x=rnd()*size,z=rnd()*size,r=27+rnd()*128,t=g.createRadialGradient(x,z,4,x,z,r),h=pick2(brush);
+  t.addColorStop(0,h);t.addColorStop(1,h+'00');g.fillStyle=t;g.fillRect(x-r,z-r,r*2,r*2)
+ }
+ g.save();const [l,t,d]=worldAreas[area].rect,k=size/d;
+ g.setTransform(k,0,0,k,-l*k,-t*k);g.lineJoin='round';
+ for(const [w,col] of [[118,'#b9a96951'],[86,'#b3965cb1'],[57,'#b3a071'],[24,'#938769'],[9,'#5b5846']]){
+  g.strokeStyle=col;g.lineWidth=w/k;g.stroke(headlands)
+ }
+ g.restore();
+ g.lineCap='round';
+ for(const [w,col] of [[62,'#54402554'],[42,'#7a5739c0'],[34,'#ac8c59e0'],[22,'#cba271bb'],[7,'#84573070']]){
+  for(const [x,z,X,Z] of regionRoads)pen(g,[16*x,16*z,16*X,16*Z],col,w)
+ }
+ for(let i=0;i<W*W*11;i++){
+  const x=rnd()*size|0,z=rnd()*size|0,big=i%5===0;
+  g.fillStyle=pick2(big?brush:['#1c201e','#dcad6a','#f6dd99','#495031','#512e24'])+(big?'29':'63');
+  g.fillRect(x,z,1+rnd()*(big?21:4),1+rnd()*(big?10:2.4))
+ }
+ for(const {x,z,w,d} of houses)for(let i=2;i<18;i+=2){g.fillStyle='#1f151719';g.fillRect(x*16-i,z*16-i,w*16+2*i,d*16+2*i)}
+ for(let i=0;i<sRound.k;i+=20){
+  const a=sRound.a;if(a[i+11]<=0&&a[i+13]>.71)continue;
+  const x=a[i+12]*16,z=a[i+14]*16,t=g.createRadialGradient(x,z,0,x,z,23);
+  t.addColorStop(0,'#2218198b');t.addColorStop(1,'#26152600');g.fillStyle=t;g.fillRect(x-23,z-23,46,46)
+ }
+ uploadGround(c)
+}
+function fingerpost(x,z,angle){
+ const b=mul(T(x,0,z),RY(angle));
+ trim(b,0,1.317,0,.187,2.64,.181,timber,WOOD|3);
+ for(const y of [.185,.45,1.39,2.3])trim(b,0,y,0,.24,.11,.237,iron,3);
+ for(const q of [1,-1]){
+  const y=q>0?2.06:1.644;
+  trim(b,.38*q,y,.169,1.41,.36,.13,oak,WOOD|3,.032*q);
+  trim(b,1.07*q,y,.168,.27,.27,.126,oak,WOOD|3,.784);
+  for(const i of [-1,1])trim(b,.878*q,y+i*.077,.246,.347,.04,.047,brass,3,-i*q*.461);
+  for(let i=0;i<5;i++)trim(b,q*(.041+i*.094),y,.242,.04,.078+.126*Math.sin(i+2),.026,timber,3)
+ }
+ sRound.add(box(x,.356,z,.512,.794,.512),ashlar,STONE|2);
+ setg(x-.25,z-.25,.5,.5,2);
+ pennant(x,z,2.293,.67,teal)
+}
+function jetty(x,z,q,link){
+ const n=18,end=z+.77*q;
+ setg(x-1,Math.min(end,end-q*9),2,9,0);
+ for(let i=0;i<n;i++){
+  const base=end-q*(i*.5+.25);
+  sB.add(box(x,.036,base,2.41+.046*Math.sin(i*3),.137,.482),i%3?oak:[.42,.268,.143],WOOD|2);
+  for(const side of [-1,1]){
+   const px=x+side*.921;
+   sB.add(box(px,.111,base,.051,.023,.072),iron,2);
+   if(i%4)continue;
+   sRound.add(box(x+side*1.15,.284,base,.261,1.042,.261),timber,WOOD|3);
+   for(const y of [.5,.59,.68])sRound.add(box(x+side*1.15,y,base,.314,.076,.314),[.74,.587,.325],2)
+  }
+ }
+ const side=link==='packet'?-1:1;
+ const col=({packet:teal,sound:[.14,.243,.446],deepwater:[.629,.342,.095]})[link]||wine;
+ effects.push({t:'cog',x:x+side*2.744,z:z-.27*q,q,col});
+ pennant(x-side*1.137,z+.5*q,.741,.797,col);
+ brazier(x-side*1.134,z-4.887*q,1.63,.79)
+}
+function drawCoaster(s,t){
+ const {x,z,q,col}=s,wreck=s.wreck;
+ const b=mul(mul(mul(T(x,wreck?.01:.113+.067*Math.sin(t*1.763),z),RY(wreck?.729:q<0?Math.PI:0)),RX(wreck?.148:.034*Math.cos(t*1.631))),RZ(wreck?.737:.064*Math.sin(t*.988)));
+ const block=(a,h,d,w,y,l,c,f=WOOD|3)=>dB.add(model(b,[a,h,d],[w,y,l]),c,f);
+ const link=(a,c,r,col,f=WOOD|3)=>spar(dB,xyz(mul(b,T(...a))),xyz(mul(b,T(...c))),r,r,col,f);
+ for(let i=-7;i<=7;i++){
+  if(wreck&&i>2&&i%2)continue;
+  const u=i*.421,k=i/7,w=1.251-.817*k*k-(i>5?.231:0),y=.309+.265*k*k;
+  block(0,y-.25,u,w*1.88,.637,.441,timber);
+  block(0,y+.099,u,w*1.91,.122,.413,oak);
+  for(const d of [-1,1]){
+   block(d*w,y+.118,u,.133,.595,.437,i%2?oak:[.446,.237,.119]);
+   block(d*w,y+.36,u,.162,.196,.439,col,3);
+   block(d*w,y+.512,u,.172,.094,.44,[.775,.529,.267]);
+   if(i%3===0)block(d*w*.92,y+.177,u,.129,.669,.147,timber)
+  }
+  if(i%4===0)block(0,y+.29,u,w*1.99,.096,.315,oak)
+ }
+ for(const d of [-1,1]){
+  link([0,.116,d*2.58],[0,1.54,3.47*d],.224,oak);
+  block(0,.86,3.112*d,d>0?.488:1.01,.454,.123,timber)
+ }
+ const linen=[.879,.759,.561];
+ if(wreck){
+  link([0,.21,.462],[-.171,1.79,2.26],.21,timber);
+  link([0,.33,1.3],[.31,1.95,-2.6],.151,oak);return
+ }
+ block(0,3,.33,.179,5.7,.179,timber);
+ link([-2.25,4.714,.41],[2.25,4.581,.41],.114,oak);
+ block(0,5.827,.33,.23,.25,.23,brass,3);
+ for(const u of [-1,1]){
+  link([0,5.624,.331],[0,1.251,3.24*u],.037,[.42,.336,.206]);
+  link([0,5.517,.319],[u*1.13,.798,-.84],.046,[.48,.384,.206]);
+  link([0,5.474,.367],[u*2.141,4.62,.36],.047,[.53,.431,.277])
+ }
+ for(let i=-5;i<=5;i++){
+  const u=i*.364,y=4.33+.185*Math.cos(i*1.541+t*.16);
+  block(u,y,.441,.383,.66,.446,i%4?linen:col,WOOL|3);
+  if(i%2)block(u,y,.441,.066,.699,.483,timber)
+ }
+ for(let i=0;i<10;i++)block(.051+i*.118,5.491-i*.013,.343+.116*Math.sin(i*.866-4*t),.131,.35-.029*i,.048,col,WOOL|3)
+}
+function marketStall(x,z,color=wine,a=0){
+ const b=mul(T(x,0,z),RY(a));
+ for(const q of [-1,1]){
+  trim(b,1.549*q,1.26,0,.133,2.53,.142,timber,WOOD|3);
+  trim(b,1.549*q,2.468,0,.147,.149,2.37,timber,WOOD|3);
+  trim(b,1.351*q,.378,0,.127,.765,.927,oak,WOOD|2)
+ }
+ for(let i=-4;i<=4;i++){
+  const c=i%2?color:[.879,.763,.529];
+  for(const q of [-1,1]){
+   sB.add(model(mul(b,RX(-.336*q)),[i*.416,2.703*Math.cos(.336)-.565*Math.sin(.336),q*(.565*Math.cos(.336)+2.703*Math.sin(.336))],[.428,.059,1.342]),c,WOOL|1);
+   trim(b,i*.416,2.277,1.139*q,.418,.239,.069,c,WOOL|1)
+  }
+ }
+ trim(b,0,.824,0,3.365,.153,1.174,oak,WOOD|2);
+ trim(b,0,.46,0,3.111,.691,.849,timber,WOOD|2);
+ for(let i=-3;i<=3;i++){
+  trim(b,.391*i,.966,.08,.381,.17,.761,oak,WOOD|2);
+  for(let j=0;j<7;j++)sGem.add(model(b,[.392*i+.071*Math.sin(j),1.087+.021*(j%3),.38-j*.099],[.177,.161,.174]),i<0?[.599,.109,.046]:i%2?[.339,.518,.183]:[.907,.542,.185],2)
+ }
+ if(a===0||a===Math.PI)setg(x-1.5,z-.5,3,1,2);else setg(x-.5,z-1.5,1,3,2)
+}
+function saltwick(){
+ lane([95,56],[76,56],[60,71],[48,73],[33,69],[25,48],[15,37]);
+ lane([60,16],[55,28],[60,43],[60,71],[54,82],[54,94]);
+ lane([48,73],[48,64]);lane([48,73],[40,81],[38,92.5]);lane([38,85],[54,85]);
+ lane([60,44],[83,33],[87,25]);lane([33,69],[31,78],[38,85]);
+ lane([55,28],[34,34],[25,48]);lane([76,56],[91,77],[94,97]);
+ buildings([['inn',42,54,12,9,'s'],['croft',29,58,8,7,'s'],['lodge',60,75,8,6,'w'],
+  ['guardhouse',70,42,7,9,'s'],['smithy',35,39,8,7,'e'],['croft',22,74,7,6,'e']]);
+ for(const [x,z] of [[39,69],[44,69],[52,69],[56,69]])marketStall(x,z,x%2?teal:wine);
+ for(const [x,z] of [[35,86],[57,85.5],[51,76],[29.5,67.5]])standLight(x,z,.845);
+ for(let i=0;i<5;i++){
+  const x=43+i*.967,z=86.51+.13*Math.cos(i);
+  pannier(x,z,i*.328);
+  if(i%2===0)cask(x,87.6,0,i)
+ }
+ for(const [x,z] of [[41.1,81.5],[42.1,82.2],[51.54,84],[34.14,87],[72,53.12]])cask(x,z,0,x);
+ effects.push({t:'boat',x:46,z:91});effects.push({t:'boat',x:49,z:92.26});
+ cache(50.36,87.22,[arrowBundle(6),'knife','coin'],'barrel','wharf stores');
+ trailPost(57,72.91,[[1.97,'South quay · Ships to Hart Isle and Gull Rock'],[5.59,'East · To Briar Vale'],[-1.57,'North · White Tor'],[3.58,'West · Tarnhaven']]);
+ roundTower(87,21,2.535,5.3,true);camp(80,25);
+ curtain(80,17,11,false,2.3);curtain(90,17,9,true,2.52);
+ weatheredField(31,48,10,6);
+ sentry('looter',84,32,[[83,24],[87,28]],{title:'False tollman'});
+ sentry('deserter',77,28,[[74,33],[82,31]],{yaw:2.12,title:'Turncoat',shield:true});
+ camp(102,92);sentry('looter',95,91,[[98,88],[92,82]],{title:'Cutpurse'});
+ sentry('looter',34,30,[[30,33],[21,27]],{title:'Road thief'});
+ saltStory()
+}
+function hartIsle(){
+ lane([55,10],[55,26],[33,42],[33,55],[41,63],[53,65],[51,54],[51,41]);
+ lane([44,18],[44,28],[49,32],[55,26]);
+ lane([55,26],[61,32],[69,44],[69,53],[59,63],[53,65],[52,79],[58,91],[58,103]);
+ lane([41,63],[36,76],[48,83],[52,79],[64,82],[68,84]);
+ lane([69,53],[79,49],[85,43]);
+ buildings([['guardhouse',42,39,7,9,'e'],['lodge',54,39,8,6,'w'],
+  ['chapel',40,73,11,8,'s'],['croft',56,70,8,7,'w'],['croft',27,65,7,6,'e']]);
+ for(const x of [38,65]){
+  curtain(x,36,18,true,3.04);
+  for(const z of [36,54])roundTower(x,z,1.96,z===36?5.81:4.39,z===36)
+ }
+ curtain(38,36,27,false,3.09);
+ curtain(38,54,11,false,3.13);curtain(53,54,12,false,3.13);
+ arch(51,54,0,4.073,2.81);
+ const gate=ironGate('seafort',51,54.25,4,3.33);
+ for(const [x,z] of [[48.27,55.97],[53.62,51.76]]){
+  gearWinch(gate.id,x,z);
+  point(x,z,()=>gate.open?'Lower the sea gate':'Raise the sea gate',()=>chan('Winding',.61,()=>operate(gate)));
+  standard(x,3.22,54.58,0,teal,1.28,2.3)
+ }
+ for(const [x,z] of [[46,55.38],[56,55.38],[41,50],[57.64,48.94],[45.34,82.65]])standLight(x,z,.84);
+ for(const [x,z] of [[61.5,51.46],[62.65,51.53],[60.51,50.96],[71,55]])cask(x,z);
+ effects.push({t:'cog',x:70.66,z:85.21,q:1,col:teal,wreck:true});
+ cache(66.961,84.44,['coin','coin','picks','axe'],'chest','wreckage');
+ cache(62.88,49.8,['pauldrons','greaves',arrowBundle(8)],'chest','armoury');
+ camp(80,49);
+ sentry('looter',79.16,48.51,[[73.57,54],[78,50.24]],{title:'Wrecker'});
+ sentry('deserter',51,49.2,[[51.7,41],[53,47.52]],{hp:124,title:'Sea captain',shield:true});
+ sentry('looter',56.11,50,[[55.72,47],[59.21,50.07]],{title:'Fort archer'});
+ sentry('looter',42,56,[[46,57],[40,57.4]],{title:'Sea thief'});
+ sentry('deserter',67,80,[[68,71],[66.16,77]],{title:'Marooned guard',shield:true});
+ hartStory()
+}
+function gullRock(){
+ lane([33,17],[33,29],[39,38],[30,47],[22,58],[22,66]);
+ lane([39,38],[48,33],[53,32],[58,28]);
+ buildings([['lodge',21,42,8,6,'s']]);
+ for(let i=0;i<7;i++){
+  const h=1.21+.71*Math.cos(i*1.19);
+  sGem.add(box(43+i*1.36,h*.286,42-.38*i,2.19,h,1.57,i),rock,CRAG|1)
+ }
+ for(const [x,z] of [[39,33],[28,52],[39,45]])standLight(x,z,.68);
+ cask(21.91,49.22);cask(22.16,50.31);bench(34,40);
+ cache(62.55,22.67,['coin','cloak','throwers'],'barrel','keeper’s hoard');
+ gullStory()
+}
+function whiteTor(){
+ lane([55,95],[57,78],[43,63],[49,53],[47,42],[47,34]);
+ lane([13,62],[26,58],[43,63]);lane([49,53],[64,38],[79,29],[79,25]);
+ lane([26,58],[23,32],[34,19],[47,22],[47,33]);
+ lane([57,78],[74,82],[87,72],[88,54],[76,44],[64,38]);
+ buildings([['chapel',41,32,12,8,'s'],['lodge',31,44,8,6,'e'],['inn',51,55,12,9,'s'],
+  ['smithy',67,25,8,7,'e'],['croft',17,46,8,6,'s']]);
+ for(const x of [35,59]){
+  curtain(x,26,12,true,1.82);roundTower(x,26,2.05,4.21,true);
+  roundTower(x,38,1.48,3.57)
+ }
+ curtain(35,26,10,false,2);curtain(49,26,10,false,2);
+ arch(47,26,0,4.2,2.97);
+ for(const x of [44.5,49.5])standLight(x,41.91,.83);
+ for(let i=0;i<7;i++)sGem.add(box(79.3-i,1.541,17+i*.11,3.787,4.451,3.919,i),[.388,.428,.44],CRAG|1);
+ passage('excavation','mine',79,24.74,79,26.13,'Enter Whitestone mine','mouth');
+ arch(79,25.36,0,2.37,2.27,false);
+ camp(76,82);camp(20,23);
+ sentry('deserter',71,82,[[69,83],[72,75]],{title:'Rider',shield:true});
+ sentry('looter',79.51,83,[[86,75],[81,74]],{title:'Outrider'});
+ sentry('looter',23.82,23.75,[[21,27],[25,25]],{title:'Poacher'});
+ sentry('looter',82,34,[[81,29],[86,28]],{title:'Mine guard'});
+ trailPost(51,51,[[4.6,'North · White Priory'],[5.41,'North-east · Whitestone mine'],[1.35,'South · Briar Vale'],[2.68,'West · Low road to Saltwick']]);
+ torStory()
+}
+function tarnhaven(){
+ lane([87,57],[71,58],[58,71],[60,85],[60,96]);
+ lane([58,71],[43,69],[36,53],[45,37],[32,29],[25,25]);
+ lane([45,37],[64,25],[72,20]);
+ lane([45,37],[63,44],[71,58]);
+ lane([43,69],[23,73],[19,66]);
+ buildings([['inn',48,49,12,9,'s'],['smithy',68,70,8,7,'e'],
+  ['guardhouse',34,64,7,9,'e'],['croft',45,76,8,7,'n'],
+  ['chapel',10,57,11,8,'s'],['lodge',66,31,8,6,'s']]);
+ marketStall(51,63,teal);marketStall(56,63);marketStall(61,63,teal);
+ for(const [x,z] of [[59,73],[44,65],[56,87],[64,87.5],[24,65]])standLight(x,z,.72);
+ for(const x of [54,55.22,56.44,63.16,64.4,65.66])pannier(x,89.16,1.2*x);
+ cache(56.35,89.97,['coin','ale','pork','picks'],'barrel','north cargo');
+ effects.push({t:'boat',x:54,z:92.99});
+ roundTower(72,15.82,2.56,6.43,true);curtain(64,12,13,false,1.81);
+ camp(30,27);camp(82,29);
+ sentry('looter',27.01,26.7,[[32,31],[24,30]],{title:'Salt runner'});
+ sentry('deserter',33.83,27,[[39,33],[33.9,32]],{title:'Smuggler',shield:true});
+ sentry('looter',74.91,20.1,[[69,22],[76,24]],{title:'Poacher'});
+ sentry('looter',78.45,30,[[79,32],[86,31]],{title:'Coast raider'});
+ tarnStory()
+}
+/* ---------- journeys across the Sound ---------- */
+function regionNotes(record){
+ if(G.visited.salt||G.visited.hart||G.visited.gull||G.beacon){
+  const n=G.beacon||0;
+  const [a,x,z,info]=[
+   ['salt',51,82,'Ships have been lost in the Sound. Ask Agnes on the quay at Saltwick what put out the light.'],
+   ['hart',59.8,47.8,'Wreckers stole the iron chain from Gull Rock. Take it from the table in the eastern yard of the sea fort. The gate winch is on the left.'],
+   ['gull',58,27.4,'The beacon chain is yours. Sail to Gull Rock, then hoist the fire basket at the foot of the tower.'],
+   ['salt',51,82,'The beacon shines again. Collect your reward from Agnes on Saltwick quay.'],
+   ['gull',58,27.4,'The watch fire burns above the Sound. Agnes paid you for restoring the light.']
+  ][n];record('The failed beacon',info,n===4,a,x,z)
+ }
+ if(G.visited.tor||G.payroll){
+  const n=G.payroll||0;
+  const [a,x,z,info]=[
+   ['tor',47.92,43.77,'Speak with Brother Felix in the priory yard. His miners have gone missing.'],
+   ['mine',52.37,29.2,'Find the missing pay roll. The chain winch for the assay office stands in the eastern gallery of Whitestone mine.'],
+   ['tor',47.92,43.77,'Return the pay roll to Brother Felix at White Priory.'],
+   ['tor',47.92,43.77,'Brother Felix has the roll. The dead men’s families will be paid.']
+  ][n];
+  if(n===1&&G.gates?.assay)record('The miners’ wages','The office is open. Take the roll from the desk at the north end of the mine.',false,'mine',44,13.29);
+  else record('The miners’ wages',info,n===3,a,x,z)
+ }
+ if(G.visited.tarn){
+  const n=G.saltbook||0;
+  const [x,z,info]=[
+   [53.46,66.83,'Ask Edith in the north market about the missing salt.'],
+   [33.8,29.86,'The salt smugglers left a tally in their camp on the north shore of the inlet.'],
+   [53.46,66.83,'Give the smuggling tally to Edith in the market.'],
+   [53.46,66.83,'Edith has the evidence she needs to clear her crew.']
+  ][n];record('The salt tally',info,n===3,'tarn',x,z)
+ }
+}
+function saltStory(){
+ resident('Agnes',51,82,2.18,teal,[.723,.555,.33],man=>{
+  if(G.beacon===4)return say(man,'I saw the light from here last night.',4);
+  if(G.beacon===3){
+   G.beacon=4;reward(['falchion','coin','coin','coin','coin',arrowBundle(12)]);
+   say(man,'My sons came safe through the Sound.',4);
+   return toast('The failed beacon · Falchion, 4 silver and 12 arrows. Overflow is at your feet.',6)
+  }
+  G.beacon||=1;
+  say(man,'Three ships wrecked in as many weeks.',4);
+  toast(G.beacon===2?'“You have the chain. Take it to the tower on Gull Rock.”':
+   '“The wreckers took the beacon chain to the sea fort on Hart Isle. Bring the light back and I’ll pay you.”',7)
+ })
+}
+function hartStory(){
+ const t=trestle(59.83,46.83,2.51);
+ for(let i=0;i<9;i++)trim(t,i*.214-.94,.931,.173,.239,.071,.119,iron,2,-.291*i);
+ point(59.83,46.83,()=>G.beacon>=2?'Inspect the ship’s log':'Take the beacon chain',()=>{
+  if(G.beacon>=2)return toast('“No more lights. We divide the next cargo at dawn.”',5);
+  G.beacon=2;snd(330,.28,.18);
+  toast('Beacon chain recovered. Hoist the fire basket at the tower on Gull Rock.',6)
+ })
+}
+function lightBeacon(){
+ for(let i=0;i<9;i++)effects.push({t:'forge',x:58+.34*(i%3-1),y:6.64,z:24.5+.34*((i/3|0)-1)});
+ braziers.push({x:58,z:24.5,y:7.28,k:2.86,light:[2.48,1.215,.318],r:17.84});
+ for(const x of [56.31,59.69])brazier(x,26.31,2.15,1.26)
+}
+function gullStory(){
+ const x=58,z=24.5;
+ roundTower(x,z,2.3,5.61,false,false);
+ for(const [h,d] of [[5.91,1.97],[6.18,1.39],[6.355,1.63],[6.621,1.81]])sRound.add(box(x,h,z,d,.185,d),iron,3);
+ for(let i=0;i<10;i++)sRound.add(box(x+.84*Math.sin(i*.628),6.578,z+.84*Math.cos(i*.628),.094,1.031,.094),iron,3);
+ for(let i=0;i<17;i++)sRound.add(box(x-.26,1.288+.289*i,z+2.28,.106,.311,.104),i%2?iron:oak,3);
+ for(let i=0;i<8;i++)sRound.add(box(x-.866+i*.235,1.17,z+2.82,.365,.126,.356),i%3?iron:oak,2);
+ if(G.beacon>=3)lightBeacon();
+ point(x,27.38,()=>G.beacon>=3?'Check the watch fire':G.beacon===2?'Hoist the beacon':'Examine the broken chain',()=>{
+  if(G.beacon>=3)return toast('The watch fire burns above the sea.');
+  if(G.beacon!==2){G.beacon=1;return toast('The chain is missing. The keeper saw wreckers sail for the sea fort on Hart Isle.',6)}
+  chan('Hoisting the fire basket',1.4,()=>{
+   G.beacon=3;lightBeacon();snd(517,.48,.21);
+   announce('Gull Rock','The watch fire shines again. Return to Agnes on Saltwick quay.')
+  })
+ });
+ resident('Rafe',55.31,29.81,1.95,[.384,.231,.166],[.517,.571,.423],man=>{
+  if(G.beacon>=3)return say(man,'The strait is safe. Go and see Agnes.',4);
+  G.beacon||=1;
+  say(man,G.beacon===2?'Raise the basket. I’ll tend it from here.':'They came by night from the fort on Hart Isle.',5)
+ })
+}
+function torStory(){
+ resident('Brother Felix',47.92,43.77,1.83,[.42,.285,.177],[.294,.228,.177],man=>{
+  if(G.payroll===3)return say(man,'The families will have their dues.',4);
+  if(G.payroll===2){
+   G.payroll=3;reward(['helm','coin','coin','coin','coin','coin','herbs']);
+   say(man,'My brother’s name is on this roll.',4);
+   return toast('The miners’ wages · Kettle helm, 5 silver and herbs. Overflow is at your feet.',6)
+  }
+  G.payroll=1;say(man,'A cave-in, or so they say.',4);
+  toast('“The foreman took our records to the assay office. Find the pay roll. There’s a winch east of the main gallery.”',8)
+ })
+}
+function tarnStory(){
+ resident('Edith',53.46,66.83,1.29,[.534,.181,.131],[.668,.523,.382],man=>{
+  if(G.saltbook===3)return say(man,'The harbour watch let my crew go.',4);
+  if(G.saltbook===2){
+   G.saltbook=3;reward(['coin','coin','coin','throwers',arrowBundle(15)]);
+   return toast('The salt tally · 3 silver, throwing knives and 15 arrows. Overflow is at your feet.',5)
+  }
+  G.saltbook=1;say(man,'They say my crew stole the salt.',4);
+  toast('“Find the smugglers on the north shore. Their tally will clear our names.”',7)
+ });
+ manuscript(33.81,29.77,'Read the smuggling tally',()=>{
+  if(!(G.saltbook>=2))G.saltbook=2;
+  return '“Twelve sacks for the watch captain. Leave them at the old beacon.” Show the tally to Edith in the market.'
+ })
+}
+/* ---------- Whitestone mine ---------- */
+function minePlan(){
+ // The haulage way follows the seam. The eastern cut leads to the chain winch.
+ const haul=[[12,52],[12,41],[22,32],[32,32],[40,24],[40,16]];
+ tunnel(haul,2.31);
+ tunnel([[12,42],[9,29],[14,22],[25,19],[35,22],[40,24]],1.62);
+ tunnel([[32,32],[40,34],[49,42],[51,33],[53,25],[45,22],[40,24]],1.52);
+ tunnel([[49,42],[44,51],[36,52],[28,47],[31,38],[32,32]],1.93);
+ for(const [x,z,w,d] of [[13,50,6,4.4],[14,25,5.2,4.73],[23,32,7.9,5.72],
+  [33,32,5.14,5],[32,20,4.2,3.2],[42,23,9.28,5.06],[49,42,6.53,5.265],
+  [36,50,5.53,3.6],[54,29,3.6,4.87]])cavern(x,z,w,d,z*.648);
+ room(35,8,14,10);room(38,16,4,6);
+ passage('excavation','tor',12,52.45,12,51.12,'Climb to the iron road');
+ for(let j=1;j<haul.length;j++){
+  const [x,z]=haul[j-1],[a,b]=haul[j],d=hyp(a-x,b-z),u=(b-z)/d,v=(x-a)/d;
+  const t=mul(T((x+a)/2,0,(z+b)/2),RY(Math.atan2(b-z,a-x)));
+  for(let i=0;i<d;i++){
+   trim(t,i-d/2,.015,0,.221,.049,1.44,timber,WOOD|2)
+  }
+  for(const q of [-1,1])trim(t,0,.058,q*.464,d+.071,.11,.121,oak,WOOD|2);
+  if(d>5){
+   for(const n of [.27,.743]){
+    const sx=lerp(x,a,n),sz=lerp(z,b,n);
+    arch(sx,sz,Math.atan2(v,u),3.215,2.47,false);
+    for(const q of [-1,1])setg(sx+q*1.601*u-.25,sz+q*1.601*v-.25,.5,.5,2)
+   }
+  }
+ }
+ for(let i=0;i<6;i++){
+  const x=20.53+(i%2)*5.33,z=30.37+(i/2|0)*1.801;
+  pillar(x,z,true)
+ }
+ for(const [x,z] of [[9.19,50],[16,24],[21,33.67],[32.51,30.35],[38,23.46],[47,16],[50.26,42],[34.36,50.51]])standLight(x,z,.731);
+ const gate=ironGate('assay',40,18.25,4,2.49);
+ arch(40,18.25,0,4.18,2.19,false);
+ for(const [x,z] of [[52.37,29.2],[36.18,14.77]]){
+  gearWinch(gate.id,x,z);
+  point(x,z,()=>gate.open?'Shut the assay office':'Open the assay office',()=>chan('Winding the chain',.71,()=>operate(gate)))
+ }
+ for(let i=0;i<4;i++)pannier(46.31+i%2*1.031,10.78+Math.floor(i/2)*1.01,i);
+ cache(10.16,48.61,['torch','linen','picks'],'barrel','miners’ kit');
+ cache(15.25,21.96,['coin','coin','axe'],'chest','tools');
+ cache(37.26,51.03,['coin','coin','coin','harness'],'chest','sunken strongbox');
+ cache(46.75,40.83,['helm','bracers',arrowBundle(11)]);
+ cache(37.09,10.39,['coin','coin','coin','greaves'],'chest','foreman’s chest');
+ for(const [x,z] of [[15.64,48.5],[23.93,35.12],[50.51,45.1],[42.13,25.92]]){
+  const b=T(x,0,z);
+  for(const q of [-1,1]){
+   trim(b,q*.84,.67,0,.14,.68,1.17,oak,WOOD|2);
+   trim(b,0,.67,q*.54,1.714,.68,.134,timber,WOOD|2);
+   trim(b,0,.992,q*.55,1.84,.094,.147,iron,2)
+  }
+  trim(b,0,.315,0,1.8,.16,1.28,timber,WOOD|2);
+  for(let i=0;i<21;i++)sGem.add(box(x+.192*(i%7-3),.97+rnd()*.18,z+.283*((i/7|0)-1),.446,.417,.427,i),i%4?[.262,.253,.229]:[.62,.386,.221],CRAG|2);
+  setg(x-1,z-.5,2,1,2)
+ }
+ manuscript(25.6,30.99,'Read the pit notice','“The assay office is shut. If the chain comes off again, use the winch in the far eastern gallery.”');
+ manuscript(44,12.37,'Take the pay roll',()=>{
+  if(!(G.payroll>=2))G.payroll=2;
+  return '“Four men dead. The rest have yet to see their pay.” Take this roll to Brother Felix at White Priory.'
+ });
+ sentry('looter',23.62,32.63,[[21.87,31.53],[24.42,32.76]],{title:'Claim jumper'});
+ sentry('looter',14.11,23.58,[[14.67,25.3],[17.38,21.51]],{title:'Robber'});
+ sentry('deserter',41.83,23.9,[[45.46,22.47],[40.17,21.15]],{title:'Pit foreman',shield:true,hp:122});
+ sentry('looter',49.21,43.06,[[47.72,45],[49.26,41.3]],{title:'Poacher'})
+}
+/* ---------- ink and tempera charts ---------- */
+let atlasArt;
+function chartCanvas(w,h=w){
+ const c=document.createElement('canvas');c.width=w;c.height=h;return c
+}
+function pen(g,pts,col,width=1,fill=false){
+ g.beginPath();
+ for(let i=0;i<pts.length;i+=2)if(i)g.lineTo(pts[i],pts[i+1]);else g.moveTo(pts[0],pts[1]);
+ if(fill){g.closePath();g.fillStyle=col;g.fill()}
+ else{g.strokeStyle=col;g.lineWidth=width;g.stroke()}
+}
+function sketch(g,coords,color,w){
+ g.strokeStyle=color;g.lineWidth=w;g.stroke(new Path2D(coords))
+}
+function inkText(g,title,x,z,size,col,edge='#321e15',align='center',italic=false){
+ g.save();g.font=(italic?'italic ':'600 ')+size+'px Georgia,serif';g.lineJoin='round';
+ g.textAlign=align;g.textBaseline='middle';
+ if(edge){g.strokeStyle=edge;g.lineWidth=size*.173;g.strokeText(title,x,z)}
+ g.fillStyle=col;g.fillText(title,x,z);g.restore()
+}
+function makeAtlas(){
+ if(atlasArt)return atlasArt;
+ const c=atlasArt=chartCanvas(atlasWidth,atlasHeight),g=c.getContext('2d');
+ let n=11056;const random=()=>{n=(n*16807)%2147483647;return n/2147483647};
+ const f=g.createLinearGradient(0,0,860,922);
+ f.addColorStop(0,'#487178');f.addColorStop(.63,'#315967');f.addColorStop(1,'#263e53');
+ g.fillStyle=f;g.fillRect(0,0,c.width,c.height);
+ g.lineCap=g.lineJoin='round';
+ for(let i=0;i<605;i++){
+  const x=random()*1060,y=random()*920;
+  if(g.isPointInPath(headlands,x,y))continue;
+  g.save();g.translate(x,y);
+  sketch(g,'M-11 3 Q-5 4 -2 -2 Q3 4 9 2 M-5 6 Q0 7 4 6','#b8d5c52d',1.6);g.restore()
+ }
+ for(let i=-12;i<22;i++){
+  pen(g,[0,84*i,1710,84*i+311],'#c2b2841f',1.15);
+  pen(g,[115*i,0,115*i-434,922],'#c2b28420',1.1)
+ }
+ for(const [w,col] of [[54,'#719c9341'],[37,'#82b3a941'],[24,'#81bca681'],[13,'#254555'],[9,'#d9c588'],[5,'#302b1a']]){
+  g.lineWidth=w;g.strokeStyle=col;g.stroke(headlands)
+ }
+ g.save();g.clip(headlands);
+ const hue=g.createLinearGradient(0,0,180,850);
+ hue.addColorStop(0,'#857e58');hue.addColorStop(.5,'#a29b64');hue.addColorStop(1,'#7d885a');
+ g.fillStyle=hue;g.fillRect(0,0,1710,922);
+ // Fields, scrub and pale strips of beach.
+ for(let i=0;i<850;i++){
+  const x=random()*1710,y=random()*922,r=21+random()*94;
+  const t=g.createRadialGradient(x,y,3,x,y,r);
+  t.addColorStop(0,['#d8b5637f','#33442b80','#405b42a9','#c7bc7b7f'][i%4]);t.addColorStop(1,'#65734f00');
+  g.fillStyle=t;g.fillRect(x-r,y-r,r*2,r*2)
+ }
+ g.lineWidth=21;g.strokeStyle='#c5ad6da8';g.stroke(headlands);
+ g.lineWidth=8;g.strokeStyle='#f5d890';g.stroke(headlands);
+ g.lineWidth=2;g.strokeStyle='#26291c';g.stroke(headlands);
+ for(const d of [
+  'M1109 230 Q1054 249 1046 299 T983 337 Q932 372 933 417 T888 512 L876 574',
+  'M1580 197 Q1520 296 1476 300 T1359 371 Q1298 422 1267 420 Q1249 433 1262 470 T1245 539 C1238 616 1060 567 1033 672',
+  'M1172 350 C1124 397 1166 452 1257 464','M1527 810 Q1520 706 1424 623 T1283 559',
+  'M780 38 Q649 67 646 142 Q621 176 603 266','M417 680 Q435 725 396 742 L391 844',
+  'M47 65 L135 163 125 212 Q190 278 151 373'
+ ]){
+  sketch(g,d,'#ddc88d',7);sketch(g,d,'#406775',4.25)
+ }
+ const forest=[];
+ for(let i=0;i<264;i++){
+  const x=random()*1700,y=random()*940;
+  for(let j=0;j<28;j++){
+   const a=random()*TAU,r=64*random();
+   forest.push([x+r*Math.cos(a),y+.685*r*Math.sin(a),.52+random()*.651])
+  }
+ }
+ for(const [x,y,s] of forest.sort((a,b)=>a[1]-b[1])){
+  if(!g.isPointInPath(headlands,x,y))continue;
+  g.save();g.translate(x,y);g.scale(s,s);
+  pen(g,[0,1,0,6],'#43391e',1.82);
+  if(random()<.74){
+   pen(g,[-5,2,-2,-4,-4,-3,0,-14,4,-3,2,-4,6,2],'#2c482f',1,true);
+   pen(g,[-4,1,0,-12,-.2,0],'#829052',1,true)
+  }else{
+   g.fillStyle='#3c5532';g.beginPath();g.arc(0,-4,5.9,0,TAU);g.fill();
+   g.fillStyle='#879052';g.beginPath();g.arc(-1.92,-6,3.15,0,TAU);g.fill()
+  }
+  g.restore()
+ }
+ const chains=[
+  [[1437,-23],[1350,62],[1195,124],[1101,205],[1093,314],[1029,377]],
+  [[1501,48],[1296,170],[1224,295],[1111,347]],
+  [[1528,533],[1616,605],[1745,784]],[[14,38],[281,76],[375,18],[575,70]],
+  [[601,24],[734,106],[797,257],[789,418]],[[320,431],[426,363],[450,314]],
+  [[413,623],[394,684],[381,750]],[[232,139],[287,226]],[[1390,678],[1283,785],[1176,948]]
+ ];
+ const ridges=[];
+ for(const chain of chains)for(let i=1;i<chain.length;i++){
+  const [x,y]=chain[i-1],[a,b]=chain[i],m=hyp(x-a,y-b)/9;
+  for(let j=0;j<m;j++)ridges.push([lerp(x,a,j/m)+63*random()-31,lerp(y,b,j/m)+65*random()-32,(.29+random()*.65)*(x>1000&&y<400?1.37:1)])
+ }
+ for(const [x,y,s] of ridges.sort((a,b)=>a[1]-b[1])){
+  g.save();g.translate(x,y);g.scale(s,s);
+  pen(g,[-21,7,-4,-26,3,-35,19,1,28,8],s>.73?'#c5b18c':'#aa9669',1,true);
+  pen(g,[3,-34,20,1,27,8,5,1,-1,-7],'#71614a',1,true);
+  pen(g,[-25,9,-7,-19,-4,-25,3,-35,13,-18,19,-1,28,8],'#483925',2.43);
+  for(let j=0;j<5;j++)pen(g,[-2+j*3,-14+j*3,7+j*4,1+j*1.4],'#443723',1.2);
+  if(s>.66)pen(g,[-6,-18,3,-33,12,-17,5,-21,3,-16,0,-24],'#f4e5c1',1,true);
+  g.restore()
+ }
+ g.restore();
+ // An engraved rose follows the chart orientation, independent of the player.
+ g.save();g.translate(163,647);g.strokeStyle='#cfbc82';g.lineWidth=1.76;
+ for(const r of [42,51,61]){g.beginPath();g.arc(0,0,r,0,TAU);g.stroke()}
+ for(let i=0;i<16;i++){
+  const k=i%2?.41:i%4?.672:1;
+  g.rotate(Math.PI/8);
+  pen(g,[0,-82*k,10*k,0,0,10*k,-10*k,0],'#efd290',1,true);
+  pen(g,[0,-82*k,10*k,0,0,6*k],'#1a3039',1,true)
+ }
+ g.restore();inkText(g,'N',163,548,26,'#ecd698','#253c4a');
+ inkText(g,'THE  WESTERN  SOUND',198,490,19,'#d8ce9f','#2d5361');
+ inkText(g,'The Narrow Sea',644,860,29,'#ecd49e','#23394a','center',true);
+ inkText(g,'THE  WHITE  SPINE',1308,100,24,'#fff0c6','#4b3826');
+ inkText(g,'Windfall Wood',1455,686,25,'#f1d693','#45341f','center',true);
+ inkText(g,'The Fens',325,57,24,'#ffe5a1','#3f3b2b','center',true);
+ inkText(g,'Hind’s Head',387,296,19,'#dec68e','#233543','center',true);
+ for(let i=0;i<88247;i++){
+  g.fillStyle=i%3?'#26191316':'#fff8c721';g.fillRect(random()*1710,random()*922,1+3*random(),1+random())
+ }
+ const v=g.createRadialGradient(855,456,285,855,456,1001);
+ v.addColorStop(0,'#160d0600');v.addColorStop(.72,'#19120b19');v.addColorStop(1,'#110b08a8');
+ g.fillStyle=v;g.fillRect(0,0,1710,922);
+ return c
+}
+const insideWay=[
+ ['tor','mine','excavation'],['vale','cellar','hatch'],['cellar','hollow','breach'],['hollow','crypt','vault'],
+ ['hollow','vale','quarry'],['crypt','vale','chapel'],['vale','gaol','keep'],['hollow','gaol','sluice']
+];
+const seats={
+ vale:[32,33],salt:[48,73],hart:[53,65],gull:[39,38],tor:[49,53],tarn:[58,71]
+};
+const compassPoint=(a,x,z,name,info='',icon='post')=>({a,x,z,name,info,icon});
+const centreMark=a=>compassPoint(a,...seats[a],worldAreas[a].name,worldAreas[a].note,'town');
+function localMarks(){
+ const list=[],land=(...p)=>list.push(compassPoint(area,...p));
+ if(area==='vale'){
+  land(26,40.6,'Your cottage','Rest here and use the shelf to store equipment.','home');
+  land(32,30,'Briar village','Hugh waits by the well.','town');
+  land(32,15.48,'St Anselm’s','The undercroft opens inside the west aisle.','chapel');
+  land(45.26,12.43,'Red barn','The bailiff’s missing seal was last seen here.','post');
+  land(113,51.1,'Greywake Castle','Use the winch at the left gate tower. The gaol stair is in the great hall.','fort');
+  land(89,92.65,'The Mere mill','A watermill by the southern bridge.','mill');
+  land(37,91.87,'The Three Crows','The inn sits beside the road to the timber bridge.','home');
+  land(19.88,70.11,'Hunting lodge','An old lodge in the western forest.','home');
+  land(113.51,112.12,'Pilgrim’s Chapel','A lonely chapel beside the east road.','chapel');
+  land(75.9,34,'Stone bridge','The high road to the castle.','post')
+ }
+ if(area==='hollow'){
+  land(30,29.55,'Flooded gallery','A narrow plank walk crosses the flooded chamber.','post');
+  if(G.bowClue)land(37.7,9.92,'Bowyer’s camp','Look inside the chest.','camp')
+ }
+ if(area==='gaol'){
+  land(8.38,27.21,'Turnkey’s desk','The turnkey keeps the cell key with the roll.','post');
+  land(38.5,23.65,'East cell','The cell where Oswin was taken.','fort');
+  land(49.23,34.71,'Treasury winch','The handle opens the pay vault.','post')
+ }
+ if(area!=='vale'&&worldAreas[area])list.push(centreMark(area));
+ for(const m of regionMarks[area]||[])land(...m);
+ for(const p of routes){
+  land(p.ax,p.az,district[p.to],p.label,p.shape==='ship'?'ship':p.shape==='road'?'road':'stairs');
+  list.at(-1).link=p.link
+ }
+ for(const v of people)if(!v.escaping)land(v.x,v.z,v.name,'Speak with '+v.name+'.','man');
+ return list
+}
+function journalEntries(){
+ const jobs=[];
+ function record(name,info,done,a,x,z){
+  jobs.push({...compassPoint(a,x,z,name,info,'post'),done})
+ }
+ const seal=[[33.26,30.68],[45.26,12.5],[33.26,30.68],[33.26,30.68]][G.quest];
+ record('The bailiff’s seal',currentLead(),G.quest===3,'vale',...seal);
+ const m=G.miller||0;
+ record('The missing miller',[
+  'A family at the watermill needs help. Follow the southern road across the timber bridge to find Kit.',
+  G.turnkey?'You have the iron key. Open the east cell and speak to Oswin.':'Find Oswin in the east cell of Greywake gaol. The turnkey left his key at a desk to the west. A pick or a strong arm will also open the bars.',
+  'Oswin escaped by the drain. Meet him again inside the mill.',
+  'Oswin has returned to the mill. He paid you in silver and arrows.'
+ ][m],m===3,m===1?'gaol':'vale',...(m===1?(G.turnkey?[38.5,23.6]:[8.38,27.18]):m?[90.72,98.61]:[91.36,93.05]));
+ if(G.bowClue||G.yew)record('The bowyer’s cache',G.yew?'You found the yew bow. Equip it in the bow slot.':'A charcoal note puts the bowyer’s last camp north of the flooded gallery in Rook Hollow.',!!G.yew,'hollow',37.74,9.84);
+ regionNotes(record);
+ return jobs.sort((a,b)=>Number(a.done)-Number(b.done))
+}
+function routeTo(a,b){
+ if(a===b)return [];
+ const seen=new Set([a]),q=[[a,[]]];
+ for(let i=0;i<q.length;i++){
+  const [here,path]=q[i];
+  for(const [u,v,link] of [...insideWay,...edges]){
+   const next=here===u?v:here===v?u:null;
+   if(!next||seen.has(next))continue;
+   const out=path.concat(link);
+   if(next===b)return out;
+   seen.add(next);q.push([next,out])
+  }
+ }
+ return []
+}
+function pinTarget(m){
+ if(!m)return null;
+ if(m.a===area)return m;
+ const link=routeTo(area,m.a)[0],f=routes.find(p=>p.link===link);
+ return f?{x:f.ax,z:f.az,name:district[f.to]}:null
+}
+function pinHud(play){
+ const el=$('wayfinder');el.hidden=!play||!!G.sleep||!!P.inspect;
+ if(el.hidden)return;
+ if(G.pin?.job){
+  const next=journalEntries().find(m=>m.name===G.pin.name);
+  if(next&&!next.done)Object.assign(G.pin,next);
+  else G.pin=null
+ }
+ const m=pinTarget(G.pin),k=I.dev==='pad'?'LB + Start':'M';
+ let out='<b>✧ &nbsp;'+k+'</b> Map';
+ if(m){
+  const x=m.x-P.x,z=m.z-P.z,d=hyp(x,z),a=cam.yaw;
+  const dx=x*Math.sin(a)-z*Math.cos(a),dy=(x*Math.cos(a)+z*Math.sin(a))*Math.sin(.607);
+  const angle=Math.round(Math.atan2(dy,dx)*180/Math.PI/3)*3;
+  out='<i style="transform:rotate('+angle+'deg)">➤</i> '+m.name+' · '+Math.round(d)+' m &nbsp;<b>'+k+'</b>';
+  if(d<1.63&&G.pin.a===area&&!G.pin.job){G.pin=null;toast(m.name+' reached.',1.6)}
+ }
+ html('wayfinder',out)
+}
+function localChart(){
+ const dim=1024,c=chartCanvas(dim),g=c.getContext('2d'),s=dim/W;
+ g.fillStyle=below?'#302621':'#b5a373';g.fillRect(0,0,dim,dim);
+ const tile=s/2;
+ const palette=below?['#c5ad7c','#392d27','#9a8058','#824634','#34606b']:['#bba776','#5a4731','#8e704a','#8b4b27','#345866'];
+ let minx=W,minz=W,maxx=0,maxz=0;
+ for(let j=0;j<2*W;j++)for(let i=0;i<2*W;i++){
+  const k=grid[j*N+i],x=i*tile,z=j*tile;
+  if(below&&k===1)continue;
+  if(!below&&k===0)continue;
+  minx=Math.min(minx,x);minz=Math.min(minz,z);maxx=Math.max(maxx,x);maxz=Math.max(maxz,z);
+  g.fillStyle=palette[k];g.fillRect(x,z,tile+.6,tile+.6);
+  if(below&&k===0){
+   g.fillStyle='#9e825038';g.fillRect(x,z,tile,.8)
+  }
+ }
+ if(!below){
+  g.save();g.scale(s,s);
+  for(const [x,z,a,b] of (area==='vale'?PATHS:regionRoads)){
+   pen(g,[x,z,a,b],'#825d38',1.65);pen(g,[x,z,a,b],'#e6c98c',1.17)
+  }
+  for(const h of houses){
+   g.fillStyle='#764326';g.fillRect(h.x,h.z,h.w,h.d);
+   g.strokeStyle='#362819';g.lineWidth=.269;g.strokeRect(h.x,h.z,h.w,h.d);
+   pen(g,[h.x,h.z,h.x+h.w/2,h.z+h.d/2,h.x+h.w,h.z],'#daa964',.32);
+   pen(g,[h.x,h.z+h.d,h.x+h.w/2,h.z+h.d/2,h.x+h.w,h.z+h.d],'#daab6c',.27);
+   g.fillStyle='#ffdf93';g.fillRect(h.door.x-.54,h.door.z-.54,1.08,1.08)
+  }
+  const a=sRound.a;
+  for(let i=0;i<sRound.k;i+=20)if(a[i+11]>0&&Math.abs(a[i+12]-a[i+3])<.02){
+   const x=a[i+3],z=a[i+7],r=a[i+11];
+   pen(g,[x-r*.79,z+r*.47,x,z-1.63*r,x+r*.79,z+r*.47],'#35543b',.08,true);
+   pen(g,[x,z+r*.43,x,z+r*.986],'#42321f',.23)
+  }
+  g.restore()
+ }
+ for(let i=0;i<27604;i++){
+  const x=(i*937.321)%1024,z=(Math.sin(i*182.73)+1)*512;
+  g.fillStyle=i%3?'#44322116':'#f8e59824';g.fillRect(x,z,i%4+1,1.4)
+ }
+ if(below){
+  const mx=(minx+maxx)/2,mz=(minz+maxz)/2,r=Math.max(maxx-minx,maxz-minz)/2+76;
+  return {c,x:mx,z:mz,w:2*r,h:2*r}
+ }
+ return {c,x:512,z:512,w:1024,h:1024}
+}
+/* The chart pauses the simulation, including wind-ups and day/night. */
+let chart=null,atlasDrag=null;
+const mapCanvas=$('mapCanvas');
+function chartTravelOK(m){
+ return chart.page===0&&!below&&area!==m.a&&G.visited[m.a]&&
+  !(P.chan||P.sw||P.dodge||P.throwing||P.stag>0||P.hurt>0||
+  E.some(e=>e.hp>0&&hyp(e.x-P.x,e.z-P.z)<10&&['fight','seek','wary'].includes(e.st)))
+}
+function openChart(page=0){
+ if(mode!=='play'||P.inspect||G.sleep||P.chan)return false;
+ P.row=P.nock=P.bowAim=awheel=null;bwheel=0;P.queueShot=Mo.attack=Mo.raise=false;Mo.b={};aUsed=1;
+ $('atlas').hidden=false;$('wayfinder').hidden=true;
+ chart={local:null,here:below?G.surface||'vale':area};
+ switchChart(page);return true
+}
+function closeChart(){
+ if(!chart)return;
+ chart=atlasDrag=null;$('atlas').hidden=true;
+ document.activeElement?.blur();aUsed=1;Mo.moved=Mo.attack=Mo.raise=false;Mo.b={};
+ I.pre=I.now;pinHud(mode==='play')
+}
+function chartSelection(){
+ return chart.custom||chart.points[chart.index]
+}
+function samePlace(m,p){
+ return !!m&&!!p&&m.name===p.name&&m.a===p.a&&hyp(m.x-p.x,m.z-p.z)<.1
+}
+function switchChart(page){
+ const a=chart;
+ a.page=(page+3)%3;
+ const local=a.page===1,journal=a.page===2;
+ a.custom=null;atlasDrag=null;
+ a.points=journal?journalEntries():local?localMarks():regions.map(centreMark);
+ if(!a.points.length)a.points.push(compassPoint(area,P.x,P.z,'You are here'));
+ a.index=Math.max(0,a.points.findIndex(m=>G.pin?samePlace(m,G.pin)||
+  (!a.page&&m.a===G.pin.a):a.page===0&&m.a===a.here));
+ $('chartTitle').textContent=journal?'Journey log':local?district[area]:'The Western Sound';
+ for(const b of $('atlas').querySelectorAll('[data-page]'))b.setAttribute('aria-selected',Number(b.dataset.page)===a.page);
+ $('journal').hidden=!journal;mapCanvas.hidden=journal;$('atlas').querySelector('.zoom').hidden=journal;
+ if(journal){
+  $('journal').innerHTML=a.points.map((m,i)=>'<article data-entry="'+i+'" class="'+(m.done?'finished':'')+'">'+
+   '<div><small>'+(m.done?'✓ &nbsp; Complete':district[m.a])+'</small><h3>'+m.name+'</h3></div>'+
+   '<p>'+m.info+'</p>'+(m.done?'':'<button data-track="'+i+'">Track</button>')+'</article>').join('');
+  $('journal').scrollTop=0
+ }else{
+  a.base=local?(a.local??=localChart()):{c:makeAtlas(),x:855,z:461,w:1710,h:922}
+ }
+ a.zoom=1;a.dx=a.dz=0;
+ paintChart(true)
+}
+function chartSelect(i){
+ const a=chart;
+ a.custom=null;a.index=(i+a.points.length)%a.points.length;
+ if(a.page!==2&&a.zoom>1){
+  const [x,z]=chartPos(chartSelection());a.dx=(a.base.x-x)*a.scale;a.dz=(a.base.z-z)*a.scale
+ }
+ paintChart(true)
+}
+function chartPin(){
+ const m=chartSelection();
+ if(m.done)return;
+ if(samePlace(m,G.pin))G.pin=null;
+ else G.pin={...m,job:chart.page===2,region:chart.page===0};
+ closeChart();snd(570,.12,.07);
+ toast(G.pin?'Tracking '+m.name:'Waypoint cleared',1.8)
+}
+function chartTravel(){
+ const m=chartSelection();
+ if(!chartTravelOK(m))return;
+ const hops=routeTo(area,m.a).length;
+ closeChart();storeArea();startArea(m.a);
+ arrive(m.x,m.z,Math.PI*.5,hops*1.5)
+}
+function chartPos(m){
+ return chart.page===0?worldAreas[m.a].beacon:[m.x*1024/W,m.z*1024/W]
+}
+function chartZoom(r,x=mapCanvas.clientWidth/2,z=mapCanvas.clientHeight/2){
+ if(!chart||chart.page===2)return;
+ const a=chart,t=clamp(a.zoom*r,1,5)/a.zoom;
+ if(t===1)return;
+ a.zoom*=t;
+ a.dx=a.dx*t+(1-t)*(x-mapCanvas.clientWidth/2);
+ a.dz=a.dz*t+(1-t)*(z-mapCanvas.clientHeight/2);
+ paintChart()
+}
+function mapLegend(scroll){
+ const a=chart,m=chartSelection(),p=I.dev==='pad',pinned=samePlace(m,G.pin),trip=chartTravelOK(m);
+ const suffix=a.page===0?(m.a===a.here?'  ·  Here':G.visited[m.a]?'  ·  Visited':'  ·  Unvisited'):'';
+ $('mapName').textContent=m.name+suffix;
+ let info=m.info;
+ if(a.page===2)info=m.done?'Completed':area===m.a?district[m.a]+'  ·  In this area':pinTarget(m)?.name===district[m.a]?'Head for '+district[m.a]:district[m.a]+'  ·  Via '+(pinTarget(m)?.name||'the road');
+ if(a.page===0&&m.a!==a.here){
+  const f=pinTarget(m);
+  if(f)info+='  Head for '+f.name+'.'
+ }
+ $('mapDescription').textContent=info;
+ $('mapTravel').hidden=!trip;
+ $('mapTravel').textContent=(p?'X  ':'T  ')+'Travel · '+routeTo(area,m.a).length*1.5+' h';
+ $('mapPin').disabled=!!m.done;
+ $('mapPin').textContent=m.done?'Complete':(p?'A  ':'E  ')+(pinned?'Untrack':'Track');
+ $('mapClose').textContent=p?'B  Close':'Esc  Close';
+ $('mapGuide').textContent=p?'LB / RB   Change page     ·     D-pad   Choose     ·     Triggers   Zoom     ·     Left stick   Pan':
+  'Tab   Change page     ·     ← →   Choose     ·     M   Map     ·     J   Journal'+
+  (a.page===2?'':'     ·     Drag to pan     ·     Wheel to zoom'+(a.page===1?'     ·     Click ground to mark':''));
+ if(a.page===2){
+  for(const el of $('journal').children){
+   const active=Number(el.dataset.entry)===a.index;
+   el.classList.toggle('active',active);
+   if(active&&scroll)el.scrollIntoView({block:'nearest'});
+   const b=el.querySelector('button');
+   if(b)b.textContent=samePlace(a.points[Number(el.dataset.entry)],G.pin)?'Untrack':'Track'
+  }
+ }
+ a.dev=I.dev
+}
+function chartIcon(g,m,x,z,scale,chosen,onRoute,world){
+ g.save();g.translate(Math.round(x),Math.round(z));g.scale(scale,scale);
+ const ink='#291b16',fill=chosen?'#f9d48a':onRoute?'#edbd68':'#e7d099';
+ if(chosen||onRoute){
+  g.strokeStyle=onRoute?'#ac2d13':'#ffe09b';g.lineWidth=2.2;
+  g.beginPath();g.arc(0,0,world?22:15,0,TAU);g.stroke()
+ }
+ const radius=world?17:10;
+ g.beginPath();g.arc(0,0,radius,0,TAU);g.fillStyle=chosen?'#7d2718':m.icon==='ship'?'#193b4d':'#352519';g.fill();
+ g.strokeStyle=ink;g.lineWidth=3.3;g.stroke();g.strokeStyle=fill;g.lineWidth=1.46;g.stroke();
+ const shape=world?({vale:'fort',salt:'ship',tor:'chapel',tarn:'town',gull:'tower',hart:'fort'}[m.a]):m.icon;
+ if(!world)g.scale(.56,.56);
+ const line=(p,t=2)=>pen(g,p,fill,t),solid=p=>pen(g,p,fill,1,true);
+ switch(shape){
+  case 'ship':
+   solid([-13,3,13,3,8,9,-7,9]);line([-2,2,-2,-12]);solid([0,-11,10,1,0,1]);solid([-4,-7,-10,1,-4,1]);break;
+  case 'fort':
+   solid([-11,-9,-8,-9,-8,-6,-5,-6,-5,-9,-2,-9,-2,-3,2,-3,2,-9,5,-9,5,-6,8,-6,8,-9,11,-9,11,9,3,9,3,3,0,1,-3,3,-3,9,-11,9]);break;
+  case 'chapel':
+   line([0,-14,0,-5]);line([-4,-11,4,-11]);solid([0,-8,11,1,8,1,8,10,2,10,2,4,0,2,-2,4,-2,10,-8,10,-8,1,-11,1]);break;
+  case 'tower':
+   solid([-5,10,-3,-3,3,-3,5,10]);solid([-6,-8,0,-13,6,-8]);line([-3,-7,-3,-3,3,-3,3,-7]);line([-5,-6,-12,-4]);line([5,-6,12,-4]);break;
+  case 'town':case 'home':
+   solid([-12,0,0,-10,12,0,9,0,9,9,2,9,2,2,-2,2,-2,9,-9,9,-9,0]);break;
+  case 'stairs':
+   line([-10,-8,-4,-8,-4,-2,2,-2,2,4,8,4,8,10],3);break;
+  case 'man':
+   g.fillStyle=fill;g.beginPath();g.arc(0,-5,5,0,TAU);g.fill();solid([-9,10,-7,3,0,1,7,3,9,10]);break;
+  case 'mill':line([-9,-8,9,8],4);line([-9,8,9,-8],4);break;
+  default:line([-4,-11,-4,11]);solid([-11,-8,6,-8,12,-3,6,2,-11,2])
+ }
+ g.restore()
+}
+function paintChart(scroll=false){
+ if(!chart)return;
+ mapLegend(scroll);
+ if(chart.page===2)return;
+ const a=chart,b=a.base,w=mapCanvas.clientWidth,h=mapCanvas.clientHeight;
+ if(!w||!h)return;
+ const world=a.page===0,scale=a.scale=Math.min(w/b.w,h/b.h)*a.zoom,dpr=Math.min(devicePixelRatio||1,2);
+ const maxDx=Math.max(0,(b.w*scale-w)/2);
+ const maxDz=Math.max(0,(b.h*scale-h)/2);
+ a.dx=clamp(a.dx,-maxDx,maxDx);a.dz=clamp(a.dz,-maxDz,maxDz);
+ const left=a.left=w/2-b.x*scale+a.dx,top=a.top=h/2-b.z*scale+a.dz;
+ const g=mapCanvas.getContext('2d');
+ if(mapCanvas.width!==Math.round(w*dpr)||mapCanvas.height!==Math.round(h*dpr)){
+  mapCanvas.width=Math.round(w*dpr);mapCanvas.height=Math.round(h*dpr)
+ }
+ g.setTransform(dpr,0,0,dpr,0,0);
+ g.fillStyle=below&&!world?'#20130e':'#191b19';g.fillRect(0,0,w,h);
+ // Quiet tooled margins for wide displays.
+ g.lineJoin=g.lineCap='round';
+ for(let i=-h;i<w;i+=28){
+  pen(g,[i,0,i+h,h],'#b58b4d27',1.3);pen(g,[i+h,0,i,h],'#b58b4d27',1.3)
+ }
+ const x0=left+(b.x-b.w/2)*scale,z0=top+(b.z-b.h/2)*scale,sx=b.w*scale,sz=b.h*scale;
+ g.save();g.beginPath();g.rect(x0,z0,sx,sz);g.clip();
+ g.drawImage(b.c,left,top,b.c.width*scale,b.c.height*scale);
+ const selected=chartSelection(),way=routeTo(area,selected.a),cut=Math.min(h,w),font=clamp(.028*cut,13,21);
+ if(world){
+  for(const [src,dest,link,via,type] of edges){
+   const pass=way.includes(link),ship=type==='ship';
+   const endpoints=[worldAreas[src].beacon,...via,worldAreas[dest].beacon];
+   const xy=endpoints.flatMap(([x,z])=>[left+x*scale,top+z*scale]);
+   g.setLineDash(ship?[2,7]:[]);
+   pen(g,xy,pass?'#412617':'#291b15b7',pass?5:3.4);
+   pen(g,xy,pass?'#ffce6a':ship?'#b6e1d1':'#e3c280',pass?2.8:1.6)
+  }
+ }else{
+  const f=pinTarget(selected);
+  if(f&&(!a.trail||a.trail.m!==selected)){
+   const steps=path(P.x,P.z,f.x,f.z);
+   a.trail={m:selected,steps}
+  }
+  if(f&&a.trail.steps.length){
+   const pts=a.trail.steps.flatMap(([x,z])=>[left+x*1024/W*scale,top+z*1024/W*scale]);
+   pen(g,pts,'#5c2b18',3.9);g.setLineDash([5,6]);pen(g,pts,'#ffd073',2.4)
+  }
+ }
+ g.setLineDash([]);g.restore();
+ const at=([x,z])=>[left+x*scale,top+z*scale];
+ const [px,pz]=at(world?(below?worldAreas[a.here].beacon:areaPosition(area,P.x,P.z)):[P.x*1024/W,P.z*1024/W]);
+ const fscale=clamp(cut/535,.69,1.25);
+ const labels=[],pad=world?19:12,targets=a.points.map((m,i)=>{
+  const [x,z]=at(chartPos(m));
+  return {x,z,i,m,chosen:m===selected}
+ });
+ if(a.custom){
+  const [x,z]=at(chartPos(selected));targets.push({x,z,i:-1,m:selected,chosen:true})
+ }
+ for(const t of targets)labels.push([t.x-pad*fscale,t.z-pad*fscale,t.x+pad*fscale,t.z+pad*fscale]);
+ labels.push([px-9,pz-9,px+9,pz+9]);
+ a.hits=[];
+ const topmost=targets.sort((u,v)=>Number(v.chosen)-Number(u.chosen));
+ for(const t of topmost.slice().reverse()){
+  const {m,x,z,chosen}=t;
+  if(x<-22||x>w+22||z<-20||z>h+20)continue;
+  chartIcon(g,m,x,z,fscale,chosen,samePlace(m,G.pin),world)
+ }
+ for(const t of topmost){
+  const {m,x,z,i,chosen}=t;
+  if(x<-20||x>w+20||z<-18||z>h+18)continue;
+  const size=world?font+2:clamp(font*.86,12,17);
+  g.font='600 '+size+'px Georgia,serif';
+  const r=g.measureText(m.name).width/2+7,d=(world?26:16)*fscale;
+  const spots=[[0,d+size*.45],[0,-d-size*.55],[r+d,0],[-r-d,0]];
+  const hit={x,z,i,m};a.hits.push(hit);
+  for(const [ox,oz] of spots){
+   const cx=clamp(x+ox,r+1,w-r-1),cz=z+oz,box=[cx-r,cz-.68*size,cx+r,cz+.68*size];
+   if(box[1]<1||box[3]>h-1||labels.some(([u,v,r,b])=>u<box[2]&&r>box[0]&&v<box[3]&&b>box[1]))continue;
+   hit.box=box;labels.push(box);
+   inkText(g,m.name,cx,cz,size,chosen?'#ffde86':'#fff0c0',chosen?'#5b1f10':'#291b15');break
+  }
+ }
+ g.save();g.translate(px,pz);g.rotate(P.yaw);
+ g.shadowColor='#100c08';g.shadowBlur=3;
+ for(const [k,c] of [[1.27,'#251912'],[1,'#fff7ca'],[.71,'#a22e1b']]){
+  g.save();g.scale(k,k);pen(g,[13,0,-8,-7,-5,0,-8,7],c,1,true);g.restore()
+ }
+ g.restore();
+ if(G.pin){
+  const target=pinTarget(G.pin);
+  const coords=world?(worldAreas[G.pin.a]?worldAreas[G.pin.a].beacon:null):target?[target.x*1024/W,target.z*1024/W]:null;
+  if(coords){
+   const [x,z]=at(coords);g.save();g.translate(x,z);
+   pen(g,[0,2,0,-31],'#231a13',3.6);pen(g,[0,0,0,-31],'#f5d593',1.68);
+   pen(g,[1,-30,22,-26,1,-19],'#952014',1,true);g.restore()
+  }
+ }
+ g.strokeStyle='#d3b478aa';g.lineWidth=2;g.strokeRect(x0,z0,sx,sz);
+ if(!world){
+  inkText(g,'N',23,18,18,'#fff3c0');
+  pen(g,[23,30,16,53,23,47,30,53],'#3e2817',1,true);
+  pen(g,[23,30,23,47,30,53],'#fbe3a0',1,true);
+  const units=(w<400?5:10)*1024/W*scale;
+  pen(g,[17,h-24,17,h-17,17+units,h-17,17+units,h-24],'#fff0ba',2);
+  inkText(g,(w<400?'5':'10')+' m',17+units/2,h-33,13,'#fff0ba')
+ }
+}
+function canvasXY(e){
+ const r=mapCanvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]
+}
+function mapHit(x,z){
+ return chart.hits?.find(t=>t.box&&x>t.box[0]&&x<t.box[2]&&z>t.box[1]&&z<t.box[3])||
+  chart.hits?.filter(t=>hyp(t.x-x,t.z-z)<(chart.page===0?22:14)).sort((a,b)=>hyp(a.x-x,a.z-z)-hyp(b.x-x,b.z-z))[0]
+}
+mapCanvas.addEventListener('pointerdown',e=>{
+ if(!chart||e.button!==0)return;
+ mapCanvas.setPointerCapture(e.pointerId);
+ const [x,z]=canvasXY(e);
+ atlasDrag={x,z,ox:chart.dx,oz:chart.dz,moved:false}
+});
+mapCanvas.addEventListener('pointermove',e=>{
+ if(!chart)return;
+ const [x,z]=canvasXY(e),d=atlasDrag;
+ if(!d){mapCanvas.style.cursor=mapHit(x,z)?'pointer':'crosshair';return}
+ if(!d.moved&&hyp(x-d.x,z-d.z)<4)return;
+ d.moved=true;mapCanvas.style.cursor='grabbing';
+ chart.dx=d.ox+x-d.x;chart.dz=d.oz+z-d.z;paintChart()
+});
+mapCanvas.addEventListener('pointercancel',()=>{atlasDrag=null});
+mapCanvas.addEventListener('pointerup',e=>{
+ if(!chart||!atlasDrag)return;
+ const {moved}=atlasDrag;atlasDrag=null;mapCanvas.style.cursor='crosshair';
+ if(moved)return;
+ const [x,z]=canvasXY(e),a=chart,m=mapHit(x,z);
+ if(m){
+  if(m.i>=0&&m.m!==chartSelection())chartSelect(m.i);else chartPin();
+  return
+ }
+ if(a.page!==1)return;
+ const px=(x-a.left)/a.scale/1024*W,pz=(z-a.top)/a.scale/1024*W;
+ if(px<0||pz<0||px>=W||pz>=W)return;
+ const n=near(px,pz);
+ if(n<0)return;
+ a.custom=compassPoint(area,(n%N+.5)/2,((n/N|0)+.5)/2,'My waypoint','Mark this spot in '+district[area]+'.');
+ paintChart()
+});
+mapCanvas.addEventListener('wheel',e=>{
+ e.preventDefault();chartZoom(Math.exp(-clamp(e.deltaY,-180,180)*.0023),...canvasXY(e))
+},{passive:false});
+$('wayfinder').addEventListener('click',()=>openChart());
+$('atlas').addEventListener('click',e=>{
+ if(!chart)return;
+ const btn=e.target.closest('button');
+ if(!btn){
+  const article=e.target.closest('article');
+  if(article)chartSelect(Number(article.dataset.entry));
+  if(e.target===$('atlas'))closeChart();return
+ }
+ btn.blur();
+ if(btn.dataset.page!==undefined)return switchChart(+btn.dataset.page);
+ if(btn.dataset.track!==undefined){chart.index=+btn.dataset.track;return chartPin()}
+ switch(btn.dataset.map){
+  case 'prev':chartSelect(chart.index-1);break;
+  case 'next':chartSelect(chart.index+1);break;
+  case 'pin':chartPin();break;
+  case 'travel':chartTravel();break;
+  case 'in':chartZoom(1.36);break;
+  case 'out':chartZoom(1/1.36);break;
+  case 'centred':chart.dx=chart.dz=0;chart.zoom=1;paintChart();break;
+  case 'close':closeChart()
+ }
+});
+addEventListener('resize',()=>{if(chart)paintChart()});
+function chartControls(dt){
+ const a=chart,p=I.dev==='pad';
+ if(hit('start')||hit('b')||hit('map')&&a.page!==2||hit('journal')&&a.page===2)return closeChart();
+ if(hit('journal')||hit('map'))return switchChart(hit('journal')?2:0);
+ if(hit('lb')||hit('rb'))return switchChart(a.page+(p&&hit('lb')?-1:1));
+ if(hit('a')||hit('enter'))return chartPin();
+ if(hit('throw')||p&&hit('x'))return chartTravel();
+ const n=(hit('right')||hit('down')||hit('east')||hit('south')?1:0)-(hit('left')||hit('up')||hit('west')||hit('north')?1:0);
+ if(n)return chartSelect(a.index+n);
+ if(a.dev!==I.dev)mapLegend();
+ if(a.page===2)return;
+ const t=(I.now.plus||p&&I.now.rt?1:0)-(I.now.minus||p&&I.now.lt?1:0);
+ if(t)chartZoom(Math.exp(t*dt*1.7));
+ if((I.mx||I.my)&&a.zoom>1){a.dx-=I.mx*dt*506;a.dz+=I.my*dt*506;paintChart()}
+}
 const district={
- vale:'Briar Vale',cellar:'The ciderer’s cellar',hollow:'Rook Hollow',
- crypt:'St Anselm’s undercroft',gaol:'Greywake gaol'
+ ...Object.fromEntries(regions.map(k=>[k,worldAreas[k].name])),
+ cellar:'The ciderer’s cellar',hollow:'Rook Hollow',
+ crypt:'St Anselm’s undercroft',gaol:'Greywake gaol',mine:'Whitestone mine'
 };
 let roster=[];
 let area='vale',below=false,features=[],braziers=[],effects=[],people=[],routes=[],levels={};
@@ -2045,7 +3377,7 @@ function passage(link,to,x,z,ax,az,label,shape='stairs'){
  },1.86);
  Object.assign(f,{link,to,ax,az,shape});
  routes.push(f);
- portalModel(f);
+ if(shape!=='road'&&shape!=='ship')portalModel(f);
  return f
 }
 function storeArea(){
@@ -2061,7 +3393,9 @@ function storeArea(){
  return entry
 }
 function startArea(key){
- area=key;below=key!=='vale';W=below?64:surfaceSize;
+ area=key;below=!worldAreas[key];W=regionSize(key);regionRoads=[];
+ G.visited??={vale:true};G.visited[key]=true;
+ G.surface=below?(key==='mine'?'tor':'vale'):area;
  // Rooms own two instanced buffers each. Dispose of both before reuse.
  for(const h of houses||[])for(const b of [h.roof,h.gable]){
   gl.deleteBuffer(b.buf);gl.deleteVertexArray(b.vao)
@@ -2071,14 +3405,14 @@ function startArea(key){
  features=[];braziers=[];effects=[];people=[];routes=[];
  sB=sB||new Batch(CUBE);sC=sC||new Batch(CONE);sB.k=sC.k=0;
  E=[];decals=[];parts=[];rings=[];says=[];G.knives=[];G.flights=[];
- if(!below){
-  build();
+ if(key==='vale'){
+  build();landings();
   spawn('looter',44,33);spawn('deserter',32,20);spawn('looter',17.9,24);surfaceFoes()
  }else{
   grid.fill(1);
   trainer={x:-100,z:-100,recoil:0,stag:0,str:0,wind:0,parries:0,hits:0,drill:false};
   bed=hearth=pile={x:-100,z:-100,n:0};
-  buildInterior(key)
+  if(below)buildInterior(key);else buildRegion(key)
  }
  roster=E.map(e=>e.origin=e.k+':'+e.x+':'+e.z);
  const saved=levels[key];
@@ -2104,12 +3438,19 @@ function travel(f){
  storeArea();startArea(f.to);
  const dest=routes.find(p=>p.link===f.link&&p.to===old);
  if(!dest)throw Error('Missing passage '+f.link);
- let {ax:x,az:z}=dest;
+ const hours=f.shape==='ship'?2:f.shape==='road'?1:0;
+ arrive(dest.ax,dest.az,Math.atan2(dest.az-dest.z,dest.ax-dest.x),hours)
+}
+function arrive(x,z,yaw,hours){
+ if(hours){
+  G.h+=hours;
+  if(G.h>=24){G.day++;G.h-=24}
+ }
+ if(G.pin?.region&&G.pin.a===area)G.pin=null;
  if(!free(x,z)){
   const n=near(x,z);
   if(n>=0){x=(n%N+.5)/2;z=((n/N|0)+.5)/2}
  }
- const yaw=Math.atan2(z-dest.z,x-dest.x);
  Object.assign(P,{x,z,yaw,ty:yaw,motion:null,row:null,guard:false,lock:null,counter:null,
   wx:0,wz:0,tilt:0,spd:0,parry:0,guardStart:1,chan:null,nock:null,bowAim:null,hold:.28});
  toastT=0;$('toast').style.opacity=0;
@@ -2147,7 +3488,7 @@ function rumble(a,ms){const p=padNow();if(I.dev=='pad'&&p?.vibrationActuator?.pl
 
 /* ---------- input ---------- */
 const BT=['a','b','x','y','lb','rb','lt','rt','back','start','l3','r3','up','down','left','right'];
-const KB={KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
+const KB={KeyM:'map',KeyJ:'journal',Minus:'minus',Equal:'plus',ArrowLeft:'west',ArrowRight:'east',ArrowUp:'north',ArrowDown:'south',KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
 const GL={pad:{bow:'D-pad ↓',armor:'D-pad ↑',back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
  kb:{bow:'B',armor:'I',back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
 const I={dev:'kb',mx:0,my:0,ax:0,ay:0,aim:0,now:{},pre:{},t:{}};const K={},Mo={x:0,y:0,b:{}};
@@ -2163,7 +3504,7 @@ $('row').addEventListener('mousemove',e=>{
 });
 addEventListener('mousedown',e=>{
  I.dev='kb';audio();
- if(mode!=='play'||P.inspect)return;
+ if(mode!=='play'||P.inspect||chart||e.target.closest('#wayfinder,#atlas'))return;
  if(e.target.closest('#stance')){openArmor();return}
  Mo.x=e.clientX;Mo.y=e.clientY;Mo.moved=true;
  if(e.button===1){e.preventDefault();cam.ty+=Math.PI/2;return}
@@ -2347,8 +3688,8 @@ function take(i,bulk=false){carryT=5;const d=IT[i.k];
   snd(1280,.18,.13);return true
  }
  if(d.bow){
-  if(!P.B){P.B=i;toast(d.n+' equipped',2);return true}
-  if(toSack(i)){toast(d.n+' in backpack',2);return true}
+  if(!P.B){P.B=i;if(i.k==='warbow')G.yew=true;toast(d.n+' equipped',2);return true}
+  if(toSack(i)){if(i.k==='warbow')G.yew=true;toast(d.n+' in backpack',2);return true}
   toast('Make room in your pack first.',2);return false
  }
  if(d.def){
@@ -2461,7 +3802,7 @@ function openRow(o){P.row={o,i:0};snd(350,.2,.2);noise(o.x,o.z,3,'P');carryT=9}
 function stow(o){const n=Math.max(0,Math.min(P.sack.length,14-o.items.length));o.items.push(...P.sack.splice(0,n));carryT=4;toast('Shelved.',1.5)}
 const useful=i=>!IT[i.k].bulky;
 function targets(){const l=[];const add=(o,x,z,r)=>{const d=hyp(x-P.x,z-P.z);if(d>r)return;if(o.t!='door'&&!los(P.x,P.z,x,z,.6))return;const c=((x-P.x)*Math.cos(P.yaw)+(z-P.z)*Math.sin(P.yaw))/(d||1);if(c<-.4&&d>.7)return;l.push([d-c*.6+(o.t=='item'?-.25:0),o])};
- doors.forEach(o=>add(o,o.x,o.z,1.5));cont.forEach(o=>add(o,o.x,o.z,1.45));ground.forEach(o=>add(o,o.x,o.z,1.2));features.forEach(o=>add(o,o.x,o.z,o.r));if(!below)add(reeve,reeve.x,reeve.z,2.12);add(bed,bed.x,bed.z,1.7);add(trainer,trainer.x,trainer.z,2.04);
+ doors.forEach(o=>add(o,o.x,o.z,1.5));cont.forEach(o=>add(o,o.x,o.z,1.45));ground.forEach(o=>add(o,o.x,o.z,1.2));features.forEach(o=>add(o,o.x,o.z,o.r));if(area==='vale')add(reeve,reeve.x,reeve.z,2.12);add(bed,bed.x,bed.z,1.7);add(trainer,trainer.x,trainer.z,2.04);
  E.forEach(e=>e.st=='wary'&&add({t:'man',x:e.x,z:e.z,e},e.x,e.z,3.6));
  l.sort((a,b)=>a[0]-b[0]);for(const[,o]of l)if(opts(o).length)return o;return null}
 
@@ -3144,7 +4485,7 @@ function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++
  if(G.sleep===2&&h0<18.5&&G.h>=18.5){G.sleep=0;P.hp=100;toast('The sun is setting.',2)}
  if(h0<6.5&&G.h>=6.5){
   if(G.sleep){G.sleep=0;P.hp=100;toast('Dawn. You feel rested.',2)}
-  if(!below&&E.filter(e=>!e.route).length<2)spawn(E.some(e=>e.k==='deserter')?'looter':'deserter',32,61)
+  if(area==='vale'&&E.filter(e=>!e.route).length<2)spawn(E.some(e=>e.k==='deserter')?'looter':'deserter',32,61)
  }
  if(G.sleep&&E.some(e=>e.st==='fight')){G.sleep=0;toast('You start awake.')}
  stepP(dt);if(mode!='play')return;
@@ -3160,11 +4501,11 @@ function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++
  if(G.time-lastSave>50&&!P.row&&!trainer.drill){lastSave=G.time-44;saveGame()}}
 function fx(dt){const H=houseAt(P.x,P.z);
  const cd=night()||G.day>2;if(!below&&cd&&!H&&Math.random()<dt*2)parts.push({x:P.x+Math.cos(P.yaw)*.3,y:1.6,z:P.z+Math.sin(P.yaw)*.3,vx:Math.cos(P.yaw)*.4,vy:.3,vz:Math.sin(P.yaw)*.4,t:.9,s:.06,c:[.7,.72,.75].map(v=>v*(.5+.5*dayl())),f:8});
- if(!below&&H!==houses[0]&&Math.random()<dt*5)parts.push({x:hearth.x+R(-.2,.2),y:4.6,z:hearth.z+R(-.2,.2),vx:.3,vy:.9,vz:R(-.1,.1),t:3,s:.13,c:[.5,.5,.5].map(v=>v*(.4+.6*dayl())),f:8})
+ if(area==='vale'&&H!==houses[0]&&Math.random()<dt*5)parts.push({x:hearth.x+R(-.2,.2),y:4.6,z:hearth.z+R(-.2,.2),vx:.3,vy:.9,vz:R(-.1,.1),t:3,s:.13,c:[.5,.5,.5].map(v=>v*(.4+.6*dayl())),f:8})
  const sn=snowing();for(let i=0;i<sn*14&&parts.length<500;i++)if(Math.random()<dt*22)parts.push({x:P.x+R(-14,14),y:7,z:P.z+R(-14,14),vx:.6,vy:-2.6,vz:.2,t:2.6,s:.055,c:[.92,.94,1].map(v=>v*(.5+.5*dayl())),f:8,sn:1});
  for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.sn&&houseAt(p.x,p.z)&&p.y<3.5)p.t=0}parts=parts.filter(p=>p.t>0&&p.y>0)}
 const days=()=>G.day-1+G.h/24;
-const snowing=()=>below?0:clamp((days()%5-1.7)*1.2,0,1)*clamp(4-days()%5,0,1),snowAmt=()=>below?0:clamp((days()%5-1.8)*.8,0,.95)*clamp(5-days()%5,0,1);
+const snowing=()=>below?0:area==='tor'?.64:clamp((days()%5-1.7)*1.2,0,1)*clamp(4-days()%5,0,1),snowAmt=()=>below?0:area==='tor'?.769:clamp((days()%5-1.8)*.8,0,.95)*clamp(5-days()%5,0,1);
 
 /* ---------- drawing ---------- */
 const dB=new Batch(CUBE),pB=new Batch(CUBE);let VP,CW=1,CH=1;
@@ -4234,6 +5575,7 @@ function renderArmor(){
 }
 function onScene(h){return Math.abs(h.x+h.w/2-cam.x)<39&&Math.abs(h.z+h.d/2-cam.z)<39}
 function render(){
+ if(chart)return;
  const scale=Math.min(480,innerHeight,830*innerHeight/innerWidth);
  CH=Math.max(1,Math.round(scale));CW=Math.max(1,Math.round(scale*innerWidth/innerHeight));
  if(cv.width!=CW||cv.height!=CH){cv.width=CW;cv.height=CH}
@@ -4299,7 +5641,7 @@ function render(){
  else{fire.k=halos.k=0;torchLight=null;hearthLight=[-100,-100,-100,.01,0,0,0]}
  siteEffects();
  if(!below&&hyp(P.x-trainer.x,P.z-trainer.z)<30)drawTrainer();drawKnives();drawFlights();
- if(!below&&hyp(P.x-reeve.x,P.z-reeve.z)<30)human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
+ if(area==='vale'&&hyp(P.x-reeve.x,P.z-reeve.z)<30)human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
  for(const v of people)if(hyp(v.x-P.x,v.z-P.z)<21&&los(P.x,P.z,v.x,v.z))human(v,{legs:[.28,.219,.175],tun:v.coat,hood:v.hood,lean:v.prisoner&&!v.escaping?.136:0});
  human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:P.lit&&!P.archery,busy:P.chan||P.row,lean:P.row?.5:0});
  for(const q of E)if(q.vis>.35){human({...q,R:mk(q.k=='looter'?'knife':'falchion')},{legs:q.k=='looter'?[.3,.25,.2]:[.25,.22,.22],tun:q.k=='looter'?[.42,.35,.2]:[.45,.17,.13],hood:q.k=='looter'?[.3,.27,.2]:[.33,.14,.12],side:mir(q.wind||q.str>0?q.side:q.gs),wind:q.wind,str:q.str,guard:['fight','wary'].includes(q.st),blood:q.hp<30?3:q.hp<60&&q.k!='looter'?1:0,limp:q.hp<30,sw:0,shv:0,lean:q.stag>0?-.3:0});
@@ -4381,7 +5723,7 @@ function scenery(radius){
 }
 let zoom=1;
 addEventListener('wheel',e=>{
- if(mode==='play'&&!P.inspect&&!awheel&&!bwheel&&!P.row)zoom=clamp(zoom*Math.exp(Math.sign(e.deltaY)*.115),.55,1.6)
+ if(mode==='play'&&!chart&&!P.inspect&&!awheel&&!bwheel&&!P.row)zoom=clamp(zoom*Math.exp(Math.sign(e.deltaY)*.115),.55,1.6)
 });
 const mir=s=>s=='L'?'R':s=='R'?'L':'H';
 
@@ -4432,6 +5774,7 @@ function duelHud(){
  html('duel',line+bowSight())
 }
 function hud(){duelHud();const play=mode=='play';
+ pinHud(play);
  cv.style.cursor=play&&I.dev==='kb'&&P.drawn?(P.archery&&P.nock?'none':'crosshair'):'default';
  const battle=P.drawn,health=Math.max(0,Math.ceil(P.hp));
  const ready=P.sw&&P.cut.sword&&!P.cut.released&&P.sw>.115;
@@ -5019,8 +6362,8 @@ function menuControls(dt){
  if((pad&&hit('a')||hit('enter')||hit('start')&&mode==='pause')&&!(G.over>0))startGame()
 }
 
-function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Tap to parry, hold to guard')}${d('x','Use the chosen belt item')}<dt><span class="key">${I.dev==='kb'?'T':'LB + RT'}</span></dt><dd>Throw a belt knife</dd>${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('bow','Bow · hold attack, release to shoot')}${d('down',I.dev==='pad'?'Hold to call out':'Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
-function setMode(m){if(P.inspect)closeArmor();if(P&&m!=='play'){P.nock=null;P.queueShot=false}mode=m;if(m!=='play'){readSlots();saveNotice='';menuKey=''}drawMenu()}
+function controls(){const k=b=>`<dt><span class="key">${GL[I.dev][b]}</span></dt>`,d=(b,t)=>k(b)+`<dd>${t}</dd>`;return`<dl><dt><span class="key">${I.dev==='pad'?'LB + Start':'M / J'}</span></dt><dd>Maps and journal</dd>${d('mv',I.dev=='pad'?'Move, tilt gently to sneak':'Move and face travel, Shift to sneak')}${d('aim',I.dev==='pad'?'Look and choose your guard':'Aim while armed, WASD to strafe')}${d('a',I.dev==='pad'?'Interact, hold for more':'Interact or bash when armed')}${d('b','Dodge or cancel')}${d('rt','Tap to attack, hold and aim a sword cut')}${d('lt','Tap to parry, hold to guard')}${d('x','Use the chosen belt item')}<dt><span class="key">${I.dev==='kb'?'T':'LB + RT'}</span></dt><dd>Throw a belt knife</dd>${d('back','Draw or sheathe weapon')}${d('y','Swap hands')}${d('lb',I.dev==='pad'?'Hold, aim and press Y to stow':'Hold, aim and press F to stow')}${d('rb','Shield bash or shove')}${d('l3','Crouch')}${d('r3','Listen for footsteps')}${I.dev==='pad'?d('armor','Inventory and gear'):d('armor','Inventory and gear')+d('up','Health and current lead')}${d('left',I.dev==='pad'?'Lantern or held torch':'Light or douse torch')}${d('bow','Bow · hold attack, release to shoot')}${d('down',I.dev==='pad'?'Hold to call out':'Call out')}${d('right','Turn the view')}${I.dev=='kb'?'<dt><span class="key">L</span></dt><dd>Toggle belt lantern</dd><dt><span class="key">Wheel</span></dt><dd>Scroll to zoom, press to turn</dd>':''}</dl>`}
+function setMode(m){if(chart)closeChart();if(P.inspect)closeArmor();if(P&&m!=='play'){P.nock=null;P.queueShot=false}mode=m;if(m!=='play'){readSlots();saveNotice='';menuKey=''}drawMenu()}
 const ornament='<div class="rule"><svg viewBox="0 0 100 28" fill="currentColor"><path d="M50 0 54 10 65 14 54 18 50 28 46 18 35 14 46 10Z M20 14 27 10 34 14 27 18Z M66 14 73 10 80 14 73 18Z M4 14 10 12 16 14 10 16Z M84 14 90 12 96 14 90 16Z"/><path d="M50 8 54 14 50 20 46 14Z" fill="#321c1b"/></svg></div>';
 let menuKey='',helpOpen=false;
 $('menu').addEventListener('click',e=>{
@@ -5051,6 +6394,8 @@ function end(){if(mode!=='play')return;setMode('dead');G.over=.8}
 function tick(dt){readInput(dt);
  if(mode==='play'){
   if(P.inspect){armorControls(dt);return}
+  if(chart){chartControls(dt);return}
+  if((hit('map')||hit('journal')||I.dev==='pad'&&I.now.lb&&hit('start'))&&openChart(hit('journal')?2:0))return;
   if((hit('armor')||I.dev==='pad'&&hit('up'))&&openArmor())return
  }
  if(mode!='play')menuControls(dt);
