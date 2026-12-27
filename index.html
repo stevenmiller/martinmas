@@ -665,6 +665,11 @@ body.designing #c{position:fixed;inset:var(--tools) 0 var(--notes) var(--panel);
  #lensButtons{right:7px;top:8px}#studio>header select{width:20%}
 }
 @media(max-width:620px){body.designing #c{left:0;width:100%}#studio{grid-template-columns:0px 1fr}#studio aside{z-index:3;width:var(--panel);transform:translateY(53px);height:calc(100% - 53px)}#studio>header [data-studio=redo]{display:none}#studio>header button{min-width:30px}#studio>header{overflow-x:auto}#studio>header select{min-width:76px}#studio>header [data-studio=atlas]{display:none}#draftToast{z-index:5}#studio article{z-index:6}}
+#gaze{position:fixed;inset:0;pointer-events:none;z-index:4}
+#gaze .dot{position:absolute;left:50%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);border:1px solid #311d10bf;background:#fff3cd;border-radius:50%;box-shadow:0 0 3px #120c07}
+#gaze .lookHint{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);color:#ffedc6;white-space:nowrap;font:15px Georgia;border:1px solid #a3895f;background:#181511dd;padding:6px 12px;box-shadow:0 0 0 2px #171413ba}
+#gaze .lookHint b{color:#ecbf75;font-size:.9em}
+body:is(.options,.inspecting,.designing,.noHud) #gaze{display:none}
 </style>
 </head>
 <body>
@@ -675,6 +680,7 @@ body.designing #c{position:fixed;inset:var(--tools) 0 var(--notes) var(--panel);
 <div id="prompt" class="lab"></div><div id="row" class="lab"></div><div id="wheel" class="lab"></div>
 <div id="placard"><div id="arrival"></div><div id="arrivalSub"></div></div>
 <div id="carry"></div><div id="beltInfo"></div><div id="duel"></div>
+<div id="gaze"></div>
 <div id="autosaved">◆ &nbsp; Journey saved</div>
 <div id="lists" hidden></div>
 <div id="outfit" role="dialog" aria-label="Inventory"></div>
@@ -716,6 +722,7 @@ body.designing #c{position:fixed;inset:var(--tools) 0 var(--notes) var(--panel);
  <label>Resolution <select id="resChoice"><option value="0">Balanced</option><option value="1">High</option><option value="2">Low</option></select></label>
  <label>Interface <select id="hudChoice"><option value="0">Always visible</option><option value="1">Contextual</option></select></label>
  <p id="hudExplain"></p>
+ <label for="lookLevel">First-person look <input type="range" id="lookLevel" min="0" max="100" step="5"><output id="lookValue"></output></label>
  <div class="prefTop">Sound</div>
  <label for="airLevel">Ambience <input type="range" id="airLevel" min="0" max="100" step="5"><output id="airValue"></output></label>
  <label for="fxLevel">Effects <input type="range" id="fxLevel" min="0" max="100" step="5"><output id="fxValue"></output></label>
@@ -902,6 +909,7 @@ layout(location=7)in vec2 frond;
 layout(location=8)in vec3 pigment;
 uniform mat4 vp,lp;uniform float time;out vec3 w,nn;out vec2 uv;out float shade;out vec4 col,ls;
 uniform vec2 focus,camAxis;
+uniform highp int sight;
 uniform bool ghost;
 uniform float structures[64];
 flat out float canopy;
@@ -911,6 +919,9 @@ void main(){
  // The last row of the affine instances contains an optional tree base.
  // Evaluate its silhouette once per vertex. Boughs and trunk fade together.
  q.w=1.;canopy=0.;
+ // Retain the whole player for lights and shadows. The eye camera
+ // draws a separately posed pair of hands after the world.
+ if(sight==1&&m[3].w>2.5){gl_Position=vec4(2.,2.,2.,1.);return;}
  float lift=patchInfo.z>0.?riseAt(int(c.a)>>4==16?q.xz:foot(m)):0.;
  q.y+=lift;
  w=q.xyz;
@@ -984,6 +995,8 @@ ls=lp*q;gl_Position=vp*q;}`;
 const FS=`#version 300 es
 precision highp float;precision highp sampler2DShadow;
 uniform bool painted;
+uniform highp int sight;
+uniform vec3 eyePoint,horizonTint;
 uniform vec2 camAxis;
 in vec3 w,nn;in vec2 uv;in float shade;uniform highp sampler2DArray tex;in vec4 col,ls;out vec4 o;
 uniform sampler2D underlay;
@@ -1020,7 +1033,7 @@ int mat=f>>4; f &= 15;
 bool own=w.x>hr.x&&w.x<hr.z&&w.z>hr.y&&w.z<hr.w;
 float opacity=1.;
 if(roof)opacity=.118;
-else if((f&1)==1){
+else if(sight==0&&(f&1)==1){
  if(own&&w.y>.34&&(abs(w.x-nw.x)<.974||abs(w.z-nw.y)<.974))opacity=.165;
  else if(canopy>.001)opacity=mix(1.,.173,canopy);
  if(gl_FragCoord.z<hole.z-.0028){
@@ -1240,6 +1253,7 @@ float shine=max(dot(N,sd),0.);
  if(mat>=18&&mat<=21)L+=vec3(.113,.073,.037);
  if(mat>=28)L+=sc*(.082+.09*(1.-uv.y))*sh;
  vec3 eye=normalize(vec3(camAxis.x*.82,.57,camAxis.y*.82));
+ if(sight>0)eye=normalize(eyePoint-w);
  if(portrait)eye=vec3(.99,.17,0.);
  if(mat==17||mat==25||(mat==0&&a.b>=a.r*.98&&a.r>.317)){
   vec3 halfvec=normalize(sd+eye);
@@ -1313,6 +1327,18 @@ vec3 rgb=pow(max(a*L,vec3(0.)),vec3(.86));
  }
 
 if(below)rgb=mix(rgb,vec3(.016,.019,.035),.83*smoothstep(5.,13.,distance(w.xz,focus)));
+else if(sight==1){
+ float r=distance(w,eyePoint);
+ float haze=weather.y;
+ vec2 sky=w.xz+surveyOffset;
+ float cloud=.5+.261*sin(.081*sky.x+.113*sky.y-time*.118)+.211*cos(.196*sky.x-.172*sky.y-time*.172);
+ float groundFog=(1.-smoothstep(.0,2.8,w.y))*(.204*haze+.046)*smoothstep(3.,24.,r);
+ float fade=smoothstep(13.,41.,r);
+ float cover=groundFog+.22*haze*smoothstep(5.,22.,r);
+ rgb*=1.-.124*weather.z*smoothstep(.39,.89,cloud);
+ rgb=mix(rgb,horizonTint,cover);
+ if(r>13.)rgb=mix(rgb,texelFetch(underlay,ivec2(gl_FragCoord.xy),0).rgb,fade);
+}
 else if(weather.x>0.){
  vec2 p=w.xz+surveyOffset;
  float r=distance(w.xz,focus),clock=time*.17;
@@ -1382,6 +1408,11 @@ function onFoot(o,fn,options){
 }
 let treeRoot=null;
 let atlasPass=false,landImage;
+// Reuse the actual held meshes, metals and fabrics at eye level.
+// These instances have a separate depth range and never cast duplicate
+// shadows. The complete third-person rig still supplies the real shadow.
+let handPass=false;
+const handModels=new Map();
 class Batch{constructor(m){this.m=m;this.a=new Float32Array(20*256);this.k=0;this.n=0;if(atlasPass)return;this.vao=gl.createVertexArray();this.buf=gl.createBuffer();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);if(m.uv){gl.bindBuffer(gl.ARRAY_BUFFER,m.uv);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,2,gl.FLOAT,false,8,0)}
  if(m.finish){
   gl.bindBuffer(gl.ARRAY_BUFFER,m.finish);
@@ -1390,7 +1421,15 @@ class Batch{constructor(m){this.m=m;this.a=new Float32Array(20*256);this.k=0;thi
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.index)
  }
  gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);for(let i=0;i<5;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}}
- add(m,c,f=0){let k=this.k;if(k+20>this.a.length){const b=new Float32Array(this.a.length*2);b.set(this.a);this.a=b}const a=this.a;for(let i=0;i<16;i++)a[k+i]=m[i];if(treeRoot){a[k+3]=treeRoot[0];a[k+7]=treeRoot[1];a[k+11]=treeRoot[2];if(m[13]>.18&&!(f&8))f|=1}else if(bodyRoot){a[k+3]=bodyRoot.x;a[k+7]=bodyRoot.z;a[k+15]=2}a[k+16]=c[0];a[k+17]=c[1];a[k+18]=c[2];a[k+19]=f;this.k=k+20}
+ add(m,c,f=0){
+  if(handPass){
+   let target=handModels.get(this);
+   if(!target){target=new Batch(this.m);handModels.set(this,target)}
+   target.put(m,c,f);return
+  }
+  this.put(m,c,f)
+ }
+ put(m,c,f){let k=this.k;if(k+20>this.a.length){const b=new Float32Array(this.a.length*2);b.set(this.a);this.a=b}const a=this.a;for(let i=0;i<16;i++)a[k+i]=m[i];if(treeRoot){a[k+3]=treeRoot[0];a[k+7]=treeRoot[1];a[k+11]=treeRoot[2];if(m[13]>.18&&!(f&8))f|=1}else if(bodyRoot){a[k+3]=bodyRoot.x;a[k+7]=bodyRoot.z;a[k+15]=bodyRoot===P?3:2}a[k+16]=c[0];a[k+17]=c[1];a[k+18]=c[2];a[k+19]=f;this.k=k+20}
  up(){if(atlasPass)return;this.n=this.k/20;if(!this.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.a.subarray(0,this.k),gl.DYNAMIC_DRAW)}
  draw(level=0){
   if(!this.n)return;
@@ -1501,35 +1540,70 @@ function makeTiles(){
   function stem(x,y,X,Y,w,tone){
    g.strokeStyle=grey(tone);g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()
   }
-  function tuft(x,y,r,s,hue,count){
-   for(let j=0;j<count;j++){
-    const a=random()*6.28,d=Math.sqrt(random()),dx=x+r*d*Math.sin(a),dy=y+s*d*Math.cos(a);
-    const col=hue+(random()-.5)*84+(y-dy)*3;
-    const span=l===14?1+random():1.82+random()*2;
-    g.fillStyle=grey(col);g.fillRect(Math.floor(dx),Math.floor(dy),Math.ceil(span),l===14?4:Math.ceil(1+random()*2));
-   }
-  }
+  g.lineCap='round';
+  const blade=(x,y,a,d,w,tint)=>{
+   const dx=d*Math.cos(a),dy=d*Math.sin(a),s=w*Math.sin(a),t=-w*Math.cos(a);
+   g.fillStyle=grey(tint);
+   g.beginPath();g.moveTo(x,y);
+   g.lineTo(x+dx*.43+s,y+dy*.43+t);
+   g.lineTo(x+dx,y+dy);
+   g.lineTo(x+dx*.59-s,y+dy*.59-t);
+   g.fill()
+  };
   if(l===13){
-   stem(32,61,32,5,2,113);
-   for(let i=0;i<39;i++){
-    const y=i*1.314+4,x=32+(i%2?1:-1)*(3+22*y/57)*(1+random()*.289);
-    stem(32,y,x,y+7,1.47,119);
-    for(let j=0;j<7;j++)tuft(32+(x-32)*j/7,y+j,4,4,123+random()*64,6)
+   // A fir spray has a spine and paired needles, with no trunk baked into it.
+   for(let b=0;b<5;b++){
+    const a=(b-2)*.212+(random()-.5)*.12,x0=32+b-2;
+    const length=50-3*Math.abs(b-2)+random()*9;
+    let x=x0,y=5+random()*3;
+    for(let j=1;j<=11;j++){
+     const u=j/11,X=x0+(a+.061*Math.sin(b+j*.47))*length*u,Y=5+length*u;
+     stem(x,y,X,Y,1.49-.71*u,82+21*random());
+     for(const q of [-1,1]){
+      const tilt=1.57-q*(.73+.432*random())-a;
+      const d=3+(1-u)*7*random();
+      const c=111+82*random()+27*(q>0)-19*u;
+      blade(X,Y,tilt,d,1.13,c);blade(X,Y-1.6,tilt+.38*q,d*.82,.778,c+12)
+     }
+     x=X;y=Y
+    }
    }
   }else if(l===14){
-   for(let i=0;i<24;i++){
-    const x=4+random()*54,h=27+random()*32;
-    stem(32,5,x,16,1,114);stem(x,16,x+2,h,1.167,105);
-    for(let j=0;j<h-11;j+=3)tuft(x+Math.sin(j*.13),13+j,2.16,4,134+random()*51,5)
+   for(let i=0;i<13;i++){
+    const side=(i-6)*.156,x=32+side*28,h=29+random()*28,y0=5+random()*9;
+    let X=32,Y=5;
+    for(let j=0;j<10;j++){
+     const u=j/10,U=x+2.67*Math.sin(4*u+side*3.34),V=y0+(h-y0)*u;
+     stem(X,Y,U,V,1.21-.5*u,112);
+     for(const q of [-1,1])blade(U,V,1.413+q*(.24+random()*.391),4.11+random()*5,.857+random()*.65,95+random()*128);
+     X=U;Y=V
+    }
    }
   }else{
-   const count=l===12?42:21;
-   for(let j=0;j<count;j++){
-    const a=j*2.398,r=9+random()*14,x=30+r*Math.sin(a),y=31+r*Math.cos(a);
-    stem(32,38,x,y,1.07,83);
-    tuft(x,y,5+random()*4.7,6.76,197-y*1.18,31)
+   const open=l===15,dots=[];
+   for(let j=0;j<(open?6:8);j++){
+    const dx=(j%2?1:-1)*(.18+.73*random());
+    const X=32+dx*28,Y=6+random()*28+.34*Math.abs(X-32);
+    let x=32,y=56;
+    for(let i=0;i<5;i++){
+     const t=(i+1)/5,u=lerp(32,X,t)+Math.sin(i*1.44+j)*2.137,v=lerp(56,Y,t);
+     stem(x,y,u,v,1.38-.726*t,75+25*random());
+     const g=(i%2?1:-1),p=clamp(u+g*(2+7*random()),6,58),q=clamp(v-6*random(),5,54);
+     stem(u,v,p,q,.816,103);
+     for(let n=0;n<(open?5:8);n++){
+      const a=random()*TAU,r=5*Math.sqrt(random());
+      const luma=190+.62*(22-q)+(random()-.5)*123;
+      dots.push([p+Math.cos(a)*r,q+Math.sin(a)*r,a,.65+(open?3.78:4.75)*random(),.837+random()*(open?.953:1.28),luma])
+     }
+     x=u;y=v
+    }
    }
-   tuft(30,30,18,17,161,151)
+   dots.sort((a,b)=>b[1]-a[1]);
+   for(const [x,y,a,len,w,c]of dots){
+    blade(x,y+.78,a,len,w*.832,c*.513);
+    blade(x,y,a,len,w,c);
+    if(random()<.137)blade(x,y,a-.16,len*.62,.491,238)
+   }
   }
   gl.texSubImage3D(target,0,0,0,l,64,64,1,gl.RGBA,gl.UNSIGNED_BYTE,g.getImageData(0,0,64,64).data)
  }
@@ -1762,8 +1836,8 @@ function joinSections(ring,soft=0){
 }
 const round=lathe([[-.5,.5,.5],[.5,.5,.5]],10);
 const gem=lathe([[-.5,.23,.23],[-.12,.53,.52],[.22,.46,.46],[.5,.2,.19]],7);
-// Five folded sprays overlap in space. They retain depth and parallax
-// from every camera angle, including the overhead survey.
+// Irregular, gently cupped sprays. Their centres, lean and edges are
+// offset so neighbouring clusters do not share a straight silhouette.
 function sprayMesh(){
  const vertices=[],coords=[];
  const emit=([x,y,z,u,v])=>{
@@ -1771,14 +1845,20 @@ function sprayMesh(){
   vertices.push(x,y,z,x/len,(y+.29)/len,z/len);
   coords.push(.013+.974*u,.013+.974*v)
  };
- for(let j=0;j<5;j++){
-  const angle=j*2.4,cs=Math.cos(angle),sn=Math.sin(angle);
-  const p=(x,y,z,u,v)=>[x*cs-z*sn,y,x*sn+z*cs,u,v];
-  const h=.44-j*.037,r=.282+j*.046;
-  const o=p(.015,h,-.146,.5,0),k=p(.015,-.446,r,.5,1);
-  const a=p(-.439,h-.23,-.071,0,0),b=p(-.453,-.458,r-.245,0,1);
-  const c=p(.426,h-.167,-.067,1,0),d=p(.448,-.427,r-.252,1,1);
-  for(const t of [o,a,k,k,a,b,o,k,c,c,k,d])emit(t)
+ for(let j=0;j<4;j++){
+  const a=j*2.403+.371,cs=Math.cos(a),sn=Math.sin(a);
+  const radius=[.087,.184,.097,.154][j],lean=[.341,-.478,.187,-.633][j];
+  const at=(u,v)=>{
+   const x=u-.5,y=.5-v;
+   const side=x*(.893+.071*Math.sin(a*3))+.052*Math.cos(a+u*2+v);
+   const axis=radius+lean*y-.418*x*x+.04*Math.sin(3*a+5*v+u);
+   const rise=y*(.764+.124*Math.cos(a*2))+.073*Math.sin(a*2.3)-.239*x*x+.167*lean*x;
+   return [axis*cs-side*sn,rise,side*cs+axis*sn,u,v]
+  };
+  for(let i=0;i<2;i++)for(let k=0;k<2;k++){
+   const u=i*.5,v=k*.5,b=at(u,v),c=at(u+.5,v),d=at(u+.5,v+.5),e=at(u,v+.5);
+   for(const t of [b,c,e,e,c,d])emit(t)
+  }
  }
  const upload=data=>{
   const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return b
@@ -3220,9 +3300,12 @@ function treeKind(t){
 }
 function treeColor(t){
  const k=treeKind(t);
- const c={oak:[.497,.278,.086],beech:[.713,.335,.076],birch:[.806,.573,.15],rowan:[.568,.204,.084],
-  willow:[.414,.472,.159],fir:[.123,.248,.184],pine:[.198,.305,.177],snag:[.29,.205,.132]}[k];
- return c.map((v,j)=>v*(.8+.32*mapGrain(t.x*31,t.z*26+j)))
+ const c={oak:[.434,.281,.116],beech:[.659,.341,.103],birch:[.752,.542,.154],rowan:[.557,.219,.086],
+  willow:[.373,.426,.193],fir:[.132,.231,.197],pine:[.182,.293,.192],snag:[.29,.205,.132]}[k];
+ const leafFall=mapGrain(t.x*43+177,t.z*19),first=leafFall<.28;
+ const wood=first?(k==='oak'?[.282,.303,.109]:k==='beech'?[.527,.423,.115]:k==='rowan'?[.487,.294,.113]:c):
+  leafFall>.82?(k==='oak'?[.511,.232,.075]:k==='birch'?[.551,.436,.141]:k==='beech'?[.506,.221,.088]:c):c;
+ return wood.map((v,j)=>v*(.857+.253*mapGrain(t.x*31,t.z*26+j)))
 }
 function growTree(t,wood=sRound,leaves=sLeaf){
  const {x,z,size:s}=t,k=treeKind(t),color=treeColor(t);
@@ -3230,7 +3313,7 @@ function growTree(t,wood=sRound,leaves=sLeaf){
  let n=0;const r=()=>mapGrain(seed,++n);
  const fir=k==='fir',pine=k==='pine',needle=fir||pine,birch=k==='birch',dry=k==='snag',willow=k==='willow';
  const narrow=birch||needle||k==='rowan';
- const bark=birch?[.713,.693,.581]:pine?[.408,.223,.133]:[.278,.197,.145];
+ const bark=birch?[.654,.623,.531]:pine?[.408,.223,.133]:[.278,.197,.145];
  const mark=treeRoot;treeRoot=[x,z,s];
  const height=({oak:4.84,beech:5.55,birch:6.19,rowan:4.29,willow:4.32,fir:6.71,pine:6.161,snag:4.78})[k]*(.936+r()*.148);
  const lean=(r()-.48)*(needle?.281:birch?1.79:1.194),shift=(r()-.5)*.83;
@@ -3243,56 +3326,86 @@ function growTree(t,wood=sRound,leaves=sLeaf){
  }
  const leaf=(p,w,h,d,a,v,m=18,tilt=0)=>{
   const root=mul(T(...p),RY(a));
-  leaves.add(mul(tilt?mul(root,RZ(tilt)):root,S(w*s,h*s,d*s)),color.map(c=>c*v),(m<<4)|1)
+  const tint=color.map((c,i)=>c*v*(needle?1:i===0?1+.249*(v-.9):i===2?1-.165*(v-.93):1));
+  leaves.add(mul(tilt?mul(root,RZ(tilt)):root,S(w*s,h*s,d*s)),tint,(m<<4)|1)
  };
- const thick=k==='oak'?.417:narrow?.234:.329;
- for(let i=0;i<4;i++){
-  const a=i*1.57+r()*.63,b=.37+r()*.32;
-  twig(pos(.39),pos(-.025,Math.cos(a)*b,Math.sin(a)*b),thick*.465)
+ const thick=k==='oak'?.443:willow?.384:narrow?.237:.336;
+ const drift=needle?.042:birch?.114:.19;
+ const stem=pos(.58),trunk=pos(height*.34,-drift*.57,drift*.23),bend=pos(height*.655,drift*(.69+r()),-drift*.36);
+ twig(pos(-.127),stem,thick*1.131);
+ twig(stem,trunk,thick);twig(trunk,bend,thick*.76);twig(bend,pos(height*.961),thick*.434);
+ for(let i=0;i<(narrow?3:5);i++){
+  const a=i*2.41+r()*.77,b=(.34+r()*.31)*(thick/.36),u=Math.cos(a)*b,v=Math.sin(a)*b;
+  const elbow=pos(.151+r()*.14,u*.56,v*.56);
+  const shade=bark.map(c=>c*(.827+.158*r()));
+  twig(pos(.59+r()*.24),elbow,thick*(.455+.144*r()),shade);
+  twig(elbow,pos(-.106,u,v),thick*.295,shade)
  }
- const trunk=pos(height*.34),bend=pos(height*.697,.146*r(),-.118);
- twig(pos(-.07),trunk,thick);twig(trunk,bend,thick*.746);twig(bend,pos(height*.966),thick*.406);
- if(birch)for(let j=0;j<8;j++){
-  const y=.29+j*.31+r()*.14;
-  twig(pos(y),pos(y+.031+r()*.06),thick*(j<6?1.035:.871),[.275,.256,.229])
+ if(birch)for(let j=0;j<13;j++){
+  const t=r()*.619,Y=.35+t*height,angle=r()*TAU;
+  const p=Y<.58?pos(Y):Y<height*.34?stem.map((v,i)=>lerp(v,trunk[i],(Y-.58)/(height*.34-.58))):
+   trunk.map((v,i)=>lerp(v,bend[i],(Y-height*.34)/(height*.315)));
+  const u=Math.cos(angle),v=Math.sin(angle),rad=thick*s*(Y<height*.34?.494:.371),d=rad*(.237+.482*r());
+  const mark=side=>[p[0]+u*rad-side*v*d,p[1]+side*.019*s,p[2]+v*rad+side*u*d];
+  twig(mark(-1),mark(1),.021+r()*.031,[.236,.214,.181])
  }
  const phase=r()*TAU;
  if(fir){
-  for(let i=0;i<8;i++){
-   const y=height*(.273+i*.097),w=3.614-i*.367;
-   leaf(pos(y),w,2.93-i*.163,w*.929,phase+i*1.6,.71+i*.076,19);
-   for(let j=0;j<2&&i<6;j++){
-    const a=phase+i*2.413+j*3.09,p=pos(y-.437,w*.326*Math.cos(a),w*.326*Math.sin(a));
-    twig(pos(y),p,.072);leaf(p,w*.54,1.578,w*.415,a,.84+.21*r(),19,-.49)
+  for(let i=0;i<7;i++){
+   const y=height*(.221+i*.101),w=1.656-i*.179;
+   for(let j=0;j<(i<4?4:3);j++){
+    const a=phase+i*2.118+j*(i<4?1.59:2.097)+r()*.367;
+    const cs=Math.cos(a),sn=Math.sin(a),reach=w*(.787+.29*r());
+    const droop=.259+.257*r()-.031*i;
+    const tip=pos(y-droop,reach*cs,reach*sn),base=pos(y+.132);
+    if(i<5&&j%2===0)twig(base,tip,.073-i*.006);
+    leaf(pos(y-.31*droop,.623*reach*cs,.623*reach*sn),w*1.31,.82+.24*w,w*(.886+.3*r()),a,.807+.071*i+.162*r(),19,-.274-.187*r())
    }
+   if(i%2===0)leaf(pos(y+.197),w,1.848,w*.916,phase+i,.774+i*.069,19)
   }
+  leaf(pos(height-.593),.82,1.854,.87,phase,1.15,19);
  }else{
-  const count=dry?8:willow?9:pine?7:9;
+  const count=dry?8:willow?10:pine?8:birch?10:11;
+  const base=pine?.521:birch?.29:willow?.251:.276;
   for(let i=0;i<count;i++){
-   const f=i/(count-.3),a=phase+i*2.404+.46*r(),cs=Math.cos(a),sn=Math.sin(a);
-   const width=willow?1.75:birch?.946:pine?1.285:k==='oak'?1.657:1.356;
-   const reach=(.739+.617*r())*(1-.701*f*f)*width;
-   const y=height*((pine?.58:birch?.413:.291)+f*(pine?.28:.472));
-   const up=(pine?.45:.667)+r()*.545;
-   const origin=pos(y),elbow=pos(y+up*.38,.541*reach*cs,.53*reach*sn);
-   const end=pos(y+up,reach*cs,reach*sn),tip=pos(y+up+.33,(reach+.28)*cs-.4*sn,(reach+.3)*sn+.4*cs);
-   twig(origin,elbow,(narrow?.125:.181)*(1-f*.47));twig(elbow,end,narrow?.062:.105);
-   twig(elbow,tip,.047);
+   const f=i/(count-.3),a=phase+i*2.411+.71*r(),cs=Math.cos(a),sn=Math.sin(a);
+   const width=willow?1.959:birch?1.034:pine?1.507:k==='oak'?1.797:1.433;
+   const reach=(.736+.56*r())*(1-(willow?.441:.657)*f*f)*width;
+   const y=height*(base+f*(.813-base));
+   const up=(pine?.276:willow?.741:.61)+r()*(k==='oak'?.844:.59);
+   const branch=(amount,h,side=0)=>pos(y+up*h,amount*reach*cs-side*sn,amount*reach*sn+side*cs);
+   const off=(r()-.5)*.6;
+   const origin=y<height*.34?stem.map((v,i)=>lerp(v,trunk[i],(y-.58)/(height*.34-.58))):
+    y<height*.655?trunk.map((v,i)=>lerp(v,bend[i],(y-height*.34)/(height*.315))):
+    bend.map((v,i)=>lerp(v,pos(height*.961)[i],(y-height*.655)/(height*.306)));
+   const elbow=branch(.486,.497+off,off),end=branch(1,.982),tip=branch(.866,1.22,.388+off);
+   const barkWidth=(narrow?.098:.168)*(1-.522*f);
+   twig(origin,elbow,barkWidth);twig(elbow,end,barkWidth*.582);
+   if(!pine)twig(elbow,tip,barkWidth*.41);
    if(dry){
-    twig(end,pos(y+up+.251,(reach+.39)*cs+.26*sn,(reach+.39)*sn-.26*cs),.038);continue
+    const peak=branch(1.194,1.513,-.34);
+    twig(end,peak,.043);
+    if(i%3!==1)twig(tip,branch(.881,1.695,.594),.027);
+    if(i%2)twig(end,branch(1.418,.831,-.231),.029);
+    continue
    }
-   const w=(birch?1.54:willow?1.996:2.368)*(.91+.167*r())*(1-.119*f);
-   const v=.688+.444*f+.195*r();
-   leaf(end,w,pine?1.23:birch?2.28:1.917,w*.913,a,v,birch?21:18,(r()-.5)*.819);
-   if(!willow)leaf(tip,w*.82,birch?1.838:1.447,w*.73,a+1.41,v*1.031,pine?19:21,-.27);
+   const w=(birch?1.38:willow?2.026:pine?2.339:k==='rowan'?1.686:2.16)*(.851+.326*r())*(1-.127*f);
+   const v=.749+.319*f+.239*r();
+   const m=birch||k==='rowan'?21:pine?19:18;
+   leaf(end,w,pine?1.107:birch?1.88:1.808,w*.924,a,v,m,(r()-.557)*.676);
+   leaf(tip,w*.819,birch?1.812:pine?.813:1.535,w*.824,a+1.424,v*1.108,pine?19:21,.18+off);
    if(willow){
     for(let j=-1;j<=1;j++){
-     const b=a+j*.237,R=reach+.25+.34*r(),d=1.71+r()*1.521;
-     leaf(pos(y+up-.39*d,Math.cos(b)*R,Math.sin(b)*R),1.11,d,1.12,b,v,20,-.24)
+     const b=a+j*.289,R=reach+.25+.34*r(),d=1.728+r()*1.618;
+     leaf(pos(y+up-.347*d,Math.cos(b)*R,Math.sin(b)*R),1.121,d,1.01,b,v,20,-.133)
     }
+   }else if(i%3!==1){
+    const p=branch(1.165,.802+.28*r(),-.444-.171*r());
+    twig(end,p,.029);
+    leaf(p,w*.751,pine?.881:1.351,w*.698,a+2.27,v*.857,m,.121-.316*r())
    }
   }
-  if(!dry)leaf(pos(height-.357),1.883,2.221,1.797,phase,1.213,birch?21:18)
+  if(!dry)leaf(pos(height-.289),1.823,pine?1.38:1.986,1.861,phase,1.218,birch?21:pine?19:18)
  }
  treeRoot=mark
 }
@@ -7138,8 +7251,8 @@ function pinHud(play){
  let out='<svg viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 4 8 1 14 4 21 1V16L14 19 8 16 1 19Z M8 1V16 M14 4V19"/></svg> Map <b>'+k+'</b>';
  el.classList.toggle('tracking',!!m);
  if(m){
-  const n=wayfinderVector(m),x=n.x-P.x,z=n.z-P.z,d=n.distance,a=cam.yaw;
-  const dx=x*Math.sin(a)-z*Math.cos(a),dy=(x*Math.cos(a)+z*Math.sin(a))*Math.sin(pitchAngle());
+  const n=wayfinderVector(m),x=n.x-P.x,z=n.z-P.z,d=n.distance,a=fieldAngle();
+  const dx=x*Math.sin(a)-z*Math.cos(a),dy=(x*Math.cos(a)+z*Math.sin(a))*(firstPerson()?1:Math.sin(pitchAngle()));
   const angle=Math.round(Math.atan2(dy,dx)*180/Math.PI/3)*3;
   out='<i style="transform:rotate('+angle+'deg)"><svg viewBox="0 0 24 20" fill="currentColor"><path d="M2 1 23 10 2 19 7 10Z"/></svg></i><span>'+m.name+'</span> '+Math.round(d)+' m<b>'+k+'</b>';
   if(!m.stage&&d<1.63&&G.pin.a===area&&!G.pin.job){G.pin=null;toast(m.name+' reached.',1.6)}
@@ -8078,6 +8191,7 @@ function arrive(x,z,yaw,hours){
  Object.assign(P,{x,z,yaw,ty:yaw,motion:null,row:null,guard:false,lock:null,counter:null,
   wx:0,wz:0,tilt:0,spd:0,parry:0,guardStart:1,chan:null,nock:null,bowAim:null,hold:.28});
  rideArrival();
+ if(fp.enabled)resetGaze();
  toastT=0;$('toast').style.opacity=0;
  tgt=awheel=null;bwheel=0;aUsed=1;Mo.moved=false;G.result=null;G.stop=0;
  cam.x=x;cam.z=z;cam.s=(below?4.64:houseAt(x,z)?3.57:5.45)*zoom;
@@ -8175,7 +8289,7 @@ function soundAt(x,z){
    for(let i=1;i<=14;i++){
     const d=.83*i,X=x+d*dx,Z=z+d*dz,f=cell(X,Z);
     if(f===4){
-     const vol=1-i/15;if(vol>water){water=vol;side=clamp((dx*Math.sin(cam.yaw)-dz*Math.cos(cam.yaw))*.713,-.8,.8)}
+     const vol=1-i/15;if(vol>water){water=vol;side=clamp((dx*Math.sin(fieldAngle())-dz*Math.cos(fieldAngle()))*.713,-.8,.8)}
      break
     }
     if(f===1&&!houseAt(X,Z)){trees+=.113;break}
@@ -8270,8 +8384,131 @@ const KB={F1:'guide',KeyH:'whistle',KeyZ:'survey',KeyU:'undo',KeyM:'map',KeyJ:'j
 const GL={pad:{bow:'D-pad ↓',armor:'D-pad ↑',back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
  kb:{bow:'B',armor:'I',back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
 const I={dev:'kb',mx:0,my:0,ax:0,ay:0,aim:0,now:{},pre:{},t:{}};const K={},Mo={x:0,y:0,b:{}};
+// P toggles an eye-level camera within the same world and simulation.
+// Keep the isometric orbit separate so the player can return to that view.
+const fp={enabled:false,yaw:0,pitch:-.09,dx:0,dy:0,mx:0,my:0,captured:false,request:false,
+ fallback:false,release:false,blockBelt:false,turn:0,nod:0,view:null};
+const firstPerson=()=>fp.enabled&&!studio&&!studioFrame&&!chart&&!shop&&!P.inspect&&
+ mode!=='title'&&mode!=='dead'&&(!meet||meet.phase!=='entry'&&meet.phase!=='result');
+const fieldInput=()=>mode==='play'&&!choosing&&!studio&&!studioFrame&&!P.inspect&&!shop&&!chart&&!G.sleep&&
+ !P.row&&(!meet||meet.phase==='ready'||meet.phase==='live'||meet.phase==='point');
+const fieldAngle=()=>firstPerson()?fp.yaw+Math.PI:cam.yaw;
+function resetGaze(){
+ fp.yaw=P.yaw;fp.pitch=-.094;fp.view=null;
+ fp.dx=fp.dy=fp.mx=fp.my=fp.turn=fp.nod=0
+}
+function freePointer(){
+ fp.dx=fp.dy=fp.mx=fp.my=0;
+ if(document.pointerLockElement===cv&&!fp.release){
+  fp.release=true;fp.captured=false;Mo.attack=Mo.raise=false;Mo.b={};
+  document.exitPointerLock()
+ }
+}
+function looseLook(){
+ fp.request=false;
+ if(!firstPerson()||document.pointerLockElement===cv)return;
+ fp.fallback=true;
+ toast('Mouse capture unavailable. Use the arrow keys or move the mouse to look.',4)
+}
+function takePointer(){
+ if(!firstPerson()||!fieldInput()||fp.request||document.pointerLockElement===cv)return;
+ if(!cv.requestPointerLock)return looseLook();
+ fp.release=false;fp.request=true;
+ // An embedded browser or OS may decline capture. In that case keyboard
+ // look remains available and a click still works as an attack.
+ try{cv.requestPointerLock()?.catch(looseLook)}catch{looseLook()}
+}
+document.addEventListener('pointerlockerror',()=>{if(fp.request)looseLook()});
+document.addEventListener('pointerlockchange',()=>{
+ const was=fp.captured,intentional=fp.release;
+ fp.request=fp.release=false;
+ fp.captured=document.pointerLockElement===cv;
+ fp.dx=fp.dy=0;Mo.moved=false;Mo.attack=Mo.raise=false;Mo.b={};
+ if(fp.captured){
+  fp.fallback=false;
+  if(!firstPerson()||!fieldInput())freePointer()
+ }else if(was&&!intentional&&firstPerson()&&fieldInput()){
+  // Escape is consumed by the browser when the mouse is captured.
+  for(const key in K)K[key]=0;
+  interruptPlay()
+ }
+});
+function playInView(capture=true){
+ const fresh=mode==='title'&&!newest;
+ if(mode!=='play')startGame();
+ if(mode!=='play')return;
+ if(fresh)P.yaw=P.ty=.348;
+ switchView(capture);if(fresh)fp.pitch=-.207
+}
+function switchView(capture=false){
+ fp.enabled=!fp.enabled;
+ Mo.b={};Mo.moved=Mo.raise=Mo.attack=false;
+ fp.fallback=false;
+ if(fp.enabled){
+  resetGaze();
+  if(capture)takePointer()
+ }else{
+  freePointer();fp.view=null;
+  cam.x=P.x;cam.z=P.z
+ }
+}
+function lookMotion(e){
+ const x=e.movementX||0,y=e.movementY||0;
+ if(x||y)I.dev='kb';
+ fp.dx+=x;fp.dy+=y
+}
+function pollGaze(dt){
+ const pad=I.dev==='pad';
+ if(!I.now.lb&&!I.now.r3)fp.blockBelt=false;
+ if(fp.blockBelt&&pad)I.now.lb=I.now.r3=false;
+ if(fieldInput()&&pad&&I.now.lb&&hit('r3')){
+  I.now.lb=I.now.r3=false;bwheel=0;P.ws=-1;
+  fp.blockBelt=true;switchView()
+ }
+ if(!firstPerson()||!fieldInput()){
+  if(fp.captured)freePointer();
+  fp.dx=fp.dy=0;return
+ }
+ const dx=fp.dx,dy=fp.dy;fp.dx=fp.dy=0;
+ const wheel=I.now.lb||bwheel||awheel;
+ if(wheel){
+  if(!pad){
+   fp.mx=clamp(fp.mx+dx,-128,128);fp.my=clamp(fp.my+dy,-128,128);
+   const d=hyp(fp.mx,fp.my);I.aim=d>13;
+   I.ax=I.aim?fp.mx/d:0;I.ay=I.aim?-fp.my/d:0
+  }
+  return
+ }
+ fp.mx=fp.my=0;
+ // Mouse deltas are measured in pixels, stick input is angular velocity.
+ // During the wind-up the same deltas pick a cut without turning the view.
+ const chamber=!P.archery&&!P.riding&&I.now.rt&&(hit('rt')||P.sw&&P.cut?.guided&&!P.cut.released);
+ const arrowX=+!!K.ArrowRight-+!!K.ArrowLeft,arrowY=+!!K.ArrowUp-+!!K.ArrowDown;
+ const amount=v=>v*(.35+.65*Math.abs(v));
+ const fine=P.nock?1-.415*drawPower():1;
+ const speed=fine*Math.pow(2,(settings.look-50)/40);
+ const horizontal=speed*(pad?amount(I.ax)*dt*3.29:dx*.00265+arrowX*dt*2.39);
+ const vertical=speed*(pad?amount(I.ay)*dt*2.13:-dy*.00243+arrowY*dt*1.64);
+ if(chamber&&!pad){
+  Mo.x+=dx+arrowX*dt*369;Mo.y+=dy-arrowY*dt*369
+ }
+ const moved=!chamber&&!P.climb;
+ const yaw=moved?horizontal:0,tilt=moved?vertical:0;
+ fp.turn=lerp(fp.turn,clamp(yaw/Math.max(dt,.003),-5,5),1-Math.exp(-dt*14));
+ fp.nod=lerp(fp.nod,clamp(tilt/Math.max(dt,.003),-4,4),1-Math.exp(-dt*14));
+ fp.yaw=angd(0,fp.yaw+yaw);fp.pitch=clamp(fp.pitch+tilt,-1.46,1.359);
+ if(!pad&&!chamber){Mo.x=innerWidth/2;Mo.y=innerHeight/2;Mo.moved=false}
+ if(!P.climb&&!P.throwing&&!P.riding&&(!P.sw||P.done||P.sw<=P.cut.wind)){
+  P.ty=P.yaw=fp.yaw
+ }
+}
 const hit=b=>I.now[b]&&!I.pre[b],rel=b=>!I.now[b]&&I.pre[b],g=b=>`<span class="key">${GL[I.dev][b]}</span>`;
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;
+ if(e.code==='KeyP'&&!e.altKey&&(fieldInput()||!studio&&!studioFrame&&!choosing&&!helpOpen&&(mode==='title'||mode==='pause'))){
+  e.preventDefault();
+  if(!e.repeat){I.dev='kb';audio();playInView()}
+  return
+ }
  if(e.code==='F8'&&!e.repeat&&mode==='play'&&!meet&&!chart&&!P.inspect&&!shop&&!choosing){
   e.preventDefault();hiddenHud=!hiddenHud;return
  }
@@ -8283,11 +8520,17 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;
  }
  if(mode!=='play'&&e.code==='Tab')return;if(e.target.closest?.('button')&&['Space','Enter'].includes(e.code))return;K[e.code]=1;I.dev='kb';if(KB[e.code]||e.code.startsWith('Arrow'))e.preventDefault();audio()});
 addEventListener('keyup',e=>{K[e.code]=0});
-addEventListener('mousemove',e=>{if(hyp(e.clientX-Mo.x,e.clientY-Mo.y)>3)I.dev='kb';Mo.x=e.clientX;Mo.y=e.clientY;Mo.moved=true});
+addEventListener('mousemove',e=>{
+ if(firstPerson()&&fieldInput()&&(fp.captured||fp.fallback)){
+  lookMotion(e);return
+ }
+ if(hyp(e.clientX-Mo.x,e.clientY-Mo.y)>3)I.dev='kb';
+ Mo.x=e.clientX;Mo.y=e.clientY;Mo.moved=true
+});
 
 $('row').addEventListener('mousemove',e=>{
  const cell=e.target.closest('.cell');
- if(!cell||!P.row||P.inspect)return;
+ if(!cell||!P.row||P.inspect||firstPerson()&&!e.movementX&&!e.movementY)return;
  P.row.i=[...$('row').querySelectorAll('.cell')].indexOf(cell)
 });
 addEventListener('mousedown',e=>{
@@ -8297,8 +8540,12 @@ addEventListener('mousedown',e=>{
  if(meet&&(meet.phase!=='live'||e.button===1))return;
  if(mode!=='play'||P.inspect||shop||chart||e.target.closest('#wayfinder,#atlas'))return;
  if(e.target.closest('#stance')){openArmor();return}
- Mo.x=e.clientX;Mo.y=e.clientY;Mo.moved=true;
- if(e.button===1){e.preventDefault();cam.ty+=Math.PI/2;return}
+ if(firstPerson()&&fieldInput()&&!fp.captured&&!fp.fallback&&e.target===cv){
+  e.preventDefault();takePointer();return
+ }
+ if(firstPerson()&&fieldInput()){Mo.x=innerWidth/2;Mo.y=innerHeight/2;Mo.moved=false}
+ else{Mo.x=e.clientX;Mo.y=e.clientY;Mo.moved=true}
+ if(e.button===1){e.preventDefault();if(firstPerson())fp.pitch=-.094;else cam.ty+=Math.PI/2;return}
  if(G.sleep){G.sleep=0;return}
  if(awheel||bwheel)return;
  if(P.row){
@@ -8351,7 +8598,7 @@ function readInput(dt){I.pre=I.now;const n={};const p=padNow();
   if(p.buttons.some(b=>b.pressed||b.value>.5)||a||b||c||d){I.dev='pad';if(p.buttons.some(b=>b.pressed))audio()}
   if(I.dev=='pad'){BT.forEach((k,i)=>{const q=p.buttons[i];n[k]=!!q&&(q.pressed||q.value>.4)});I.mx=a;I.my=-b;I.ax=c;I.ay=-d;I.aim=hyp(c,d)>.3}}
  if(I.dev=='kb'){for(const k in KB)if(K[k])n[KB[k]]=true;if(Mo.attack||Mo.b[0]){n.rt=true;Mo.attack=false;}if(Mo.b[2]||Mo.raise)n.lt=true;Mo.raise=false;let x=(K.KeyD?1:0)-(K.KeyA?1:0),y=(K.KeyW?1:0)-(K.KeyS?1:0),l=hyp(x,y)||1,s=K.ShiftLeft?.45:1;I.mx=x/l*s;I.my=y/l*s;
-  let ax=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay=(K.ArrowUp?1:0)-(K.ArrowDown?1:0);if(!ax&&!ay){const q=proj(P.x,P.y+1+saddleLift(),P.z);ax=Mo.x-q[0];ay=(q[1]-Mo.y)/Math.sin(pitchAngle())}l=hyp(ax,ay)||1;I.ax=ax/l;I.ay=ay/l;I.aim=Mo.moved&&l>8||K.ArrowRight||K.ArrowLeft||K.ArrowUp||K.ArrowDown||n.lt||n.rt}
+  let ax=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay=(K.ArrowUp?1:0)-(K.ArrowDown?1:0);if(!firstPerson()&&!ax&&!ay){const q=proj(P.x,P.y+1+saddleLift(),P.z);ax=Mo.x-q[0];ay=(q[1]-Mo.y)/Math.sin(pitchAngle())}l=hyp(ax,ay)||1;I.ax=ax/l;I.ay=ay/l;I.aim=Mo.moved&&l>8||K.ArrowRight||K.ArrowLeft||K.ArrowUp||K.ArrowDown||n.lt||n.rt}
  I.now=n;for(const b in n)I.t[b]=n[b]?(I.pre[b]?(I.t[b]||0)+dt:0):I.t[b];
  I.flick=0;const f=Math.abs(I.mx)>.55?Math.sign(I.mx):0;if(f&&f!=I.lf)I.flick=f;I.lf=f;if(hit('left')&&I.dev=='pad')I.flick=-1;if(hit('right')&&I.dev=='pad')I.flick=1}
 
@@ -8393,6 +8640,7 @@ function reset(){
  $('check').style.opacity=0;$('toast').style.opacity=0;P={look:{...pattern},armor:[...kits.player],shield:true,x:26,z:40.6,yaw:1.78,hp:100,st:100,drawn:false,B:mk('bow'),arrows:12,archery:false,nock:null,loose:0,R:mk('sword'),L:null,arms:null,belt:[mk('apple'),mk('lantern'),mk('throwers'),null],sel:0,sack:[],cloak:0,crouch:0,listen:0,sw:0,rec:0,side:'H',combo:0,chain:0,buffer:0,parry:0,guardStart:1,parryCD:0,deflection:0,dodge:0,stag:0,shv:0,walk:0,spd:0,row:null,chan:null,lit:0,hurt:0,gT:0};
  for(const k of ['knife','bread','linen','herbs'])toSack(mk(k));
  G={silver:0,markets:{},flights:[],knives:[],h:15,day:1,time:0,killed:0,spared:0,looted:0,cause:'',quest:0,sleep:0};E=[];parts=[];rings=[];says=[];decals=[];fast=1;cam.trail=0;cam.ty=cam.yaw=3*Math.PI/4;cam.x=P.x;cam.z=P.z;cam.s=3.57*zoom;
+ if(fp.enabled)resetGaze();
  startArea('vale');carryT=6}
 function spawn(k,x,z){E.push({k,x,z,armor:[...kits[k]],yaw:R(0,6),hp:k=='looter'?60:100,st:'patrol',w:R(0,2),path:[],rp:0,al:0,walk:0,spd:0,side:'H',gs:'H',gt:1,wind:0,cd:.6,stag:0,last:{x,z},t:0,vis:0,step:0,bash:0})}
 const night=()=>G.h<6.5||G.h>=18.5;
@@ -8749,10 +8997,10 @@ function opts(o){const H=houseAt(P.x,P.z),o_=[];
 }
 function opend(o){o.open=1;doorCells(o,0);snd(300,.35,.35,o.x,o.z,4)}
 function shut(o,bar){if([P,...E.filter(e=>e.st!='dead')].some(e=>Math.abs(e.x-o.x)<(o.hor?1:.5)&&Math.abs(e.z-o.z)<(o.hor?.5:1)))return toast('Something is in the way.');o.open=0;o.bar=bar;if(bar)o.hp=100;doorCells(o,3);snd(180,.25,.4)}
-function openRow(o){P.row={o,i:0};snd(350,.2,.2);noise(o.x,o.z,3,'P');carryT=9}
+function openRow(o){if(fp.captured)freePointer();P.row={o,i:0};snd(350,.2,.2);noise(o.x,o.z,3,'P');carryT=9}
 function stow(o){const n=Math.max(0,Math.min(P.sack.length,14-o.items.length));o.items.push(...P.sack.splice(0,n));carryT=4;toast('Shelved.',1.5)}
 const useful=i=>!IT[i.k].bulky;
-function targets(){const l=[];const add=(o,x,z,r)=>{const d=hyp(x-P.x,z-P.z);if(Math.abs((o.y||0)-P.y)>.75||d>r)return;if(P.y<.35&&o.t!='door'&&!los(P.x,P.z,x,z,.6))return;const c=((x-P.x)*Math.cos(P.yaw)+(z-P.z)*Math.sin(P.yaw))/(d||1);if(c<-.4&&d>.7)return;l.push([d-c*.6+(o.street?.85:0)+(o.t=='item'?-.25:0),o])};
+function targets(){const l=[];const add=(o,x,z,r)=>{const d=hyp(x-P.x,z-P.z);if(Math.abs((o.y||0)-P.y)>.75||d>r)return;if(P.y<.35&&o.t!='door'&&!los(P.x,P.z,x,z,.6))return;const c=((x-P.x)*Math.cos(P.yaw)+(z-P.z)*Math.sin(P.yaw))/(d||1);if(firstPerson()?c<.36&&d>.59:c<-.4&&d>.7)return;l.push([d-c*(firstPerson()?1.27:.6)+(o.street?.85:0)+(o.t=='item'?-.25:0),o])};
  doors.forEach(o=>add(o,o.x,o.z,1.5));cont.forEach(o=>add(o,o.x,o.z,1.45));ground.forEach(o=>add(o,o.x,o.z,1.2));features.forEach(o=>add(o,o.x,o.z,o.r));if(area==='vale')add(reeve,reeve.x,reeve.z,2.12);add(bed,bed.x,bed.z,1.7);add(trainer,trainer.x,trainer.z,2.04);
  if(mount&&!P.riding&&!P.climb)add(mount,mount.x,mount.z,2.18);
  E.forEach(e=>e.st=='wary'&&add({t:'man',x:e.x,z:e.z,e},e.x,e.z,3.6));
@@ -8818,6 +9066,7 @@ function leaveLists(){
  if(!meet)return;
  const result=meet.claim;
  restoreField();meet=null;clearBoutInput();
+ if(fp.enabled)resetGaze();
  P.guard=false;P.nock=P.queueShot=null;P.lock=null;P.guardStart=1;
  $('lists').hidden=true;$('lists').removeAttribute('data-board');
  html('lists','');html('duel','');document.body.classList.remove('inLists');
@@ -8860,6 +9109,7 @@ function readyBout(fresh){
  showRival(meet.index);meet.score=fresh?[0,0]:scores;
  meet.phase='ready';meet.cool=fresh?1.36:.86;meet.clock=0;
  cam.x=field.x;cam.z=field.z;cam.yaw=cam.ty=Math.PI/2;cam.rise=.207;
+ if(fp.enabled)resetGaze();
  E[0].strokes=meet.index===3?meet.score[0]+meet.score[1]:0;
  cam.s=fieldSize();E[0].direction=(meet.score[0]+meet.score[1])%2?1:-1;
  snd(950,.193,.275);listsHud()
@@ -9184,7 +9434,10 @@ function beginThrow(fromBelt=false){
  const [x,z]=s2w(I.ax,I.ay);
  let yaw=I.aim&&!fromBelt?Math.atan2(z,x):P.yaw;
  let target=null,best=Infinity;
- for(const e of [...E,trainer]){
+ if(firstPerson()){
+  const shot=gazeShot(11.5,true);
+  target=shot.target;yaw=shot.yaw
+ }else for(const e of [...E,trainer]){
   const dx=e.x-P.x,dz=e.z-P.z,d=hyp(dx,dz);
   if(d>11.5||e!==trainer&&(e.st==='dead'||e.vis<.25)||!openSight(e.x,e.z,e.y))continue;
   const angle=Math.abs(angd(yaw,Math.atan2(dz,dx)));
@@ -9193,9 +9446,9 @@ function beginThrow(fromBelt=false){
   const score=Math.min(miss/Math.max(23,radius*.75),angle/(pointer?.136:.33))+.007*d;
   if(score<1&&score<best){target=e;best=score}
  }
- if(trainer.drill)target=trainer;
+ if(trainer.drill&&!firstPerson())target=trainer;
  if(target)yaw=Math.atan2(target.z-P.z,target.x-P.x);
- lowerBow();P.throwing={t:0,pouch,target,yaw};P.ty=yaw;P.st-=10;P.chain=P.buffer=0;
+ lowerBow();P.throwing={t:0,pouch,target,yaw,pitch:firstPerson()?fp.pitch:null};P.ty=yaw;P.st-=10;P.chain=P.buffer=0;
  P.guard=false;P.guardStart=1;P.drawn=true;tgt=null
 }
 function releaseKnife(a){
@@ -9214,6 +9467,10 @@ function releaseKnife(a){
  const time=range/knifeSpeed;
  const q={x:P.x,z:P.z,y:P.y+1.51,yaw,vx:Math.cos(yaw)*knifeSpeed,vz:Math.sin(yaw)*knifeSpeed,
   safeX:P.x,safeZ:P.z,vy:4.905*time-Math.min(25,(P.y+.33-(e?.y||0))/time),age:0,pouch:a.pouch};
+ if(a.pitch!=null){
+  q.y=eyeHeight()-.092;
+  q.vy=e?4.905*time+(1.16+(e.y||0)-q.y)/time:knifeSpeed*clamp(Math.tan(a.pitch),-3,3)
+ }
  a.pouch.count--;G.knives.push(q);snd(1650,.14,.28);
  // Include the hand-to-body offset in collision checks at point blank.
  flyKnife(q,.5/knifeSpeed+a.t-releaseAt);
@@ -9288,7 +9545,29 @@ function toggleBow(){
 function drawPower(){
  return P.nock&&P.B?ease((P.nock.t-.095)/(IT[P.B.k].bow.draw-.095)):0
 }
+// Test the crosshair's ray against the actual height of a person or
+// archery butt. Keep a small allowance for the width of a moving target.
+// Unassisted shots still leave the bow at the pitch the player aimed.
+function gazeShot(range,knife=false){
+ const dx=Math.cos(fp.yaw),dz=Math.sin(fp.yaw),rise=Math.tan(fp.pitch),eye=eyeHeight();
+ const list=knife?[...E,trainer]:butts?.round?butts.marks:[...E,trainer,...(butts?.marks||[])];
+ let best=Infinity,target=null;
+ for(const e of list){
+  if(e!==trainer&&(e.vis<.32||e.st==='dead'))continue;
+  const x=e.x-P.x,z=e.z-P.z,forward=dx*x+dz*z;
+  if(forward<.18||forward>range+.3||!openSight(e.x,e.z,e.y))continue;
+  const y=eye+forward*rise-terrainOffset(e.x,e.z)-(e.y||0);
+  const side=Math.abs(dz*x-dx*z),height=e.targetBoard?1.16:1.137;
+  const radius=e.targetBoard?.618:e===trainer?.389:.334;
+  const error=hyp(side,Math.max(0,Math.abs(y-height)-(e.targetBoard?0:.543)));
+  if(error>radius+.019*forward)continue;
+  const score=error/radius+forward*.017;
+  if(score<best){target=e;best=score}
+ }
+ return {target,yaw:target?Math.atan2(target.z-P.z,target.x-P.x):fp.yaw,pitch:fp.pitch}
+}
 function sightBow(){
+ if(firstPerson())return gazeShot(IT[P.B.k].bow.range);
  const [x,z]=s2w(I.ax,I.ay),stick=I.aim&&hyp(x,z)>.12;
  const yaw=stick?Math.atan2(z,x):P.ty??P.yaw;
  const cursor=I.dev==='kb'&&Mo.moved&&!K.ArrowLeft&&!K.ArrowRight&&!K.ArrowDown&&!K.ArrowUp;
@@ -9317,7 +9596,7 @@ function sightBow(){
 function bowInput(can){
  P.guard=false;P.lock=null;P.guardStart=1;
  P.bowAim=sightBow();
- if(can)P.ty=P.bowAim.yaw;
+ if(can)P.ty=firstPerson()?fp.yaw:P.bowAim.yaw;
  if(!can||I.now.lt||hit('b')||I.now.lb||P.chan){
   if(P.nock)snd(350,.19,.064);
   P.nock=null;P.queueShot=false;return
@@ -9352,6 +9631,10 @@ function looseArrow(power){
  const q={x:P.x,y,z:P.z,safeX:P.x,safeZ:P.z,yaw:angle,
   vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,vy:4.905*t+(1.16+(target?.y||0)-y)/t,
   speed,age:0,damage:Math.round(stats.damage*(.36+.64*power)),reach:range+1.2};
+ if(P.bowAim.pitch!=null){
+  q.y=eyeHeight()-.061;
+  q.vy=target?4.905*t+(1.16+(target.y||0)-q.y)/t:speed*clamp(Math.tan(P.bowAim.pitch),-3,3)
+ }
  G.flights.push(q);
  if(butts?.round){
   const a=butts.round;a.left--;a.started=a.fired=true;q.loan=true
@@ -9485,7 +9768,7 @@ function archerTurn(e,dt,d,toP,clear,sees){
 }
 
 /* ---------- player step ---------- */
-const s2w=(x,y)=>{const a=cam.yaw;return[Math.sin(a)*x-Math.cos(a)*y,-Math.cos(a)*x-Math.sin(a)*y]};
+const s2w=(x,y)=>{const a=fieldAngle();return[Math.sin(a)*x-Math.cos(a)*y,-Math.cos(a)*x-Math.sin(a)*y]};
 const levelWithHero=e=>Math.abs(P.y-(e.y||0))<.71;
 function strikesHeight(e,y){
  const height=y-(e.y||0)-(e===P?saddleLift()*.61:0);
@@ -9545,7 +9828,7 @@ function startCut(lock){
   held:0,released:!guided||riposte||!I.now.rt,dir:thrust?'T':side,
   device:I.dev,aim:P.ty??P.yaw,x:Mo.pressX,y:Mo.pressY,
   stickReady:!I.aim,axisX:I.ax,axisY:I.ay};
- if(guided&&!lock&&I.dev==='kb'&&Mo.b[0]){
+ if(!firstPerson()&&guided&&!lock&&I.dev==='kb'&&Mo.b[0]){
   const [px,py]=proj(P.x,P.y+1,P.z),[dx,dz]=s2w(Mo.pressX-px,(py-Mo.pressY)/Math.sin(pitchAngle()));
   if(hyp(dx,dz)>8)P.cut.aim=Math.atan2(dz,dx)
  }
@@ -9785,7 +10068,7 @@ function control(dt){ // reads input once per frame
  if(P.archery)bowInput(can&&!P.row&&!awheel);
  else{
  const raising=I.now.lt||P.guardStart<parrySpan();
- const lock=trainer.drill&&raising?trainer:raising&&!P.arms?E.filter(e=>e.st!='dead'&&e.vis>.3&&(e.nock||levelWithHero(e))&&hyp(e.x-P.x,e.z-P.z)<(e.nock?14.6:6)).sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||(nearPost(3.1)?trainer:null):null;P.lock=lock;
+ const lock=trainer.drill&&raising?trainer:raising&&!P.arms?E.filter(e=>(!firstPerson()||Math.cos(fp.yaw-Math.atan2(e.z-P.z,e.x-P.x))>.45)&&e.st!='dead'&&e.vis>.3&&(e.nock||levelWithHero(e))&&hyp(e.x-P.x,e.z-P.z)<(e.nock?14.6:6)).sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||(nearPost(3.1)?trainer:null):null;P.lock=lock;
  if(P.sw&&P.cut.guided&&P.sw<=P.cut.wind&&!P.cut.riposte){
   const c=P.cut;
   if(hit('lt')){
@@ -9807,7 +10090,13 @@ function control(dt){ // reads input once per frame
  // mouse-facing from travel. Keep right-stick aiming available on gamepad.
  const [ax,az]=s2w(I.ax,I.ay);
  const aim=(P.drawn||I.dev==='pad')&&I.aim&&!bwheel&&hyp(I.ax,I.ay)>.2;
- if(can){if(P.sw&&P.cut?.riposte&&!P.done&&P.counter){
+ if(can){if(firstPerson()){
+   P.ty=P.sw&&P.cut.guided&&P.sw>P.cut.wind&&!P.done?P.cut.aim:fp.yaw;
+   if(raising&&!P.sw){
+    const side=fp.turn>.52?'R':fp.turn<-.52?'L':fp.nod>.54||hit('lt')?'H':P.side;
+    if(P.side!==side){P.side=side;P.gT=0}
+   }
+  }else if(P.sw&&P.cut?.riposte&&!P.done&&P.counter){
    P.ty=Math.atan2(P.counter.z-P.z,P.counter.x-P.x)
   }else if(trainer.drill&&!lock){P.ty=Math.atan2(trainer.z-P.z,trainer.x-P.x)
   }else if(P.sw&&P.cut.guided&&(P.sw>P.cut.wind||P.cut.selected&&!lock)){
@@ -9829,7 +10118,7 @@ function control(dt){ // reads input once per frame
  if(!P.archery&&hit('y')&&!P.arms&&!P.sw&&P.shv<=0)swapHands();
  if(!P.archery&&(hit('rb')||bashKey&&hit('a'))&&can&&!P.arms&&!P.chan&&!P.sw&&P.st>=15&&P.rec<=0){P.chain=P.buffer=0;P.st-=15;P.rec=.39;P.shv=.3;P.guardStart=1;P.guard=false;}
  if(hit('l3'))P.crouch^=1;if(hit('r3')){P.listen^=1;if(P.listen)toast('You hold your breath and listen.',2)}
- if(hit('up'))selfCheck();if(hit('lamp')||(hit('left')&&I.dev==='pad'&&worn('lantern')&&P.L?.k!=='torch'))lamp();else if(hit('left'))light();if(hit('right'))cam.ty+=Math.PI/2;
+ if(hit('up'))selfCheck();if(hit('lamp')||(hit('left')&&I.dev==='pad'&&worn('lantern')&&P.L?.k!=='torch'))lamp();else if(hit('left'))light();if(hit('right')){if(firstPerson())fp.pitch=-.094;else cam.ty+=Math.PI/2};
  if(I.dev==='pad'?rel('down')&&I.t.down>=.42:hit('down')){say(P,pick(['Hallo! Is anyone there?','Peace! I mean no harm!']));noise(P.x,P.z,16,'P')}
 }
 function bashContact(){
@@ -10089,7 +10378,16 @@ const snowing=()=>below?0:area==='tor'?.64:clamp((days()%5-1.7)*1.2,0,1)*clamp(4
 
 /* ---------- drawing ---------- */
 const dB=new Batch(CUBE),pB=new Batch(CUBE);let VP,CW=1,CH=1;
-const proj=(x,y,z)=>{if(!VP)return[0,0];return[(VP[0]*x+VP[4]*y+VP[8]*z+VP[12]+1)/2*innerWidth,(1-(VP[1]*x+VP[5]*y+VP[9]*z+VP[13]))/2*innerHeight]};
+const proj=(x,y,z)=>{
+ if(!VP)return[0,0];
+ let w=1;
+ if(firstPerson()){
+  if(x===P.x&&z===P.z)return [innerWidth*.5,innerHeight*.5];
+  y+=terrainOffset(x,z);w=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];
+  if(w<=eyeNear)return [VP[0]*(x-P.x)+VP[8]*(z-P.z)<0?-innerWidth:2*innerWidth,innerHeight*1.4]
+ }
+ return [(.5+.5*(VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/w)*innerWidth,(.5-.5*(VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/w)*innerHeight]
+};
 
 function weapon(b,i,lit){if(!i)return;const m=(t,s,c,f=0)=>dB.add(mul(mul(b,T(...t)),S(...s)),c,f);const k=i.k,wd=[.36,.25,.15],ir=[.7,.72,.75];
  const ring=(x,r,w,c)=>band.add(model(mul(b,RZ(-Math.PI/2)),[0,x,0],[r,w,r]),c,2);
@@ -11151,7 +11449,7 @@ function dismount(armed=false){
  if(!place)return toast('Bring your horse to open ground to get down.');
  lowerBow();P.drawn=P.guard=false;
  P.climb={up:false,t:0,...place,yaw:h.yaw+place.side*1.45,armed};
- P.tilt=P.wx=P.wz=P.spd=h.speed=0;P.ty=P.yaw=h.yaw;
+ P.tilt=P.wx=P.wz=P.spd=h.speed=0;P.ty=P.yaw=h.yaw;if(firstPerson())resetGaze();
  snd(695,.16,.084)
 }
 function handleRide(dt){
@@ -11165,7 +11463,7 @@ function handleRide(dt){
  if(hit('a')||hit('whistle')||hit('back')&&!P.archery)return dismount(hit('back'));
  if(hit('back')&&P.archery){lowerBow();P.drawn=false}
  if(hit('bow')||pad&&hit('down')||!P.archery&&hit('rt'))toggleBow();
- if(hit('right'))cam.ty+=Math.PI/2;
+ if(hit('right')){if(firstPerson()){fp.yaw=h.yaw;fp.pitch=-.094}else cam.ty+=Math.PI/2};
  if(hit('lamp')||pad&&hit('left'))lamp();
  if(hit('x')&&!P.nock&&!P.chan){
   const i=P.belt[P.sel];
@@ -11232,7 +11530,7 @@ function rideStep(dt){
   P.x=lerp(c.x,h.x,t);P.z=lerp(c.z,h.z,t);
   P.ty=P.yaw=c.yaw+angd(c.yaw,h.yaw)*ease(fraction/.517);
   if(c.t===1){
-   P.riding=h.ridden=c.up;P.climb=null;P.motion=null;
+   P.riding=h.ridden=c.up;P.climb=null;P.motion=null;if(firstPerson())resetGaze();
    P.drawn=!!c.armed;P.lock=null;P.hold=.14;
    if(c.up){
     G.horseman=true;
@@ -11252,7 +11550,7 @@ function rideStep(dt){
  if(moved<.01*dt)h.speed=0;
  P.x=h.x;P.z=h.z;P.spd=h.speed;
  advanceSteed(moved);
- if(!P.archery||!I.aim&&!P.nock)P.ty=h.yaw;
+ if(!P.archery||!firstPerson()&&!I.aim&&!P.nock)P.ty=h.yaw;
  P.yaw+=angd(P.yaw,P.ty)*Math.min(1,dt*17);
  h.twitch=clamp(diff,-1,1)*.263;
 }
@@ -11670,7 +11968,7 @@ function drawCountry(){
  if(below||meet||mode==='title')return;
  if(mount&&hyp(mount.x-cam.x,mount.z-cam.z)<22)drawHorse(mount);
  for(const e of herds){
-  if(hyp(e.x-cam.x,e.z-cam.z)>Math.min(22,cam.s*Math.max(2,innerWidth/innerHeight)+2.6))continue;
+  if(hyp(e.x-cam.x,e.z-cam.z)>(firstPerson()?26:Math.min(22,cam.s*Math.max(2,innerWidth/innerHeight)+2.6)))continue;
   if(e.species==='hare')drawHare(e);else drawStock(e)
  }
  if(!night())drawBirds()
@@ -11678,6 +11976,16 @@ function drawCountry(){
 const xyz=m=>m.slice(12,15);
 function arrowModel(tip,flying=false){
  const shaft=[.71,.458,.202],plume=[.986,.878,.606];
+ if(handPass){
+  const frame=mul(tip,RZ(-Math.PI/2));
+  band.add(model(frame,[0,-.394,0],[.012,.692,.012]),shaft,WOOD|2);
+  for(let j=0;j<3;j++){
+   const vane=mul(tip,RX(j*TAU/3));
+   dB.add(model(vane,[-.646,.012,0],[.13,.018,.0027]),j?plume:wine,2)
+  }
+  for(const x of [-.72,-.574,-.089])band.add(model(frame,[0,x,0],[.014,.017,.014]),wine,2);
+  blade.add(mul(mul(frame,T(0,-.047,0)),S(.452,.098,.536)),bright,2);return
+ }
  dB.add(model(tip,[-.398,0,0],[.681,.024,.024]),shaft,WOOD|2);
  blade.add(mul(mul(mul(tip,T(-.058,0,0)),RZ(-Math.PI/2)),S(.702,.119,.848)),bright,2);
  dB.add(model(tip,[-.65,0,0],[.148,.068,.032]),plume,flying?8:2);
@@ -11710,12 +12018,12 @@ function bowModel(left,right,body,pose,kind){
   for(let i=1;i<=7;i++){
    const u=i/7,flex=(.163+.256*pull)*u*u;
    const q=point(.019*Math.sin(u*Math.PI*1.4)-flex+(horn?.13*ease((u-.67)/.33):0),side*(.09+u*(.784-.095*pull))*(war?1.075:horn?.74:1));
-   spar(dB,prev,q,.057-.026*u,.05-.024*u,i===7||horn&&i===6?bright:i===1||heart&&i===5?gilt:heart&&i===2?teal:yew,i===1||i===7?2:WOOD|2);
+   spar(dB,prev,q,(handPass?.741:1)*(.057-.026*u),(handPass?.66:1)*(.05-.024*u),i===7||horn&&i===6?bright:i===1||heart&&i===5?gilt:heart&&i===2?teal:yew,i===1||i===7?2:WOOD|2);
    prev=q
   }
-  spar(dB,prev,middle,.012,.011,cord,2)
+  spar(dB,prev,middle,handPass?.003:.012,handPass?.003:.011,cord,2)
  }
- spar(dB,point(0,-.119),point(0,.119),.062,.063,heart?teal:[.251,.106,.063],HIDE|2);
+ spar(dB,point(0,-.119),point(0,.119),handPass?.043:.062,handPass?.044:.063,heart?teal:[.251,.106,.063],HIDE|2);
  if(nocked){
   const axis=shaftFrame(middle,point(0,.059,.035));
   arrowModel(mul(axis,T(.731,0,0)))
@@ -12137,7 +12445,7 @@ function pairedGrip(sword,kind,trunk,hip,breath){
  }
  return {grip,off:vAlong(grip,axis,offset)}
 }
-const drawActors=(level=mode==='title'||P.inspect?.preview||cam.s<4.69?0:chart||cam.s>7?2:1)=>{
+const drawActors=(level=firstPerson()||mode==='title'||P.inspect?.preview||cam.s<4.69?0:chart||cam.s>7?2:1)=>{
  for(const b of actors)b.draw(level)
 };
 function human(e,o){return onFoot(e,emitHuman,o)}
@@ -12792,7 +13100,7 @@ function transparentScenery(U,H){
  gl.uniform1i(U('ghost'),0)
 }
 function bindTextures(U,hearthOn=false,torchOn=false){
- bindScene(U);
+ bindScene(U);gl.uniform1i(U('sight'),0);
  gl.uniform2i(U('castFire'),+hearthOn,+torchOn);
  for(let i=0;i<2;i++){
   gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_CUBE_MAP,fireDepth[i]);
@@ -12965,7 +13273,7 @@ function districtDoors(eye,range,source=doors){
 function onScene(h){return Math.abs(h.x+h.w/2-cam.x)<39&&Math.abs(h.z+h.d/2-cam.z)<39}
 // Display and audio preferences are independent of the campaign.
 const preferenceKey='martinmas.display.2';
-const defaults={resolution:0,interface:0,ambient:65,effects:83,music:30};
+const defaults={resolution:0,interface:0,ambient:65,effects:83,look:50,music:30};
 const settings={...defaults};
 try{
  const old=JSON.parse(localStorage.getItem(preferenceKey));
@@ -12985,7 +13293,7 @@ function showPrefs(){
   'The belt and your bearings fade as you travel. Health and stamina appear in danger.':
   'Your bearings, health and belt stay in view.';
  $('padHelp').hidden=I.dev!=='pad';
- for(const [id,k] of [['air','ambient'],['fx','effects'],['score','music']]){
+ for(const [id,k] of [['air','ambient'],['fx','effects'],['score','music'],['look','look']]){
   $(id+'Level').value=settings[k];$(id+'Value').textContent=settings[k]+'%'
  }
 }
@@ -13011,7 +13319,7 @@ function navigatePrefs(){
  const pad=I.dev==='pad';
  $('padHelp').hidden=!pad;
  if(!pad)return;
- const order=['resChoice','hudChoice','airLevel','fxLevel'];
+ const order=['resChoice','hudChoice','airLevel','fxLevel','lookLevel'];
  if(soundtrack)order.push('scoreLevel');
  prefIndex=(prefIndex+(hit('down')?1:hit('up')?-1:0)+order.length)%order.length;
  const el=$(order[prefIndex]);
@@ -13023,7 +13331,7 @@ function navigatePrefs(){
  else{el.value=clamp(+el.value+5*dx,0,100);el.dispatchEvent(new Event('input'))}
  el.dispatchEvent(new Event('change'))
 }
-for(const [id,k] of [['air','ambient'],['fx','effects'],['score','music']]){
+for(const [id,k] of [['air','ambient'],['fx','effects'],['score','music'],['look','look']]){
  $(id+'Level').oninput=e=>{settings[k]=Number(e.target.value);$(id+'Value').textContent=settings[k]+'%';savePrefs()};
  if(k==='effects')$('fxLevel').onchange=()=>snd(570,.19,.147)
 }
@@ -13044,6 +13352,385 @@ $('localTrack').onchange=async e=>{
 document.addEventListener('visibilitychange',()=>{
  if(soundtrack){if(document.hidden||studioFrame)soundtrack.pause();else soundtrack.play().catch(()=>{})}
 });
+// Sample three belts of the same relief field used by the travelling
+// map. Exaggerate distant heights to keep the skyline legible through
+// haze. The lookup wraps at the seam and moves only between terrain cells.
+const rimTexture=gl.createTexture();
+let rimCell='',rimSurvey=null;
+function ridgeLine(){
+ const survey=getSurvey(),{ox,oz}=sceneRegion;
+ const x=Math.round((ox+P.x)/12)*12,z=Math.round((oz+P.z)/12)*12;
+ const key=x+'/'+z;
+ if(rimCell===key&&rimSurvey===survey)return;
+ rimCell=key;rimSurvey=survey;
+ const n=1024,data=new Uint8Array(n*4),{level}=survey.mesh,k=survey.k;
+ const base=level(x*k,z*k);
+ for(let i=0;i<n;i++){
+  const a=TAU*(i+.5)/n,c=Math.cos(a)*k,s=Math.sin(a)*k;
+  let far=0,mid=0,near=0;
+  for(let r=45;r<3200;r*=1.145){
+   const X=x*k+c*r,Z=z*k+s*r;
+   if(X<0||X>=atlasWidth||Z<0||Z>=atlasHeight)break;
+   const h=level(X,Z)-base*.68;
+   const grade=h/(r+86);
+   if(r>590)far=Math.max(far,grade);
+   else if(r>197)mid=Math.max(mid,grade);
+   else near=Math.max(near,grade)
+  }
+  data[4*i]=Math.min(255,far*669);
+  data[4*i+1]=Math.min(255,mid*423);
+  data[4*i+2]=Math.min(255,near*277);
+  data[4*i+3]=255
+ }
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,1,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+ for(const p of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR)
+}
+const skyProgram=prog(`#version 300 es
+out vec2 screen;
+void main(){
+ screen=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;
+ gl_Position=vec4(screen,.999999,1.);
+}`,`#version 300 es
+precision highp float;
+uniform vec3 away,right,up,haze,sun;
+uniform float light,sunset,clock;
+uniform sampler2D hills;
+uniform highp sampler2DArray paint;
+in vec2 screen;out vec4 o;
+float seed(vec2 p){
+ vec3 u=fract(p.xyx*vec3(.1031,.103,.0973));
+ u+=dot(u,u.yzx+33.33);
+ return fract((u.x+u.y)*u.z);
+}
+float n(vec2 p){return texture(paint,vec3(p,21.)).r;}
+void main(){
+ vec3 r=normalize(away+right*screen.x+up*screen.y);
+ float height=max(0.,r.y),spin=atan(r.z,r.x)/6.2831853;
+ vec3 zenith=mix(vec3(.016,.022,.063),vec3(.175,.365,.555),light)+sunset*vec3(.133,.026,.052);
+ vec3 water=mix(vec3(.035,.052,.093),vec3(.28,.416,.474),light);
+ vec3 sky=mix(haze,zenith,pow(smoothstep(-.07,.87,height),.458));
+ float ray=length(r-sun),day=smoothstep(.009,.126,light);
+ vec2 p=r.xz/(.17+height)*.153+vec2(.79,.62)*clock*.00169;
+ p+=.15*vec2(n(p*1.71),n(p*1.96+.731));p*=1.776;
+ float field=.417*n(p)+.289*n(p*2.371+.377)+.174*n(p*4.97)+.081*n(p*9.19)+.039*n(p*18.79);
+ float clouds=smoothstep(.412,.58,field+.041*(1.-height))*smoothstep(.009,.28,r.y);
+ vec3 mist=mix(vec3(.099,.131,.211),vec3(.88,.889,.911),light);
+ mist+=sunset*vec3(.376,.137,-.019);
+ float silver=smoothstep(.61,.769,field)+.657*pow(max(0.,1.-ray),9.);
+ vec3 star=normalize(r+vec3(.0001));
+ vec2 uv=star.xz/(1.+height)*321.;
+ float speck=seed(floor(uv));
+ sky+=vec3(.58,.684,.86)*smoothstep(.986,1.,speck)*(1.-smoothstep(.04,.46,length(fract(uv)-.5)))*
+  (1.-day)*smoothstep(.046,.41,height);
+ vec3 tint=mix(vec3(.36,.494,.704),vec3(1.,.785,.463),day);
+ sky+=tint*(.27+.64*sunset)*exp(-ray*3.8);
+ sky+=tint*.22*exp(-ray*13.);
+ sky=mix(sky,mix(vec3(.83,.91,1.),vec3(1.,.97,.814),day),1.-smoothstep(.023,.026,ray));
+ sky=mix(sky,mist*(.804+.201*silver),clouds*.94);
+ vec3 high=texture(hills,vec2(spin,.5)).rgb*.472;
+ float jag=(n(r.xz*2.8)-.5)*.018+(n(r.xz*7.16)-.5)*.007;
+ vec3 stone=mix(vec3(.05,.067,.127),vec3(.237,.318,.36),light);
+ for(int i=0;i<3;i++){
+  float edge=high[i]+jag*(.41+float(i)*.34);
+  float band=1.-smoothstep(edge-.0016,edge+.0009,r.y);
+  float margin=smoothstep(.006,.043,r.y);
+  float fold=n(r.xz*1.89+r.y*vec2(.51,.96));
+  sky=mix(sky,mix(haze,stone,.216+float(i)*.093+.19*fold),band*margin);
+ }
+ sky=mix(haze,sky,smoothstep(-.012,.018,r.y));
+ sky=mix(sky,water,smoothstep(.024,.204,-r.y));
+ o=vec4(floor(sky*160.+seed(gl_FragCoord.xy))/160.,1.);
+}`);
+const airSampler=gl.createSampler();
+for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.samplerParameteri(airSampler,key,gl.LINEAR);
+function showSky(view,light,sd){
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,rimTexture);ridgeLine();
+ const {p,u}=skyProgram;gl.useProgram(p);
+ const source=vNorm([sd[0],light?.165+sd[1]*(1-view.dusk*.89):.654,sd[2]]);
+ gl.uniform1i(u('paint'),2);gl.uniform1i(u('hills'),0);
+ gl.uniform1f(u('clock'),G.time);gl.uniform1f(u('light'),light);
+ gl.uniform1f(u('sunset'),view.dusk);
+ gl.uniform3fv(u('away'),view.ahead);
+ gl.uniform3fv(u('right'),view.right.map(t=>t*view.half*CW/CH));
+ gl.uniform3fv(u('up'),view.up.map(t=>t*view.half));
+ gl.uniform3fv(u('haze'),view.haze);gl.uniform3fv(u('sun'),source);
+ gl.bindSampler(2,airSampler);gl.depthMask(false);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.bindSampler(2,null);gl.depthMask(true);
+ gl.activeTexture(gl.TEXTURE5);
+ gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,CW,CH);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,smT);gl.useProgram(PM.p)
+}
+// The small travelling hands need very little detail at a distance.
+// The close grip has a real palm, four articulated fingers, and an
+// opposing thumb. Its local X axis is the centre line of the shaft.
+function fittedGrip(){
+ return tailor(patch=>{
+  contour(patch,[
+   [-.021,.017,-.021,.005,.73],[-.013,.039,-.038,.013,.783],
+   [.003,.044,-.044,.014,.952],[.024,.043,-.044,.018,.987],
+   [.038,.036,-.042,.024,.91],[.054,.029,-.039,.028,.79],
+   [.066,.028,-.032,.022,.667],[.071,.021,-.024,.011,.557]
+  ],22,3,(x,y,z,t,a,v,c,s)=>{
+   const knuckle=bell(y-.009,.016)*Math.cos((x+.01)*296.);
+   return [x-.003,y,z+.033-.024*ease((y-.029)/.043)+.0015*s*knuckle,
+    t*(.932+.092*knuckle-.172*(1-s)*.5)]
+  });
+  function curl(points,bends,reference=[1,0,0]){
+   const path=v=>drape(points,v);
+   patch(14,36,(u,v)=>{
+    const [x,y,z,r,t]=path(v);
+    const dir=vNorm(vSub(path(v+.001).slice(0,3),path(v-.001).slice(0,3)));
+    const zAxis=vNorm(vCross(reference,dir)),xAxis=vCross(dir,zAxis);
+    const crease=bends.reduce((s,a)=>s+bell(v-a,.019),0);
+    const a=u*TAU,X=Math.cos(a),Y=Math.sin(a);
+    const width=r*(1-.064*crease);
+    const off=xAxis.map((val,i)=>width*(val*X+zAxis[i]*Y));
+    return [x+off[0],y+off[1],z+off[2],t*(.838+.154*(1-Math.abs(X))-.296*crease)]
+   })
+  }
+  for(let i=0;i<4;i++){
+   const x=.031-.0207*i,r=[.0118,.0119,.0114,.0109][i];
+   const curlIn=.0017*i,short=i===3?.011:0;
+   curl([
+    [x,.016,.035,r*.67,.698],[x,.003,.036,r*1.08,1.052],
+    [x,-.012,.032,r,1.01],[x,-.025,.023,r*1.04,1.085],
+    [x,-.033,.01,r,.96],[x-.001,-.033,-.006,r,1.048],
+    [x-.003,-.026,-.021,r*.91,.94],[x-.004,-.014+short*.38,-.03,r*.966,.84],
+    [x-.004,.001-short*.5,-.032+curlIn,r*.849,.872],
+    [x-.005,.009-short*.644,-.029+curlIn,r*.586,.754],
+    [x-.005,.012-short*.691,-.027+curlIn,.0006,.718]
+   ],[.162,.445,.676])
+  }
+  curl([
+   [.008,.048,.011,.009,.699],[.021,.043,.007,.016,.91],
+   [.031,.034,-.002,.015,.987],[.039,.027,-.013,.014,1.036],
+   [.042,.02,-.026,.0133,.993],[.038,.014,-.036,.0129,.946],
+   [.03,.004,-.042,.012,.948],[.025,-.005,-.044,.0106,.911],
+   [.021,-.009,-.043,.006,.86],[.019,-.009,-.042,.0006,.78]
+  ],[.26,.54,.736])
+ })
+}
+const closeGrip=fittedGrip();
+const gloveCuff=tailor(patch=>contour(patch,[
+ [-.066,.021,-.022,.018,.659],[-.057,.034,-.034,.027,.733],
+ [-.038,.035,-.035,.03,.937],[-.027,.038,-.038,.032,.798],
+ [-.024,.041,-.041,.035,1.011],[-.016,.041,-.041,.035,.982],
+ [-.012,.039,-.039,.032,.681],[.003,.036,-.036,.029,.817],
+ [.013,.028,-.03,.024,.75],[.021,.017,-.019,.014,.64]
+],18,2));
+function handRig(view){
+ const kind=P.R?.k,shirt=P.armor[1],arms=P.armor[2],m=P.motion;
+ const t=G.time,guard=m?.guard??+P.guard;
+ const guardSide=m?.side||0,pose=attackPose(P,{sw:P.sw,side:P.side});
+ const hit=Math.sin(Math.PI*(P.blockTime||0)/.2);
+ const parry=P.deflection>0?Math.sin(Math.PI*(1-P.deflection/.315)):0;
+ const bash=P.shv>0?Math.sin(Math.PI*ease((.3-P.shv)/.26)):0;
+ const draw=P.archery?1:Math.max(m?.equip??+P.drawn,pose.power,guard,bash);
+ const bow=P.archery?bowPose(P):null;
+ const torch=burningTorch(),shield=shieldHeld(P)&&!P.arms,staff=kind==='spear'||kind==='bill';
+ const linked=arms==='mailarms',metal=arms==='pauldrons',leather=[.241,.121,.073];
+ const cloth=linked||shirt==='mail'?[.408,.462,.521]:shirt==='jack'?[.077,.221,.236]:
+  shirt==='harness'?[.323,.056,.044]:shirt==='gambeson'?[.434,.246,.093]:[.357,.246,.162];
+ const skin=complexions[P.look.skin];
+ const mix=(from,to,w)=>from.map((x,i)=>lerp(x,to[i],w));
+ const walk=(m?.stride||0)*(1-.81*(bow?.lift||0));
+ const bob=.017*walk*Math.sin(P.walk*2)+.005*Math.sin(t*2.43)-.006*fp.nod;
+ const sway=.023*walk*Math.cos(P.walk)-.006*fp.turn;
+ const down=-.531*(1-ease(draw))-.086*P.hurt;
+ const base=mul(mul(T(...view.eye),RY(fp.yaw)),RZ(fp.pitch));
+ function hand(side,pos,axis,closed=true,bending=.317,elbow=null){
+  // Establish a bend plane from the wrist and a pole below and outside
+  // each shoulder. The grip can travel across the centre on a backhand.
+  const pole=[.086,-.506,side*(.271+bending*.41)];
+  const preference=elbow?vSub(elbow,pos):
+   axis[1]>.346?[-1,-.058,.26*side]:[-.642,-.73,.323*side];
+  const palmSide=vNorm(vCross(axis,preference));
+  const up=vNorm(vCross(palmSide,axis));
+  const wrist=mul(base,[...axis,0,...up,0,...palmSide,0,...pos,1]);
+  const attach=vAlong(vAlong(pos,up,.047),palmSide,.015*side);
+  const y=vNorm(vSub(elbow||pole,attach));
+  const forearm=vAlong(attach,y,.293);
+  const z=vNorm(vCross(Math.abs(y[1])<.966?[0,1,0]:[1,0,0],y)),x=vNorm(vCross(y,z));
+  const fore=mul(base,[...x,0,...y,0,...z,0,...forearm,1]);
+  const socket=[-.131,-.489,.284*side];
+  const upper=mul(mul(base,shaftFrame(socket,forearm)),RZ(Math.PI*.5));
+  upperSleeve.add(mul(upper,S(1,hyp(...vSub(socket,forearm))/.321,1)),cloth,(linked?MAIL:CLOTH)|2);
+  const protect=arms==='splints';
+  lowerSleeve.add(protect?mul(fore,S(.9,1,.89)):fore,cloth,(linked?MAIL:CLOTH)|2);
+  if(protect){
+   const b=mul(fore,S(1,1,side));
+   wristSplints.leather.add(b,leather,TANNED|2);
+   wristSplints.iron.add(b,[.331,.376,.428],STEEL|2);
+   wristSplints.studs.add(b,brass,STEEL|2)
+  }else if(arms&&!linked)vambrace.add(fore,metal?steel:arms==='bracers'?oak:[.271,.317,.176],(metal?STEEL:TANNED)|2);
+  for(const [v,r] of [[-.243,.096],[-.079,.143]]){
+   trimRing.add(model(fore,[0,v,0],[r,.018,r*.9]),metal?bright:leather,(metal?STEEL:TANNED)|2)
+  }
+  const glove=arms&&arms!=='mailarms',material=glove?TANNED:FLESH;
+  const dye=glove?(arms==='guards'?[.467,.314,.188]:[.343,.18,.094]):skin;
+  gloveCuff.add(mul(fore,T(0,-.273,0)),dye,material|2);
+  (closed?closeGrip:restingPalm).add(mul(wrist,S(1,1,side)),dye,material|2);
+  return {wrist,forearm}
+ }
+ if(P.arms){
+  for(const q of [-1,1])hand(q,[.44,-.241+bob,.246*q+sway],[0,1,0],false);
+  joint.add(model(base,[.474,-.268+bob,sway],[.353,.345,.46]),IT[P.arms.k].c,HIDE|2);return
+ }
+ if(bow){
+  const {lift,pull,flight,nocked}=bow;
+  const u=(1-.84*lift);
+  const left=mix([.498,-.204,-.253],[.616+.117*pull,-.153+.042*pull,-.109],lift);
+  left[1]+=bob*u;left[2]+=sway*u;
+  const right=mix([.43,-.462,.324],[.48-.275*pull,-.147+.041*pull,.027+.105*pull],lift);
+  if(flight)right[2]+=.19*ease(flight/.116);
+  const grip=hand(-1,left,vNorm([0,1,Math.tan(-.66+.53*lift)]));
+  const fingers=hand(1,right,[0,1,0],nocked);
+  // The arrow follows the line of sight and the string stays on the fingers.
+  bowModel(grip.wrist,fingers.wrist,base,{...bow,pitch:fp.pitch-.072*(1-lift)},P.B.k);
+  return
+ }
+ const holding=!!P.R&&draw>.013;
+ const fist=!P.R;
+ const ready=staff?kind==='bill'?[.317,-.182,.245,-.492,.374,.063]:[.389,-.175,.234,-.128,.162,.021]:
+  kind==='longsword'?[.55,-.164,.106,.154,.676,.32]:
+  kind==='mace'||kind==='axe'||kind==='cudgel'?[.481,-.196,.265,.027,.878,.601]:
+  fist?[.389,-.145,.246,0,1,0]:kind==='knife'?[.452,-.142,.232,-.22,.425,.581]:
+  [.464,-.186,.297,.142,.783,.607];
+ let sword=mix(ready,staff?[.381,-.174,.232,-.88,.372,.46]:
+  shield?[.452,-.164,.31,.118,.919,.398]:[.402,-.104,.267,-.933,.475,.33],guard);
+ if(parry)sword=mix(sword,[.523,-.113,.226,-.74+.633*P.deflectSide,.378,.83],parry);
+ if(pose.power){
+  const cut=P.cut;
+  // The same contact phase and edge direction as the world blade, with
+  // the wind-up kept just inside the horizontal field of view.
+  if(cut.guided){
+   const sample=dir=>bladePose(dir,pose.u,kind);
+   let path=sample(cut.dir);
+   if(cut.change>0)path=mix(path,sample(cut.previous),ease(cut.change/.115));
+   if(cut.contact&&cut.blocked)path=mix(bladePose(cut.dir,cut.contact,kind),bladePose(cut.dir,.26,kind),.41*ease((pose.u-cut.contact)/.133));
+   const v=pose.thrust?1:.89;
+   path[0]=.381+.433*path[0];path[1]=.638*(path[1]-.51)-.022;
+   path[2]=.686*path[2];path[3]*=v;
+   if(pose.overhead){path[1]=Math.min(.148,path[1]);path[4]=Math.min(1.519,path[4])}
+   sword=mix(sword,path,pose.power)
+  }else{
+   sword=mix(sword,[.378+.37*pose.strike,-.16+.114*pose.strike,.325-.3*pose.strike,0,1,0],pose.power)
+  }
+ }
+ if(P.throwing){
+  const t=P.throwing.t;
+  const wind=ease(t/.18),send=ease((t-.17)/.131);
+  const throwHand=mix([.312,-.21,.284,.327,.46,0],[.365,.103,.348,.089,1.247,0],wind);
+  sword=mix(sword,mix(throwHand,[.773,-.063,.046,-.016,.052,.086],send),1-ease((t-.341)/.202))
+ }
+ sword[1]+=bob+down-.016*hit;sword[2]+=sway;
+ const rot=mul(mul(RY(sword[3]),RZ(sword[4])),RX(sword[5])),axis=rot.slice(0,3);
+ const grip=mul(base,mul(T(...sword.slice(0,3)),rot));
+ if(draw>.013||P.throwing){
+  const tossing=P.throwing&&P.throwing.t<.489;
+  hand(1,sword.slice(0,3),axis,!tossing||P.throwing.t<releaseAt);
+  if(tossing){
+   if(P.throwing.t<releaseAt)knifeModel(mul(grip,T(.061,0,0)))
+  }else if(holding)weapon(grip,P.R,false)
+ }
+ if(IT[kind]?.two&&holding){
+  hand(-1,vAlong(sword.slice(0,3),axis,kind==='bill'?.373:-.178),axis);return
+ }
+ if(torch||P.L&&draw>.013){
+  const point=[.598,.007+bob-(torch?.218:.26),-.381+sway],r=mul(RY(-.145),RZ(torch?1.129:.63));
+  hand(-1,point,r.slice(0,3));
+  weapon(mul(base,mul(T(...point),r)),P.L,torch);return
+ }
+ if(draw<=.013)return;
+ if(!shield){
+  const ready=[.365,-.231+bob+down,-.231+sway];
+  hand(-1,mix(ready,[.73,-.095,-.055],bash),[0,1,0],fist||bash>0);
+  return
+ }
+ const block=Math.max(guard,parry*.83);
+ const centre=[.341+.12*block+.292*bash-.042*hit,
+  -.448+down+bob+.176*block+.276*bash+.016*parry-.037*hit,
+  -.447+sway+.134*block+.269*bash+.037*guardSide*block];
+ const twist=-.923+.656*block+.833*bash+.113*hit;
+ const along=[-Math.sin(twist),0,Math.cos(twist)];
+ const wrist=vAlong(centre,along,.17);
+ const frame=mul(mul(base,T(...centre)),RY(twist));
+ const mount=mul(frame,T(.119,0,0));
+ // The hand is forward of the elbow. The two loops are aligned to the
+ // forearm rather than an item hovering off the knuckles.
+ hand(-1,wrist,[0,1,0],true,.489,vAlong(centre,along,-.177));
+ drawShield(mount,false,shieldKind(P));
+ const round=shieldKind(P)==='targe';
+ if(!round){
+  const kite=shieldKind(P)==='kite',back=kite?kitePlate:shieldPlate;
+  back.add(model(mount,[-.014,kite?-.095:0,0],[.084,kite?.959:.663,kite?.539:.544]),[.387,.209,.097],WOOD|2);
+  for(const j of [-1,1]){
+   const len=j===1?.437:kite?.352:.389;
+   dB.add(model(mount,[-.055,.168*j,0],[.018,.049,len]),[.261,.135,.067],WOOD|2);
+   for(const q of [-1,1]){
+    const point=[-.068,.168*j,q*(len*.5-.026)];
+    band.add(mul(mul(mount,T(...point)),mul(RZ(-Math.PI/2),S(.03,.014,.03))),iron,2);
+    joint.add(model(mount,[-.076,point[1],point[2]],[.019,.021,.021]),gilt,2)
+   }
+  }
+ }else{
+  const hub=mul(mount,RZ(-Math.PI/2));
+  band.add(model(hub,[0,-.029,0],[.457,.031,.457]),timber,WOOD|2);
+  for(let i=0;i<10;i++){
+   const a=TAU*i/10;
+   joint.add(model(hub,[Math.cos(a)*.209,-.047,Math.sin(a)*.209],[.022,.016,.022]),gilt,2)
+  }
+ }
+ for(const z of [-.099,.093]){
+  const loop=mul(mul(frame,T(0,0,z)),RX(Math.PI/2));
+  trimRing.add(mul(loop,S(.179,.044,.164)),leather,TANNED|2);
+  dB.add(model(frame,[.081,0,z],[.038,.146,.049]),leather,TANNED|2);
+  joint.add(model(frame,[.039,.064,z],[.022,.024,.025]),brass,STEEL|2)
+ }
+}
+function heldGear(view){
+ for(const b of handModels.values())b.k=0;
+ handPass=true;
+ try{onFoot(P,()=>handRig(view))}finally{handPass=false}
+}
+function drawHeldGear(U){
+ gl.uniform1i(U('sight'),2);
+ gl.depthRange(0,.412);
+ for(const [source,b] of handModels){
+  if(source===halos)continue;
+  b.up();b.draw()
+ }
+ const glow=handModels.get(halos);
+ if(glow?.k){
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
+  glow.up();glow.draw();gl.depthMask(true);gl.disable(gl.BLEND)
+ }
+ gl.depthRange(0,1);gl.uniform1i(U('sight'),0)
+}
+// Positive camera Z is forward. The first two rows match viewM's
+// right/up convention, but W now increases with distance from the eye.
+const eyeNear=.043,eyeFar=52;
+function eyeHeight(){
+ const f=P.motion,step=f?.stride||0;
+ const walk=.014*step*Math.sin(P.walk*2+.77);
+ const seat=ease(seatFraction()),rock=mount?.ridden?gait(mount).lift*.345:0;
+ const stature=(1.662-.298*(f?.bend??P.crouch))*figures[P.look.body][1];
+ return P.y+stature+(houseAt(P.x,P.z)?.081:.006)+walk+.686*seat+rock
+}
+function playerLens(aspect){
+ const c=Math.cos(fp.yaw),s=Math.sin(fp.yaw),u=Math.cos(fp.pitch),v=Math.sin(fp.pitch);
+ const right=[-s,0,c],up=[-v*c,u,-v*s],ahead=[c*u,v,s*u];
+ const eye=[P.x,eyeHeight(),P.z];
+ const half=Math.max(.652,.585/aspect)*(P.nock?1-.129*drawPower():1);
+ const n=eyeNear,F=eyeFar,k=(F+n)/(F-n);
+ const dot=a=>eye[0]*a[0]+eye[1]*a[1]+eye[2]*a[2];
+ const vp=[];
+ for(let i=0;i<3;i++)vp.push(right[i]/half/aspect,up[i]/half,ahead[i]*k,ahead[i]);
+ vp.push(-dot(right)/half/aspect,-dot(up)/half,-dot(ahead)*k-2*F*n/(F-n),-dot(ahead));
+ const dusk=1-ease(Math.min(Math.abs(G.h-6.939),Math.abs(G.h-17.919))/1.88),day=dayl();
+ const haze=[lerp(.089,.727,day)+.166*dusk,lerp(.121,.772,day)+.052*dusk,lerp(.19,.774,day)-.063*dusk];
+ return fp.view={vp,eye,right,up,ahead,half,haze,dusk}
+}
 const finishF=gl.createFramebuffer(),finishColor=gl.createTexture(),finishDepth=gl.createTexture();
 const finishProgram=prog(`#version 300 es
 out vec2 co;
@@ -13057,13 +13744,15 @@ in vec2 co;
 out vec4 o;
 uniform vec2 px;
 uniform sampler2D frame,depth;
-uniform float span;
+uniform float span,nearPlane;
+float metres(float d){return nearPlane/(1.-d*(1.-nearPlane/52.));}
 float lum(vec3 c){return dot(c,vec3(.27,.619,.111));}
 float noise(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){
  vec3 c=texture(frame,co).rgb;
  float bright=lum(c),luma=0.,ao=0.,focus=texture(depth,co).r;
  float rad=max(1.,.031/px.y/span);
+ if(nearPlane>0.)rad=clamp(.017/px.y/metres(focus),1.,11.);
  vec3 blur=vec3(0.);
  for(int i=0;i<8;i++){
   float a=float(i)*.785398;
@@ -13071,7 +13760,8 @@ void main(){
   vec3 tap=texture(frame,co+d*.826).rgb;
   blur+=tap*.125;
   luma+=abs(bright-lum(tap))*.125;
-  float s=99.*(focus-texture(depth,co+d*rad*(mod(float(i),2.)+1.)).r);
+  float sampleZ=texture(depth,co+d*rad*(mod(float(i),2.)+1.)).r;
+  float s=nearPlane>0.?metres(focus)-metres(sampleZ):99.*(focus-sampleZ);
   ao+=smoothstep(.017,.116,s)*(1.-smoothstep(.21,.612,s))*.125;
  }
  c=mix(c,blur,.057+.414*smoothstep(.051,.23,luma));
@@ -13101,11 +13791,14 @@ function finishImage(span){
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,finishColor);gl.uniform1i(u('frame'),0);
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,finishDepth);gl.uniform1i(u('depth'),1);
  gl.uniform1f(u('span'),span);
+ gl.uniform1f(u('nearPlane'),firstPerson()?eyeNear:0);
  gl.uniform2f(u('px'),1/CW,1/CH);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null);
  gl.enable(gl.DEPTH_TEST)
 }
 function render(){
+ if(fp.captured&&(!firstPerson()||!fieldInput()))freePointer();
+ if(!firstPerson()||!fieldInput())html('gaze','');
  if(studioFrame)return;
  if(studio)return sketchStudio();
  if(chart?.globe)return showRelief(chart.globe);
@@ -13129,8 +13822,11 @@ function render(){
   VP[12]+=VP[0]*(cam.x-P.x)+VP[8]*(cam.z-P.z)-panelFraction();
   VP[13]+=VP[1]*(cam.x-P.x)+VP[9]*(cam.z-P.z)+VP[5]*.253*P.y
  }
- sampleGround(hyp(vs*asp,vs/sp));
- scenery(hyp(vs*asp,vs/sp));
+ const eyes=firstPerson()?playerLens(asp):null;
+ if(eyes)VP=eyes.vp;
+ const radius=eyes?36:hyp(vs*asp,vs/sp);
+ sampleGround(radius);
+ scenery(radius);
  bootContacts=[];
  for(const b of actors)b.k=0;dB.k=pB.k=0;const H=houseAt(P.x,P.z);
  if(!surfacePatch)dB.add(box(W/2,-.05,W/2,W,.1,W),[.4,.4,.25],4);
@@ -13170,12 +13866,13 @@ function render(){
  if(!below&&hyp(P.x-trainer.x,P.z-trainer.z)<30)drawTrainer();drawKnives();drawFlights();
  if(area==='vale'&&hyp(P.x-reeve.x,P.z-reeve.z)<30)human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
  for(const v of people)if(hyp(v.x-P.x,v.z-P.z)<21&&los(P.x,P.z,v.x,v.z))human(v,{legs:[.28,.219,.175],tun:v.coat,hood:v.hood,sack:v.bundle?6:0,lean:v.prisoner&&!v.escaping?.136:0});
- if(!portraitBout||meet.phase==='result'&&meet.won)human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:burningTorch(),busy:P.chan||P.row,lean:P.row?.5:0});
+ if(!portraitBout||meet.phase==='result'&&meet.won)human(P,{crouch:P.crouch,limp:P.hp<45,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length>4?P.sack.length:0,blood:P.hp<30?4:P.hp<55?3:P.hp<80?1:0,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard,shv:P.shv,lit:burningTorch()&&!eyes,busy:P.chan||P.row,lean:P.row?.5:0});
  for(const q of E)if(q.vis>.35&&(!portraitBout||meet.phase==='entry'||!meet.won)){human({...q,R:mk(weaponOf(q))},{legs:q.k=='looter'?[.3,.25,.2]:[.25,.22,.22],tun:q.k=='looter'?[.42,.35,.2]:[.45,.17,.13],hood:q.k=='looter'?[.3,.27,.2]:[.33,.14,.12],side:mir(q.wind||q.str>0?q.side:q.gs),wind:q.wind,str:q.str,guard:!q.archery&&['fight','wary'].includes(q.st),blood:q.hp<30?3:q.hp<60&&q.k!='looter'?1:0,limp:q.hp<30,sw:0,shv:0,lean:q.stag>0?-.3:0});
-  if(!portraitBout&&!q.archery&&!trainer.drill&&q.st=='fight'&&hyp(q.x-P.x,q.z-P.z)<6){if(q.wind)mark(P,q,q.side,[1,.25,.12],1);else if(q.stag<=0)mark(P,q,q.gs,[.75,.75,.7]);}}
- if(P.guard&&P.lock){const l=P.lock,a=Math.atan2(l.z-P.z,l.x-P.x);const far={x:P.x-Math.cos(a),z:P.z-Math.sin(a)};mark(far,P,P.side,[.95,.72,.3],P.gT<.28)}
+  if(!eyes&&!portraitBout&&!q.archery&&!trainer.drill&&q.st=='fight'&&hyp(q.x-P.x,q.z-P.z)<6){if(q.wind)mark(P,q,q.side,[1,.25,.12],1);else if(q.stag<=0)mark(P,q,q.gs,[.75,.75,.7]);}}
+ if(!eyes&&P.guard&&P.lock){const l=P.lock,a=Math.atan2(l.z-P.z,l.x-P.x);const far={x:P.x-Math.cos(a),z:P.z-Math.sin(a)};mark(far,P,P.side,[.95,.72,.3],P.gT<.28)}
  if(P.listen)for(const r of rings)if(r.src!='P'){const d=hyp(r.x-P.x,r.z-P.z);if(d<18){const k=r.t/.9*2+.3;for(let i=0;i<14;i++){const a=i/14*TAU;dB.add(box(r.x+Math.cos(a)*k,.3,r.z+Math.sin(a)*k,.07,.07,.25,a),[.95,.85,.6].map(v=>v*(1-r.t*.8)),8)}}}
  for(const p of parts)pB.add(box(p.x,p.y,p.z,p.s,p.s,p.s,p.t*3),p.c,p.f||2);
+ if(eyes)heldGear(eyes);
  fire.up();halos.up();for(const b of actors)b.up();dB.up();pB.up();
  // light
  const dl=dayl(),ang=lerp(-1,1,clamp((G.h-6)/13,0,1)),sd=(v=>{const l=hyp(...v);return v.map(q=>q/l)})(dl>0?[ang*-1.1,.95,.55]:[.5,1,-.4]),warm=clamp(1-Math.abs(dl-.4)*2.2,0,1);
@@ -13199,23 +13896,29 @@ function render(){
  if(nearHearth||torchLight)gatherCasters();
  if(nearHearth)castPoint(hearthLight,0);
  if(torchLight)castPoint(torchLight,1);
- beginFinish();gl.viewport(0,0,CW,CH);gl.clearColor(.1*dl+.03,.1*dl+.03,.08*dl+.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ beginFinish();gl.viewport(0,0,CW,CH);if(eyes)gl.clearColor(...(below?[.016,.019,.035]:eyes.haze),1);else gl.clearColor(.1*dl+.03,.1*dl+.03,.08*dl+.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const U=n=>PM.u(n);gl.useProgram(PM.p);gl.uniformMatrix4fv(U('vp'),false,VP);gl.uniformMatrix4fv(U('lp'),false,LP);gl.uniform1f(U('time'),G.time);gl.uniform2f(U('focus'),P.x,P.z);gl.uniform3fv(U('sd'),sd);gl.uniform3fv(U('sc'),sc);gl.uniform3fv(U('ac'),ac);
  bindSlope(U);
  const pz=.5+.5*(VP[2]*P.x+VP[6]*(.9+P.y)+VP[10]*P.z+VP[14]),px=VP[0]*P.x+VP[4]*(.9+P.y)+VP[8]*P.z+VP[12],py=VP[1]*P.x+VP[5]*(.9+P.y)+VP[9]*P.z+VP[13];gl.uniform3f(U('hole'),px,py,pz);gl.uniform1f(U('worldSize'),W);gl.uniform1i(U('below'),below?1:0);
  gl.uniform1f(U('holeR'),H?.62:below?Math.max(.57,2.45/vs):Math.max(.28,1.32/vs));H?gl.uniform4f(U('hr'),H.x-.927,H.z-.927,H.x+H.w+.927,H.z+H.d+.927):gl.uniform4f(U('hr'),0,0,0,0);gl.uniform2f(U('nw'),H?(Math.cos(cam.yaw)>0?H.x+H.w:H.x):-99,H?(Math.sin(cam.yaw)>0?H.z+H.d:H.z):-99);gl.uniform1f(U('asp'),asp);gl.uniform2f(U('res'),CW,CH);gl.uniform1f(U('snow'),snowAmt());gl.uniform1i(U('nl'),nl);
  gl.uniform4fv(U('lt[0]'),L.flatMap(l=>l.slice(0,4)));gl.uniform3fv(U('lc[0]'),L.flatMap(l=>l.slice(4)));
  bindTextures(U,nearHearth,!!torchLight);
+ if(eyes){
+  gl.uniform1i(U('sight'),1);
+  gl.uniform3fv(U('eyePoint'),eyes.eye);
+  gl.uniform3fv(U('horizonTint'),eyes.haze)
+ }
  const count=Math.min(16,bootContacts.length);
  gl.uniform1i(U('contactCount'),count);
  if(count)gl.uniform4fv(U('footprints[0]'),bootContacts.slice(0,count).flat());
  bootContacts=null;
+ if(eyes&&!below)showSky(eyes,dl,sd);
  if(surfacePatch)surfacePatch.draw();
- for(const h of houses)if(h!==H&&onScene(h)){h.roof.draw();h.gable.draw()}sRound.draw();sGem.draw();sLeaf.draw();sGrass.draw();drawActors();sC.draw();sB.draw();dB.draw();fire.draw();pB.draw();
+ for(const h of houses)if((eyes||h!==H)&&onScene(h)){h.roof.draw();h.gable.draw()}sRound.draw();sGem.draw();sLeaf.draw();sGrass.draw();drawActors();sC.draw();sB.draw();dB.draw();fire.draw();pB.draw();
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  halos.draw();
  gl.depthMask(true);gl.disable(gl.BLEND);
- transparentScenery(U,H);
+ if(eyes)drawHeldGear(U);else transparentScenery(U,H);
  finishImage(vs);
  gl.bindTexture(gl.TEXTURE_2D,null);if(P.inspect)armorSheet();else hud()}
 // Keep only nearby vegetation in the instanced passes. Round the centre
@@ -13453,7 +14156,10 @@ function vergesInView(x,z,r){
 }
 function scenery(radius,focus=P){
  const x=Math.round(focus.x/4)*4,z=Math.round(focus.z/4)*4;
- const r=Math.ceil(radius/4)*4+12,key=[x,z,r,+(focus===P)].join('/');
+ const looking=focus===P&&firstPerson();
+ const sector=looking?Math.round(fp.yaw/(Math.PI/8)):0;
+ const r=Math.ceil(radius/4)*4+12,key=[x,z,r,+(focus===P),looking?sector:''].join('/');
+ const forwardX=Math.cos(sector*Math.PI/8),forwardZ=Math.sin(sector*Math.PI/8);
  if(sceneryKey===key)return;
  sceneryKey=key;
  const groups=focus===P||studio?vergesInView(x,z,r):[];
@@ -13475,6 +14181,19 @@ function scenery(radius,focus=P){
     k+=20
    }
   }
+   if(looking){
+    // The player can turn through the whole sector without rebuilding.
+    // Retain a band behind the camera for long shadows and nearby fires.
+    const a=b.visible,grass=b===sGrass,margin=grass?5:17;
+    let count=0;
+    for(let i=0;i<k;i+=20){
+     const dx=a[i+12]-x,dz=a[i+14]-z;
+     const extent=grass?1:Math.abs(a[i])+Math.abs(a[i+4])+Math.abs(a[i+8])+Math.abs(a[i+2])+Math.abs(a[i+6])+Math.abs(a[i+10]);
+     if(dx*dx+dz*dz>(45+extent)**2||dx*forwardX+dz*forwardZ<-.212*hyp(dx,dz)-margin-extent)continue;
+     if(count!==i)a.copyWithin(count,i,i+20);count+=20
+    }
+    k=count
+   }
    if(b===sGrass){
     // Reuse the seeded plants from the landscape builder, but give each
     // species a different spread, growing habit and flowering frequency.
@@ -13506,13 +14225,21 @@ function scenery(radius,focus=P){
 }
 let zoom=1;
 addEventListener('wheel',e=>{
- if(!studio&&!choosing&&mode==='play'&&!shop&&!chart&&!P.inspect&&!awheel&&!bwheel&&!P.row)zoom=clamp(zoom*Math.exp(Math.sign(e.deltaY)*.115),.55,1.6)
+ if(!firstPerson()&&!studio&&!choosing&&mode==='play'&&!shop&&!chart&&!P.inspect&&!awheel&&!bwheel&&!P.row)zoom=clamp(zoom*Math.exp(Math.sign(e.deltaY)*.115),.55,1.6)
 });
 const mir=s=>s=='L'?'R':s=='R'?'L':'H';
 
 /* ---------- hud ---------- */
 const memo={};const html=(id,h)=>{if(memo[id]!==h){memo[id]=h;$(id).innerHTML=h}};
-const put=(id,x,y,z,ay=-1)=>{const[a,b]=proj(x,y,z);const el=$(id),w=el.offsetWidth/2;el.style.transform=`translate(${clamp(a,w+8,innerWidth-w-8)}px,${Math.max(b,ay===-1?el.offsetHeight+8:60)}px) translate(-50%,${ay*100}%)`};
+const put=(id,x,y,z,ay=-1)=>{
+ const el=$(id),w=el.offsetWidth/2;
+ let [a,b]=proj(x,y,z);
+ if(firstPerson()){
+  a=innerWidth*.5;
+  b=innerHeight*(id==='wheel'?.5:id==='row'?.69:.752)
+ }
+ el.style.transform=`translate(${clamp(a,w+8,innerWidth-w-8)}px,${Math.max(b,ay===-1?el.offsetHeight+8:60)}px) translate(-50%,${ay*100}%)`
+};
 function timingBar(e){
  const span=e.windSpan||.82;
  return '<div class="timing'+(e.wind<=parrySpan()?' now':'')+'" style="--limit:'+100*(1-parrySpan()/span)+'%"><i style="left:'+100*(1-e.wind/span)+'%"></i></div>'
@@ -13521,7 +14248,7 @@ function bowSight(){
  if(!P.archery||P.inspect||!P.bowAim||bwheel)return '';
  const {target,yaw}=P.bowAim;
  const power=drawPower(),r=target?32:22;
- const [x,y]=target?proj(target.x,(target.y||0)+1.23,target.z):I.dev==='kb'&&Mo.moved?[Mo.x,Mo.y]:proj(P.x+Math.cos(yaw)*4,1.25+P.y,P.z+Math.sin(yaw)*4);
+ const [x,y]=firstPerson()?[innerWidth*.5,innerHeight*.5]:target?proj(target.x,(target.y||0)+1.23,target.z):I.dev==='kb'&&Mo.moved?[Mo.x,Mo.y]:proj(P.x+Math.cos(yaw)*4,1.25+P.y,P.z+Math.sin(yaw)*4);
  const distance=target?hyp(target.x-P.x,target.z-P.z):0;
  const out=target&&distance>4+power*(IT[P.B.k].bow.range-4);
  const radius=Math.round(r+(P.nock?16*(1-power):0));
@@ -13577,7 +14304,7 @@ function duelHud(){
    (cue?'<span class="'+(e.wind||e.nock?'warning':'opening')+'">'+cue+'</span>':'')+'</div>'
  }
  if(r?.t>0){
-  const [x,y]=proj(r.e.x,2.36+(r.e.y||0),r.e.z);
+  const [x,y]=firstPerson()?[innerWidth*.5,innerHeight*.394]:proj(r.e.x,2.36+(r.e.y||0),r.e.z);
   line+='<div class="contact" style="left:'+x+'px;top:'+(y+r.t*38-22)+'px;opacity:'+Math.min(1,r.t*5)+'">'+r.label+'</div>'
  }
  html('duel',line+bowThreats()+bowSight())
@@ -13586,7 +14313,7 @@ const keycap=k=>'<kbd>'+k+'</kbd>';
 const hourName=()=>G.h<5.5?'Deep night':G.h<8?'First light':G.h<11.5?'Morning':G.h<13.5?'Midday':G.h<17?'Afternoon':G.h<19.5?'Dusk':'Night';
 // The red tip follows north on the projected ground, including camera pitch.
 function watchFace(){
- const a=cam.yaw,north=90-Math.round(Math.atan2(Math.sin(a)*Math.sin(pitchAngle()),Math.cos(a))*180/Math.PI);
+ const a=fieldAngle(),north=90-Math.round(Math.atan2(Math.sin(a)*(firstPerson()?1:Math.sin(pitchAngle())),Math.cos(a))*180/Math.PI);
  const sky=night()?'<path fill="#e3ecf3" d="M33 22 A11.6 11.6 0 1 0 43 37 Q27 40 33 22Z"/><path d="M39 22 40 26 44 27 40 28 39 32 38 28 34 27 38 26Z" fill="#9dafc3"/>':
   '<g fill="url(#inv-gold)"><path d="M32 17 35 25 42 22 39 29 47 32 39 35 42 42 35 39 32 47 29 39 22 42 25 35 17 32 25 29 22 22 29 25Z"/><circle cx="32" cy="32" r="7.5" fill="#fdd38a" stroke="#643414"/></g>';
  return '<svg class="watch" viewBox="0 0 64 64" fill="none" aria-hidden="true">'+
@@ -13662,7 +14389,13 @@ function drawTravelUI(play){
    (P.y>.28?(P.y>=deckH-.01?' · Battlements':' · Stairs'):'')+'</small></div>':'');
  html('carry',shown?beltHud():'')
 }
-function hud(){if(meet){listsHud();return}duelHud();const play=mode=='play';
+function sightHud(){
+ if(!firstPerson()||!fieldInput()||awheel||bwheel)return html('gaze','');
+ const prompt=!fp.captured&&!fp.fallback&&I.dev==='kb';
+ html('gaze',(P.archery?'':'<i class="dot"></i>')+(prompt?
+  '<span class="lookHint">Click to look around &nbsp; · &nbsp; <b>P</b> Isometric</span>':''))
+}
+function hud(){sightHud();if(meet){listsHud();return}duelHud();const play=mode=='play';
  pinHud(play);
  cv.style.cursor=play&&I.dev==='kb'&&P.drawn?(P.archery&&P.nock?'none':'crosshair'):'default';
  drawTravelUI(play);
@@ -13674,7 +14407,7 @@ function hud(){if(meet){listsHud();return}duelHud();const play=mode=='play';
  const selected=P.belt[P.ws];
  $('toast').style.visibility=bwheel||P.row||!play?'hidden':'visible';
  html('beltInfo',play&&bwheel&&selected?'<b>'+IT[selected.k].n+'</b> &nbsp;'+gearHint(selected)+' &nbsp; '+g('y')+'Stow':'');
- $('says').innerHTML=play?says.filter(s=>s.e===P||hyp(s.e.x-P.x,s.e.z-P.z)<14).map(s=>{const[a,b]=proj(s.e.x,2.6+(s.e.y||0),s.e.z);return`<div class="lab" style="transform:translate(${clamp(a,130,innerWidth-130)}px,${clamp(b,50,innerHeight-60)}px) translate(-50%,-100%)">${s.t}</div>`}).join(''):'';
+ $('says').innerHTML=play?says.filter(s=>s.e===P||hyp(s.e.x-P.x,s.e.z-P.z)<14).map(s=>{let[a,b]=proj(s.e.x,(firstPerson()?1.961:2.6)+(s.e.y||0),s.e.z);if(firstPerson()){if(s.e===P||a<0||a>innerWidth){a=innerWidth*.5;b=innerHeight*.666}else b=clamp(b,innerHeight*.19,innerHeight*.732)}return`<div class="lab" style="transform:translate(${clamp(a,130,innerWidth-130)}px,${clamp(b,50,innerHeight-60)}px) translate(-50%,-100%)">${s.t}</div>`}).join(''):'';
  const hurt=clamp((45-P.hp)/45+P.hurt,0,1);
  $('vig').style.background='radial-gradient(ellipse at center,transparent 45%,rgba(90,10,5,'+hurt*.7+') 110%)'+(G.sleep?',linear-gradient(#0009,#0009)':'')
 }
@@ -14682,6 +15415,7 @@ function loadGame(s){
  Object.assign(cam,{x:P.x,z:P.z,yaw:data.angle,ty:data.angle,s:(below?4.64:houseAt(P.x,P.z)?3.57:5.45)*zoom});
  Mo.moved=false;Mo.b={};helpOpen=false;I.pre=I.now;aUsed=1;
  saveNotice='';lastSave=G.time;carryT=4;
+ if(fp.enabled)resetGaze();
  setMode('play');announce(district[area],'Day '+G.day+' · Journey resumed')
 }
 function saveLabel(s){
@@ -14725,7 +15459,7 @@ function controls(){
  const pad=I.dev==='pad',k=GL[I.dev];
  const pages=[
   ['On the road',[
-   [k.mv,pad?'Move · tilt gently to sneak':'Move and turn toward travel'],
+   [k.mv,fp.enabled?'Move relative to your view':pad?'Move · tilt gently to sneak':'Move and turn toward travel'],
    ...pad?[]:[['Shift','Walk quietly']],
    [k.a,'Interact · hold for choices'],
    [k.l3,'Crouch or stand'],
@@ -14737,7 +15471,7 @@ function controls(){
   ]],
   ['In a fight',[
    [k.back,'Draw or sheathe'],
-   [k.aim,'Face your target while armed'],
+   [k.aim,'Look around · aim while armed'],
    [k.rt,'Strike · hold to aim a cut'],
    [k.lt,'Tap to parry · hold to guard'],
    [pad?k.rb:'E or R','Shield bash or shove'],
@@ -14752,7 +15486,8 @@ function controls(){
    [k.lb,pad?'Hold and aim to select':'Hold and point to select'],
    [k.lb+' + '+k.y,'Stow a belt item'],
    [pad?'D-pad ←':'L / 2',pad?'Lantern or torch':'Lantern / Hand torch'],
-   [k.right,'Turn camera'],
+   [pad?'LB + R3':'P','First person / isometric'],
+   [k.right,'Turn view · level eyes in first person'],
    ...pad?[[k.start,'Pause the game'],['LB + Start','Choose map or journal']]:
      [['Wheel','Zoom · click to turn'],['1','Health and current lead'],['F8','Hide or show the interface']]
   ]]
@@ -14771,10 +15506,11 @@ let menuKey='',helpOpen=false;
 $('menu').addEventListener('click',e=>{
  const btn=e.target.closest('button');
  if(!btn)return;
+ if(btn.dataset.camera){I.dev='kb';audio();playInView();return}
  if(btn.dataset.prefs)return togglePrefs(true);
  if(btn.dataset.save)return menuAction(btn.dataset.save);
  if(btn.classList.contains('guide')){helpOpen=!helpOpen;drawMenu()}
- else if(btn.classList.contains('go')){audio();startGame()}
+ else if(btn.classList.contains('go')){audio();startGame();if(fp.enabled&&I.dev==='kb')takePointer()}
 });
 function startGame(fresh=false){
  if(G.over>0)return;
@@ -14788,6 +15524,7 @@ function moreMenus(paused=false){
  const shortcut=k=>paused?'<span class="key">'+k+'</span>':'';
  return '<nav class="extras"><button class="guide">'+shortcut(pad?'D-pad →':'F1')+'Controls</button>'+
   '<button data-prefs="1">'+shortcut(pad?'R3':'O')+'Display &amp; sound</button>'+
+  (pad?'':'<button data-camera="1" title="Switch perspective (P)">'+shortcut('P')+(fp.enabled?'Isometric':'First person')+'</button>')+
   '<button data-editor title="F2">'+shortcut('F2')+'World editor</button></nav>'
 }
 function drawMenu(){
@@ -14836,6 +15573,7 @@ function tick(dt){
  if(studioFrame)return;
  if(studio)return editorTick(dt);
  readInput(dt);
+ pollGaze(dt);
  if(AC)hearCountry();
  if(choosing){
   navigatePrefs();
@@ -15601,6 +16339,7 @@ if(!workshopPage&&(openingView==='figure'||openingView==='face')){
   P.inspect.yaw=.489
  }
 }
+if(!workshopPage&&openingView==='first')playInView(false);
 // test hooks
 window.T_={get P(){return P},get E(){return E},set E(v){E=v},get G(){return G},get mode(){return mode},I,cam,get tgt(){return tgt},get houses(){return houses},get cont(){return cont},get doors(){return doors},get hearth(){return hearth},get pile(){return pile},get stacks(){return stacks},get ground(){return ground},opts,free,path,spawn,mk,run(s,f){manual=true;for(let i=0;i<s*30;i++){f&&f(i/30);tick(1/30)}render()},live(){manual=false}};
 </script>
