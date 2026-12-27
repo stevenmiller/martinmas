@@ -203,7 +203,8 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
  #outfit .actions .mobileView{display:block}
 }
 #outfit .well:is([data-key="C"],[data-key="B"]) .caption{font-size:2.2cqw}
-#outfit .stats{gap:1.5cqw;font-size:2.67cqw}
+#outfit .stats{top:9.97cqw;gap:1.35cqw;font-size:2.54cqw}
+#outfit .mobility{position:absolute;top:13.43cqw;width:100%;text-align:center;color:#ffd388;font:normal 2.58cqw/1.1 Georgia;white-space:nowrap}
 #outfit .stats .funds{color:#f3cc88}
 </style>
 </head>
@@ -231,32 +232,32 @@ const kits={
  looter:['cap','gambeson','bracers','wraps'],
  deserter:['helm','harness','pauldrons','greaves']
 };
-function armorPiece(slot,n,def,color){
+function armorPiece(slot,n,def,color,kg){
  const paths=[
   ['M5 16Q5 4 16 3Q27 4 27 16L24 27 18 29 18 16H10L12 26 7 24Z','M3 15H29M16 4V23'],
   ['M4 8 11 3Q16 10 21 3L28 8 24 16 26 28 16 30 6 28 8 16Z','M7 19H25M8 22H24M10 6 21 17'],
   ['M4 14Q6 2 16 3Q26 4 28 14L24 21 26 26 16 30 8 24 9 19Z','M5 14Q16 19 27 14M9 20 16 23 24 20'],
   ['M7 4 15 3 14 16 12 24 14 28 2 28 7 22 6 12ZM17 3 25 4 26 12 25 22 30 28 18 28 20 24 18 16Z','M6 12H14M18 12H26M7 21H12M20 21H25']
  ][slot];
- return {slot,n,def,c:[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255),s:'<path d="'+paths[0]+'" fill="'+color+'" stroke="#321f1a"/><path d="'+paths[1]+'" stroke="#ffdaa0" stroke-width="1.7" fill="none"/>'}
+ return {slot,n,def,kg,c:[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255),s:'<path d="'+paths[0]+'" fill="'+color+'" stroke="#321f1a"/><path d="'+paths[1]+'" stroke="#ffdaa0" stroke-width="1.7" fill="none"/>'}
 }
 const bowIcon='<path d="M6 2Q38 16 6 30" stroke="#dfa754" stroke-width="3" fill="none"/><path d="M6 2V30M3 16H28L24 13M28 16L24 19" fill="none" stroke="#f3e1b9"/>';
 const IT={
  bow:{n:'Hunting bow',long:1,bow:{damage:44,draw:.76,range:16},c:[.53,.28,.105],s:bowIcon},
  warbow:{n:'Yew war bow',long:1,bow:{damage:62,draw:.91,range:20},c:[.38,.173,.08],s:bowIcon},
  arrows:{n:'Arrows',c:[.81,.683,.45],s:'<path d="M4 28 26 6M10 30 29 11M3 22 20 3" stroke="#f1c57f" stroke-width="1.7"/><path d="m19 2 5-1-1 6m1 0 6-5-1 8m-4 2 6-3-1 6" fill="#d5deea"/><path d="m2 23 4-4v4l-4 4m4-2 5-4v4l-5 4m4 0 5-5v4l-5 4" fill="#db653d"/>'},
- cowl:armorPiece(0,'Russet hood',1,'#ba4a30'),
- jack:armorPiece(1,'Leather jack',5,'#9e5634'),
- splints:armorPiece(2,'Steel splints',3,'#8194a3'),
- cops:armorPiece(3,'Knee cops',2,'#8194a3'),
- cap:armorPiece(0,'Leather cap',2,'#9b6838'),
- gambeson:armorPiece(1,'Quilted gambeson',8,'#c78932'),
- bracers:armorPiece(2,'Hide bracers',2,'#a1653c'),
- wraps:armorPiece(3,'Bound gaiters',3,'#a99264'),
- helm:armorPiece(0,'Kettle helm',6,'#a2b7c7'),
- harness:armorPiece(1,'Coat of plates',12,'#a4372d'),
- pauldrons:armorPiece(2,'Plate pauldrons',5,'#a2b7c7'),
- greaves:armorPiece(3,'Steel greaves',5,'#a2b7c7'),
+ cowl:armorPiece(0,'Russet hood',1,'#ba4a30',0.4),
+ jack:armorPiece(1,'Leather jack',5,'#9e5634',3.1),
+ splints:armorPiece(2,'Steel splints',3,'#8194a3',1.6),
+ cops:armorPiece(3,'Knee cops',2,'#8194a3',0.9),
+ cap:armorPiece(0,'Leather cap',2,'#9b6838',0.75),
+ gambeson:armorPiece(1,'Quilted gambeson',8,'#c78932',4.2),
+ bracers:armorPiece(2,'Hide bracers',2,'#a1653c',0.55),
+ wraps:armorPiece(3,'Bound gaiters',3,'#a99264',0.7),
+ helm:armorPiece(0,'Kettle helm',6,'#a2b7c7',2.7),
+ harness:armorPiece(1,'Coat of plates',12,'#a4372d',11.6),
+ pauldrons:armorPiece(2,'Plate pauldrons',5,'#a2b7c7',3.45),
+ greaves:armorPiece(3,'Steel greaves',5,'#a2b7c7',4.05),
  lantern:{n:'Belt lantern',gear:1,tip:'Light without using a hand.',c:[.84,.55,.19],s:'<path d="M12 9V6a4 4 0 1 1 8 0v3" stroke="#eabb71" stroke-width="2" fill="none"/><path d="M8 13h16l-2 13H10Z" fill="#fab648"/><path d="M14 23l-1-4 4-5 2 7-2 3Z" fill="#fff8c5"/><path d="M8 12l2 14h12l2-14M9 12l13 14m1-14L10 26" stroke="#965022" stroke-width="1.6" fill="none"/><path d="M6 12l7-5h6l7 5v2H6ZM8 26h16l1 3H7Z" fill="#e1ad61"/>'},
  picks:{n:'Lockpicks',gear:1,tip:'Opens locked doors quietly.',c:[.48,.38,.23],s:'<path d="M9 20 4 5h4m6 15L14 3h3m1 17 8-14 3 2" stroke="#c6c4bf" stroke-width="2" fill="none"/><path d="M4 15h22l-3 15H7Z" fill="#9b5735"/><path d="M4 15h22l-3 7H7Z" fill="#c78441"/><circle cx="15" cy="21" r="2" fill="#fbd18b"/>'},
  bread:{n:'Bread',heal:28,c:[.72,.5,.25],s:'<path d="M4 20q0-10 12-10t12 10v4H4z" fill="#b9803f"/><path d="M11 12l2 5M17 11l2 5" stroke="#7a4d20" stroke-width="2"/>'},
@@ -917,10 +918,27 @@ function drop(i,x=P.x,z=P.z){if(i)ground.push({t:'item',i,x:x+R(-.25,.25),z:z+R(
 const worn=k=>P.belt.find(item=>item?.k===k);
 const hasLight=()=>!!(P.lit&&!P.archery||worn('lantern')?.on);
 const protection=e=>e.armor.reduce((sum,k)=>sum+(IT[k]?.def||0),0);
+// Balance against the starting kit. Leg protection costs more stride,
+// while weight on the arms matters most when drawing or recovering.
+function mobility(e=P,swap=null){
+ let kg=0,arms=0,legs=0;
+ for(let i=0;i<4;i++){
+  const w=(swap?.slot===i?swap:IT[e.armor[i]])?.kg||0;
+  kg+=w;
+  if(i===2)arms=w;if(i===3)legs=w
+ }
+ const pace=clamp(1-.012*(kg-6)-.009*(legs-.9),.65,1.1);
+ const hands=clamp(1-.011*(kg-6)-.021*(arms-1.6),.64,1.11);
+ return {kg,pace,hands,kind:kg<5?'Light':kg<13?'Medium':'Heavy'}
+}
+const speedLabel=m=>Math.round(m*100)+'%';
+const massLabel=m=>Number(m.toFixed(2))+' kg';
+const burden=m=>m.kind+' · '+massLabel(m.kg)+' · Move '+speedLabel(m.pace)+' · Atk speed '+speedLabel(m.hands);
 const armorKey=()=>I.dev==='pad'?'D-pad ↑':'I';
 function compareArmor(d){
- const old=IT[P.armor[d.slot]];
- return slots[d.slot]+' · '+d.def+'% protection · '+(!old?'Empty slot':old===d?'Already worn':'Wearing '+old.n+' ('+old.def+'%)')
+ const old=IT[P.armor[d.slot]],now=mobility(),next=mobility(P,d);
+ const delta=(a,b)=>{const n=Math.round(a)-Math.round(b);return (n>0?'+':'')+n+'%'};
+ return massLabel(d.kg)+' · Def '+delta(d.def,old?.def||0)+' · Move '+delta(100*next.pace,100*now.pace)+' · Atk speed '+delta(100*next.hands,100*now.hands)
 }
 const gearHint=i=>i?i.k==='arrows'?i.count+' for your quiver':IT[i.k].bow?IT[i.k].bow.damage+' damage · '+IT[i.k].bow.range+' m range':i.k==='throwers'?i.count+'/4 · Walk over knives to recover them.':IT[i.k].def?compareArmor(IT[i.k]):IT[i.k].tip||(IT[i.k].heal?'Restores '+IT[i.k].heal+' health.':''):'';
 function lamp(){
@@ -1012,7 +1030,7 @@ function take(i,bulk=false){carryT=5;const d=IT[i.k];
    toast('Make room in your pack first.',2);return false
   }
   if(equip)P.armor[d.slot]=i.k;
-  toast((bulk?'Armor collected':d.n+' equipped')+' · '+protection(P)+'% protection · '+armorKey()+' to change',4);
+  toast((bulk?'Armor collected':d.n+' equipped')+' · '+protection(P)+'% protection · '+speedLabel(mobility().pace)+' move speed',4);
   return true
  }
  if(i.k==='shield'&&!P.L&&!P.shield){P.shield=true;return true}
@@ -1244,7 +1262,7 @@ function stepKnives(dt){
  const a=P.throwing;
  let launched;
  if(a){
-  const old=a.t;a.t+=dt;
+  const old=a.t;a.t+=dt*mobility().hands;
   if(a.t>=releaseAt&&old<releaseAt)launched=releaseKnife(a);
   if(a.t>=.595)P.throwing=null
  }
@@ -1379,7 +1397,7 @@ function advanceArrow(q,dt){
  }
 }
 function stepArchery(dt){
- P.loose=Math.max(0,P.loose-dt);
+ P.loose=Math.max(0,P.loose-dt*mobility().hands);
  for(let i=G.flights.length-1;i>=0;i--){
   const q=G.flights[i];
   if(!q.still)advanceArrow(q,dt);
@@ -1390,7 +1408,7 @@ function stepArchery(dt){
  }
  if(!P.nock)return;
  const a=P.nock,bow=IT[P.B.k].bow;
- a.t=Math.min(bow.draw,a.t+dt);
+ a.t=Math.min(bow.draw,a.t+dt*mobility().hands);
  if(!a.strain&&a.t>.19){a.strain=true;snd(491,.46,.102,null,null,4)}
  if(a.release&&a.t>=.236&&P.bowAim)looseArrow(drawPower())
 }
@@ -1409,7 +1427,7 @@ function startCut(lock){
  const cost=riposte?5:stats.cost+(combo===2?4:0);
  P.buffer=0;
  if(P.st<cost){toast('Catch your breath.',1);return}
- const scale=attackSpeed[item?.k]||1;
+ const scale=(attackSpeed[item?.k]||1)/mobility().hands;
  const sword=item?.k==='sword'||item?.k==='falchion';
  const thrust=riposte||combo===2;
  const side=thrust?'H':lock?P.side:combo?'L':'R';
@@ -1653,7 +1671,7 @@ function control(dt){ // reads input once per frame
   if(P.sw&&P.cut.sword&&!P.cut.released){chooseCut(P.cut);if(P.cut.selected&&!lock&&!trainer.drill)P.ty=P.cut.aim}
  }
  }
- if(hit('b')&&can&&(!P.sw||P.done)){if(P.chan)P.chan=null;else if(P.st>=18&&!P.arms){P.shv=0;P.dodge=.34;P.st-=18;P.sw=P.chain=P.buffer=0;P.guard=false;let x=P.wx,z=P.wz;if(hyp(x,z)<.2){x=-Math.cos(P.yaw);z=-Math.sin(P.yaw)}const l=hyp(x,z);P.dx=x/l;P.dz=z/l;snd(260,.2,.2)}}
+ if(hit('b')&&can&&(!P.sw||P.done)){if(P.chan)P.chan=null;else if(P.st>=18/mobility().pace&&!P.arms){P.shv=0;P.dodge=.34;P.st-=18/mobility().pace;P.sw=P.chain=P.buffer=0;P.guard=false;let x=P.wx,z=P.wz;if(hyp(x,z)<.2){x=-Math.cos(P.yaw);z=-Math.sin(P.yaw)}const l=hyp(x,z);P.dx=x/l;P.dz=z/l;snd(260,.2,.2)}}
  if(hit('x')&&can&&!P.chan&&!P.sw){let s=P.sel;if(!P.belt[s])s=P.belt.findIndex(i=>i);if(s>=0){P.sel=s;const i=P.belt[s];useItem(i,()=>{const q=P.belt.indexOf(i);if(q>=0)P.belt[q]=null})}else toast('Your belt is empty.')}
  if(!P.archery&&hit('y')&&!P.arms&&!P.sw&&P.shv<=0){[P.R,P.L]=[P.L,P.R];carryT=4;if(P.L?.k!='torch')P.lit=0}
  if(!P.archery&&(hit('rb')||bashKey&&hit('a'))&&can&&!P.arms&&!P.chan&&!P.sw&&P.st>=15&&P.rec<=0){P.chain=P.buffer=0;P.st-=15;P.rec=.39;P.shv=.3;P.guardStart=1;P.guard=false;}
@@ -1668,18 +1686,19 @@ function bashContact(){
  for(const e of E){const d=hyp(e.x-P.x,e.z-P.z);if(e.st!='dead'&&d<1.6&&d>.001&&los(P.x,P.z,e.x,e.z)&&Math.abs(angd(P.yaw,Math.atan2(e.z-P.z,e.x-P.x)))<1){e.stag=shielding()?1.25:.75;e.wind=e.str=0;e.recoil=.29;resultAt(e,'Staggered');e.knock={x:(e.x-P.x)/d,z:(e.z-P.z)/d,t:0};if(e.st!='flee')e.st='fight';rumble(.5,120)}}
 }
 function stepP(dt){
- if(P.shv>.19&&P.shv-dt<=.19)bashContact();
+ const load=mobility(),handStep=dt*load.hands;
+ if(P.shv>.19&&P.shv-handStep<=.19)bashContact();
  P.feint=Math.max(0,(P.feint||0)-dt);
  P.blockTime=Math.max(0,(P.blockTime||0)-dt);
  P.parryCD-=dt;P.deflection=Math.max(0,P.deflection-dt);
  P.chain-=dt;P.buffer-=dt;P.parry-=dt;P.guardStart=(P.guardStart??1)+dt;
  if(G.result)G.result.t-=dt;
- if(!P.nock&&!P.throwing&&!P.sw&&!P.dodge&&P.shv<=0&&P.stag<=0)P.st=Math.min(100,P.st+(P.guard?6:P.spd>3?10:22)*dt);P.rec-=dt;P.shv-=dt;P.stag-=dt;P.gT+=dt;P.hurt=Math.max(0,P.hurt-dt);
- const lame=P.hp<45?.72:1,mx=(P.arms?2.3:P.nock?1.6:P.throwing?2.16:P.sw?(P.sw<=P.cut.wind?2.08:1.26):P.guard?1.95:P.crouch?1.5:3.8)*lame*(P.chan?.5:1);
+ if(!P.nock&&!P.throwing&&!P.sw&&!P.dodge&&P.shv<=0&&P.stag<=0)P.st=Math.min(100,P.st+(P.guard?6:P.spd>3?10:22)*dt);P.rec-=handStep;P.shv-=handStep;P.stag-=dt;P.gT+=dt;P.hurt=Math.max(0,P.hurt-dt);
+ const lame=P.hp<45?.72:1,mx=(P.arms?2.3:P.nock?1.6:P.throwing?2.16:P.sw?(P.sw<=P.cut.wind?2.08:1.26):P.guard?1.95:P.crouch?1.5:3.8)*load.pace*lame*(P.chan?.5:1);
  let sp=P.tilt>.05?Math.max(.6,P.tilt*mx):0,x=P.wx,z=P.wz,l=hyp(x,z)||1;
  if(P.dodge>0){
   const elapsed=1-P.dodge/.34;P.dodge=Math.max(0,P.dodge-dt);
-  const slide=t=>.44*t+.56*ease(t),length=2.38*(slide(1-P.dodge/.34)-slide(elapsed));
+  const slide=t=>.44*t+.56*ease(t),length=2.38*load.pace*(slide(1-P.dodge/.34)-slide(elapsed));
   move(P,P.dx*length,P.dz*length);sp=0
  }else if(sp){move(P,x/l*sp*dt,z/l*sp*dt);if(sp>.7)P.listen=0}
  P.spd=sp;P.yaw+=angd(P.yaw,P.ty??P.yaw)*Math.min(1,dt*14);
@@ -1693,7 +1712,7 @@ function decal(x,z,s){if(decals.length<150)decals.push([x+R(-.25,.25),z+R(-.25,.
 function currentLead(){return ['Hugh is by the village well.','Search the barn with red banners beside the church.','Return the seal to Hugh at the well.','You returned the bailiff’s seal.'][G.quest]}
 function selfCheck(){
  const lead=currentLead();
- $('check').innerHTML='Health '+Math.ceil(P.hp)+' / 100 &nbsp; · &nbsp; Stamina '+Math.round(P.st)+' / 100<br>'+lead;
+ $('check').innerHTML='Health '+Math.ceil(P.hp)+' / 100 &nbsp; · &nbsp; Stamina '+Math.round(P.st)+' / 100<br>'+burden(mobility())+'<br>'+lead;
  $('check').style.opacity=1;P.ckT=6
 }
 function hitE(e,d){const back=Math.abs(angd(e.yaw,Math.atan2(P.z-e.z,P.x-e.x)))>1.7||!['fight','wary'].includes(e.st);
@@ -1749,7 +1768,7 @@ function hitP(e){if(P.dodge>0.02)return;if(Math.abs(angd(e.yaw,Math.atan2(P.z-e.
 function spark(e){for(let i=0;i<6;i++)parts.push({x:e.x,y:1.3,z:e.z,vx:R(-2,2),vy:R(0,2),vz:R(-2,2),t:.25,s:.05,c:[1,.85,.5],f:8})}
 
 /* ---------- people ---------- */
-function goTo(e,x,z,sp,dt){e.rp-=dt;const d=hyp(x-e.x,z-e.z);if(d<.15){e.spd=0;return true}
+function goTo(e,x,z,sp,dt){sp*=mobility(e).pace;e.rp-=dt;const d=hyp(x-e.x,z-e.z);if(d<.15){e.spd=0;return true}
  let a=x,b=z;if(!walkLine(e.x,e.z,x,z)){if(e.rp<=0||!e.path.length){e.path=path(e.x,e.z,x,z);e.rp=.7}while(e.path.length>1&&walkLine(e.x,e.z,...e.path[1]))e.path.shift();if(e.path.length&&hyp(e.path[0][0]-e.x,e.path[0][1]-e.z)<.15)e.path.shift();if(!e.path.length){e.spd=0;return d<1.2}[a,b]=e.path[0]}
  for(const o of doors)if(!o.open&&hyp(o.x-e.x,o.z-e.z)<1.15&&(o.x-e.x)*(a-e.x)+(o.z-e.z)*(b-e.z)>-.05){e.spd=0;e.yaw+=angd(e.yaw,Math.atan2(o.z-e.z,o.x-e.x))*dt*8;
   if(o.lock&&e.st=='patrol'){e.w=0;return true}e.bash+=dt;if(!o.bar&&!o.lock){if(e.bash>.5){e.bash=0;opend(o);noise(o.x,o.z,7,e)}}else if(e.bash>.8){e.bash=0;o.hp-=e.k=='looter'?9:15;snd(130,.25,.8,o.x,o.z);noise(o.x,o.z,14,e);if(G.sleep){G.sleep=0;toast('Someone is at the door!',3)}if(o.hp<=0){o.bar=o.lock=0;o.hp=100;opend(o);toast('The door gives way.')}}return false}
@@ -1790,7 +1809,7 @@ function stepE(e,dt){
  else if(e.st=='fight'){e.lose=sees||d<2.5&&clear?0:(e.lose||0)+dt;if(e.lose>5){e.st='seek';e.t=4;e.al=0;return}
   const reach=e.k=='looter'?1.4:1.75;
   if(e.wind){e.spd=0;if(e.wind>.19)e.yaw+=angd(e.yaw,toP)*dt*4;e.wind-=dt;if(e.wind<=0){e.wind=0;e.str=.32;e.cd=R(1,1.6);snd(800,.15,.25);if(d<reach+.35&&clear)hitP(e)}}
-  else{e.cd-=dt;e.str=(e.str||0)-dt;if(d>reach||!clear)goTo(e,e.last.x,e.last.z,e.k=='looter'?3.7:3.35,dt);else{e.spd=0;e.yaw+=angd(e.yaw,toP)*dt*8;if(d<.8)move(e,-Math.cos(toP)*dt*1.5,-Math.sin(toP)*dt*1.5);if(e.cd<=0){e.wind=e.windSpan=e.k==='looter'?.65:.82;e.side=pick(['L','R','H'])}}}}
+  else{e.cd-=dt*mobility(e).hands;e.str=(e.str||0)-dt;if(d>reach||!clear)goTo(e,e.last.x,e.last.z,e.k=='looter'?3.7:3.35,dt);else{e.spd=0;e.yaw+=angd(e.yaw,toP)*dt*8;if(d<.8)move(e,-Math.cos(toP)*dt*1.5,-Math.sin(toP)*dt*1.5);if(e.cd<=0){e.wind=e.windSpan=(e.k==='looter'?.65:.82)/mobility(e).hands;e.side=pick(['L','R','H'])}}}}
 }
 function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++}
  if(G.sleep===2&&h0<18.5&&G.h>=18.5){G.sleep=0;P.hp=100;toast('The sun is setting.',2)}
@@ -3366,6 +3385,7 @@ function inventoryFrame(){
  <aside class="slab"><div class="sheet">
  ${carving(false)}${carving(true)}<h2>Inventory</h2><button class="closeInv" data-act="close" aria-label="Close inventory">×</button>
  <div class="stats"><span>Health &nbsp;<b>${Math.ceil(P.hp)} / 100</b></span> ◆ <span>Protection &nbsp;<b>${protection(P)}%</b></span> ◆ <span>Arrows <b>${P.arrows}</b></span> ◆ <span class="funds">${coins} silver</span></div>
+ <div class="mobility">${burden(mobility())}</div>
   <div class="gear">${wells}</div>
  <div class="belt"><b>Belt</b>${beltKeys.map(id=>well(id)).join('')}<i class="buckle"></i></div>
  <div class="packTitle"><span>Backpack</span><span>${packCount()} / 40</span></div>
@@ -3380,12 +3400,13 @@ function describeItem(id){
  let title=i?IT[i.k].n:name,info='Empty slot',action='';
  if(i){
   const d=IT[i.k],k=i.k;
-  if(d.def)info=pack?compareArmor(d):slots[d.slot]+' · '+d.def+'% protection';
+  if(d.def)info=pack?compareArmor(d):slots[d.slot]+' · '+massLabel(d.kg)+' · '+d.def+'% protection';
   else if(d.bow)info=d.bow.damage+' damage · '+d.bow.range+' m · '+P.arrows+' arrows · '+GL[I.dev].bow+' to switch';
   else if(d.wep)info=d.wep.d+' damage · '+d.wep.r+' m reach · '+d.wep.cost+' stamina';
   else info=d.heal?'Restores '+d.heal+' health':k==='shield'?'Guards against strikes from the front':k==='cloak'?'A heavy wool travelling cloak':k==='coin'?'A highwayman may accept payment':d.tip;
   action=d.heal?'Use':k==='lantern'&&belt?(i.on?'Douse':'Light'):k==='torch'&&id==='L'?(P.lit?'Douse':'Light'):k==='coin'?'':(k==='picks'||k==='throwers')&&belt?'Ready':pack||belt?'Equip':'Stow';
   if(k==='throwers'){title+=' · '+i.count+'/4';info='24 damage · Aim up to 11 m · Walk over knives to recover'}
+  if(d.def&&pack)title+=' · '+d.def+'% def';
   if(k==='lantern'&&belt)title+=i.on?' · Lit':' · Unlit';
  }
  let help=(action?(pad?'A · ':'Click to ')+action.toLowerCase()+'  /  ':'')+(pad?'X move · RB transfer':'Drag to move');
