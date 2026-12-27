@@ -319,6 +319,15 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
 #atlas .rotateMap{display:none}
 #atlas.survey .rotateMap{display:block}
 #atlas.survey .zoom button{font-size:17px;min-width:32px;padding:5px}
+#atlas.relief{background:#100f0d}
+#atlas.relief .folio{width:min(98vw,195vh,2290px);height:97dvh}
+#atlas.relief .chartFrame{background:#2d3836;border-color:#95815a;outline:1px solid #544831;outline-offset:3px}
+#atlas.relief #mapCanvas{image-rendering:auto}
+#atlas.relief .chartFrame:after{box-shadow:inset 0 0 10vmin #090e1582}
+#atlas.relief header,#atlas.relief footer{padding-inline:1.5vw}
+#atlas.relief .zoom button{background:#13150edb;border-color:#ac9058}
+#atlas.relief #mapSurvey{background:#201a12;border-color:#9b8249}
+@media(max-width:760px){#atlas.relief .folio{gap:4px}#atlas.relief footer p{font-size:13px}}
 #atlas [hidden]{display:none!important}
 #wayfinder{pointer-events:auto}
 body.inspecting #wayfinder{display:none}
@@ -493,6 +502,7 @@ const ironIcon=(d,detail='')=>'<path d="'+d+'" fill="#b9ced9" stroke="#3a3030"/>
 const IT={
  bow:{n:'Hunting bow',long:1,bow:{damage:44,draw:.76,range:16},c:[.53,.28,.105],s:bowIcon},
  warbow:{n:'Yew war bow',long:1,bow:{damage:62,draw:.91,range:20},c:[.38,.173,.08],s:bowIcon},
+ heartbow:{n:'Heartwood',long:1,bow:{damage:49,draw:.625,range:18},c:[.233,.392,.265],s:bowIcon},
  shortbow:{n:'Horn bow',long:1,bow:{damage:33,draw:.51,range:12},c:[.36,.15,.085],s:bowIcon},
  arrows:{n:'Arrows',c:[.81,.683,.45],s:'<path d="M4 28 26 6M10 30 29 11M3 22 20 3" stroke="#f1c57f" stroke-width="1.7"/><path d="m19 2 5-1-1 6m1 0 6-5-1 8m-4 2 6-3-1 6" fill="#d5deea"/><path d="m2 23 4-4v4l-4 4m4-2 5-4v4l-5 4m4 0 5-5v4l-5 4" fill="#db653d"/>'},
  cowl:armorPiece(0,'Russet hood',1,'#ba4a30',0.4),
@@ -516,6 +526,7 @@ const IT={
  mail:armorPiece(1,'Mail hauberk',10,'#718193',8.1),
  guards:armorPiece(2,'Archers’ cuffs',1,'#567d55',.29),
  mailarms:armorPiece(2,'Mail sleeves',4,'#7b8896',2.45),
+ spurs:armorPiece(3,'Rowelled boots',3,'#966126',.81),
  buskins:armorPiece(3,'Soft hunting boots',2,'#875831',.45),
  chausses:armorPiece(3,'Mail chausses',4,'#758697',2.25),
  lantern:{n:'Belt lantern',gear:1,tip:'Light without using a hand.',c:[.84,.55,.19],s:'<path d="M12 9V6a4 4 0 1 1 8 0v3" stroke="#eabb71" stroke-width="2" fill="none"/><path d="M8 13h16l-2 13H10Z" fill="#fab648"/><path d="M14 23l-1-4 4-5 2 7-2 3Z" fill="#fff8c5"/><path d="M8 12l2 14h12l2-14M9 12l13 14m1-14L10 26" stroke="#965022" stroke-width="1.6" fill="none"/><path d="M6 12l7-5h6l7 5v2H6ZM8 26h16l1 3H7Z" fill="#e1ad61"/>'},
@@ -549,6 +560,7 @@ const IT={
  longsword:{n:'Longsword',long:1,wep:{d:44,r:2.05,cost:21},two:true,tip:'Two hands · Wide, powerful cuts',c:[.76,.8,.87],s:ironIcon('M13 21V8L16 1 19 8V21Z','M6 18L16 21 26 18M16 21V31M13 30H19')},
  seal:{n:'Bailiff’s seal',c:[.93,.59,.18],s:'<path fill="#9e3826" d="M9 12h14v18l-7-5-7 5z"/><circle cx="16" cy="12" r="10" fill="#e5ad48"/><path stroke="#654124" stroke-width="3" d="M16 5v14m-6-9h12"/>'}
 };
+IT.spurs.tip='12% faster canter';
 IT.buskins.tip='Quieter steps';
 IT.guards.tip='13% faster bow draw';
 const mk=k=>k==='arrows'?{k,count:4}:k==='throwers'?{k,count:4}:{k};
@@ -786,9 +798,10 @@ const CUBE=mesh([].concat(...[0,1,2].flatMap(ax=>[-h,h].map(s=>{const f=(u,v)=>{
 const PRISM=mesh([...quad([-h,-h,-h],[h,-h,-h],[h,h,0],[-h,h,0]),...quad([-h,-h,h],[h,-h,h],[h,h,0],[-h,h,0]),[[-h,-h,-h],[-h,-h,h],[-h,h,0]],[[h,-h,-h],[h,-h,h],[h,h,0]]]);
 const CONE=mesh([...Array(7)].map((_,i)=>{const a=i/7*TAU,b=(i+1)/7*TAU;return[[Math.cos(a)/2,-h,Math.sin(a)/2],[Math.cos(b)/2,-h,Math.sin(b)/2],[0,h,0]]}));
 let treeRoot=null;
-class Batch{constructor(m){this.m=m;this.a=new Float32Array(20*256);this.k=0;this.n=0;this.vao=gl.createVertexArray();this.buf=gl.createBuffer();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);for(let i=0;i<5;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}}
+let atlasPass=false,landImage;
+class Batch{constructor(m){this.m=m;this.a=new Float32Array(20*256);this.k=0;this.n=0;if(atlasPass)return;this.vao=gl.createVertexArray();this.buf=gl.createBuffer();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);for(let i=0;i<5;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}}
  add(m,c,f=0){let k=this.k;if(k+20>this.a.length){const b=new Float32Array(this.a.length*2);b.set(this.a);this.a=b}const a=this.a;for(let i=0;i<16;i++)a[k+i]=m[i];if(treeRoot){a[k+3]=treeRoot[0];a[k+7]=treeRoot[1];a[k+11]=treeRoot[2];if(m[13]>.18&&!(f&8))f|=1}a[k+16]=c[0];a[k+17]=c[1];a[k+18]=c[2];a[k+19]=f;this.k=k+20}
- up(){this.n=this.k/20;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.a.subarray(0,this.k),gl.DYNAMIC_DRAW)}
+ up(){if(atlasPass)return;this.n=this.k/20;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.a.subarray(0,this.k),gl.DYNAMIC_DRAW)}
  draw(){if(this.n){gl.bindVertexArray(this.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,this.m.n,this.n)}}}
 const mul=(a,b)=>{const o=Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o};
 const T=(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],S=(x,y,z)=>[x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1];
@@ -1341,7 +1354,7 @@ function furnish(){
  }
  treeRoot=null;
 }
-const sRound=new Batch(round),sGem=new Batch(gem),sGrass=new Batch(CONE);
+let sRound=new Batch(round),sGem=new Batch(gem),sGrass=new Batch(CONE);
 /* ---------- world ---------- */
 const surfaceSize=144,N=surfaceSize*2;let W=surfaceSize,grid,houses,cont,doors,stacks,graves,ground,sB,sC,hearth,pile,bed,POI;
 const cell=(x,z)=>{const i=x*2|0,j=z*2|0;return x<0||z<0||x>=W||z>=W?1:grid[j*N+i]};
@@ -1465,7 +1478,7 @@ function build(){
    sGrass.add(mul(mul(box(x+.09*q,.13,z+q*.05,1,1,1,a),RZ(.35)),S(.095,.24+rnd()*.37,.11)),c);
   }
  }
- furnish();villageLinks();countryside();listsGround();hitchingRail();paint();
+ furnish();villageLinks();countryside();listsGround();hitchingRail();clearVerge();paint();
  POI=doors.slice(0,7).map(d=>({x:d.x+(d.hor?0:(d.x<d.h.x+d.h.w/2?-1.3:1.3)),z:d.z+(d.hor?(d.z<d.h.z+d.h.d/2?-1.3:1.3):0),d})).concat([{x:32,z:33},{x:24,z:28},{x:40,z:32},{x:32,z:19}]);
 }
 const pick2=a=>a[rnd()*a.length|0];
@@ -1531,6 +1544,7 @@ function paint(){
   seed=hold
  }
  paintLists(g);
+ paintLanes(g);
  // Scattered leaf litter, wheel ruts and contact shading around buildings.
  for(let i=0;i<W*W*13;i++){
   const x=rnd()*size|0,y=rnd()*size|0;
@@ -1563,6 +1577,8 @@ function paint(){
  uploadGround(c)
 }
 function uploadGround(c){
+  if(!below)landImage=c;
+  if(atlasPass)return;
   gT=gT||gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,gT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.activeTexture(gl.TEXTURE0)}
 function addCont(x,z,kind,items,h){const c={t:'cont',x,z,kind,items,h,yaw:0,name:{chest:'chest',barrel:'barrel',shelf:'your shelf',corpse:'the dead'}[kind]};cont.push(c);if(kind!='corpse')setg(x-.5,z-.3,1,.5,2);return c}
 function doorCells(d,v){d.hor?setg(d.x-.75,d.z-.25,1.5,.5,v):setg(d.x-.25,d.z-.75,.5,1.5,v)}
@@ -1684,9 +1700,9 @@ function operate(g){
   toast(g.open?'The portcullis rises.':'The portcullis comes down.',2.3)
  }else toast('The threshold is occupied.')
 }
-function ironMotion(s){
+function ironMotion(s,source=effects){
  if(s.t==='lever'){
-  const a=effects.find(v=>(v.t==='gate'||v.t==='bridge')&&v.id===s.id);
+  const a=source.find(v=>(v.t==='gate'||v.t==='bridge'||v.t==='drum')&&v.id===s.id);
   const t=mul(mul(s.b,T(.716,.921,0)),RX(a.u*16.37));
   for(let i=0;i<3;i++)dB.add(model(mul(t,RX(i*Math.PI/3)),[0,0,0],[.072,.885,.057]),iron,3);
   dB.add(model(t,[.127,.41,0],[.274,.106,.092]),brass,3)
@@ -2189,10 +2205,11 @@ function outbuilding(h){
   for(let i=0;i<6;i++)pannier(x+1.141+(i%3)*1.057,z+d-1.221-1.118*(i/3|0),.33*i);
   for(const y of [.168,.491,.839])sRound.add(box(a,y,b,2.29,.31,2.29),rock,STONE|2);
   sRound.add(box(a,1.68,b,.16,2.48,.16),oak,WOOD|3);setg(a-1,b-1,2,2,2);
-  effects.push({t:'millstone',x:a,z:b});
+  effects.push({t:'millstone',windfall:area==='wood',x:a,z:b});
   divan(x+w-1.91,z+d-1.35);
   cache(x+1.51,z+1.04,['bread','coin','ale'],'barrel');
-  manuscript(x+w-2,z+1.44,'Read the mill book','“Greywake’s men took my father. If he lives, he’s in the gaol. The old drain below the castle leads down into Rook Hollow.”')
+  if(area==='wood')manuscript(x+w-2,z+1.44,'Read the tally','“The lord’s charter grants every hearth one sack free of toll. They took the deed below, then barred the runnels. Water rose as high as the lintel.”');
+  else manuscript(x+w-2,z+1.44,'Read the mill book','“Greywake’s men took my father. If he lives, he’s in the gaol. The old drain below the castle leads down into Rook Hollow.”')
  }else if(k==='inn'){
   setSupper(a-3,b);setSupper(a+2.95,b);
   trestle(a,z+1.9,4.8);candles(a,.878,z+1.9);
@@ -2284,23 +2301,23 @@ function river(){
  cache(80.62,104.59,['knife','ale','coin'],'barrel','fisher’s catch');
  effects.push({t:'boat',x:78.75,z:105.75})
 }
-function bridge(z,stone){
+function bridge(z,stone,cx=76){
  const r=stone?2.01:1.52,m=stone?STONE:WOOD;
- room(66,z-r,20,2*r);
+ room(cx-10,z-r,20,2*r);
  const n=stone?25:62;
  for(let i=0;i<n;i++){
-  const w=20/n,x=66+w*(i+.5);
+  const w=20/n,x=cx-10+w*(i+.5);
   sB.add(box(x,.038,z,w-.011,.137,2*r+.26,.009*Math.sin(i*8)),stone?i%3?ashlar:rock:i%2?oak:timber,stone?m|2:FLOOR|2)
  }
  for(const q of [-1,1]){
   const b=z+q*(r+.051);
   if(stone){
-   sB.add(box(76,.395,b,18.25,.745,.354),ashlar,STONE|3);
-   sB.add(box(76,.803,b,18.32,.114,.443),rock,STONE|3)
-  }else for(const y of [.428,.746])sB.add(box(76,y,b,18.112,.092,.093),oak,WOOD|3);
-  setg(67,b-.25,18,.5,2);
+   sB.add(box(cx,.395,b,18.25,.745,.354),ashlar,STONE|3);
+   sB.add(box(cx,.803,b,18.32,.114,.443),rock,STONE|3)
+  }else for(const y of [.428,.746])sB.add(box(cx,y,b,18.112,.092,.093),oak,WOOD|3);
+  setg(cx-9,b-.25,18,.5,2);
   for(let i=0;i<7;i++){
-   const x=67+i*3;
+   const x=cx-9+i*3;
    sB.add(box(x,.608,b,.451,1.216,.493),stone?ashlar:timber,m|3);
    sB.add(box(x,1.189,b,.576,.133,.603),stone?rock:oak,m|3);
    if(stone&&(i===1||i===5))brazier(x,b,1.84,.873)
@@ -2308,7 +2325,7 @@ function bridge(z,stone){
  }
 }
 function waterwheel(s){
- const root=mul(T(s.x,s.y,s.z),RX(-G.time*.722));
+ const root=mul(T(s.x,s.y,s.z),RX(s.windfall?-millAngle():-G.time*.722));
  const b=(m,x,y,z,w,h,d,c=oak,f=WOOD|3)=>dB.add(model(m,[x,y,z],[w,h,d]),c,f);
  for(let i=0;i<16;i++){
   const a=mul(root,RX(i*TAU/16));
@@ -2329,12 +2346,12 @@ function waterwheel(s){
 function riverMotion(s,t){
  if(s.t==='waterwheel')waterwheel(s);
  if(s.t==='millstone'){
-  const b=mul(T(s.x,1.157,s.z),RY(G.time*.57));
+  const b=mul(T(s.x,1.157,s.z),RY(s.windfall?millAngle()*.79:G.time*.57));
   band.add(model(b,[0,0,0],[2.23,.322,2.23]),ashlar,STONE|3);
   for(let i=0;i<5;i++)dB.add(model(mul(b,RY(i*.628)),[0,.173,0],[2.181,.045,.068]),iron,3);
   dB.add(model(b,[0,.26,0],[.42,.224,2.11]),timber,WOOD|3)
  }
- if(s.t==='foam'){
+ if(s.t==='foam'&&(!s.windfall||G.works)){
   for(let i=0;i<7;i++){
    const u=(t*1.17+i*.316)%1,dx=.53*Math.sin(i*2.329+t*.705),sz=(1-u)*.094;
    const y=.083+(s.z>95?.31:.11)*Math.sin(u*Math.PI);
@@ -2416,13 +2433,8 @@ function countryside(){
  for(const [x,z] of [[131.5,93.5],[49.5,123.5],[63.5,66.5],[15.5,113.5]]){
   camp(x,z)
  }
- // Rings of old limestone shield the edges of the playable valley.
- for(let i=0;i<W;i+=1.5)for(const [x,z] of [[i,.46],[i,W-.46],[.46,i],[W-.46,i]]){
-  const v=(1.35+rnd()*1.17)*(1+.35*Math.sin(x*.287+z*.41));
-  const crag=box(x,v*.391,z,2.75+rnd(),v*2,2.59+rnd(),rnd()*4);
-  const color=pick2([[.411,.406,.379],[.341,.326,.31],[.49,.461,.394]]);
-  if(Math.abs(x-channel(z))>bankWidth(z)+.56)sGem.add(crag,color,CRAG|1)
- }
+ // Preserve the established positions of the valley's trees and loot.
+ for(let i=0;i<20*Math.ceil(W/1.5);i++)rnd();
  const empty=(x,z)=>x<64&&z<64||x>85&&x<142&&z<70&&z>2||Math.abs(x-channel(z))<bankWidth(z)+2.3||houseAt(x,z);
  const reserve=(x,z)=>houses.some(h=>inH(h,x,z,2.3))||features.some(f=>hyp(f.x-x,f.z-z)<1.5)||
   [[113,52,9],[36,95,11],[64,66,5],[49,123,6],[131.5,93.5,5],[15.5,113.5,5],[15.5,98,6],[53,113,7],[86.5,104,5]].some(([a,b,r])=>hyp(x-a,z-b)<r);
@@ -2597,9 +2609,9 @@ function villageLinks(){
  passage('quarry','hollow',55.55,40.5,54,40.5,'Enter Rook Hollow','mouth')
 }
 function buildInterior(key){
- const natural=key==='hollow'||key==='mine';
- seed={cellar:1901,crypt:712,hollow:5941,gaol:730,mine:3807,vaults:3251}[key];
- const plan={cellar:cellarPlan,hollow:hollowPlan,crypt:cryptPlan,gaol:gaolPlan,mine:minePlan,vaults:wineVaults}[key];
+ const natural=key==='hollow'||key==='mine'||key==='race';
+ seed={race:8012,cellar:1901,crypt:712,hollow:5941,gaol:730,mine:3807,vaults:3251}[key];
+ const plan={race:racePlan,cellar:cellarPlan,hollow:hollowPlan,crypt:cryptPlan,gaol:gaolPlan,mine:minePlan,vaults:wineVaults}[key];
  plan();
  // Extract contiguous runs of exposed wall from the same half metre cells
  // used by combat and pathfinding. Inside corners always meet.
@@ -2851,6 +2863,7 @@ function sceneMotion(){
    dB.add(box(x+.16,s.y,z+.106,.062,.049,.149,.35),brass,2);
    band.add(box(x-.157,s.y,z-.061,.158,.067,.154),brass,2)
   }
+  if(s.t==='butt')targetBoard(s.m);
   if(s.t==='bridge')drawDeck(s);
   if(s.t==='cog')drawCoaster(s,t);
   if(s.t==='surf'){
@@ -2859,6 +2872,7 @@ function sceneMotion(){
   }
   if(s.t==='flag'&&(s.owner==null||houseAt(P.x,P.z)?.i!==s.owner))streamFlag(s);
   if(s.tun)drawTun(s);else if(s.t==='gate'||s.t==='lever')ironMotion(s);
+  if(s.t==='drum'||s.t==='charter'||s.t==='millpool')millWorks(s);
   if(s.t==='wick'){
    tongue(x,s.y,z,.057,.115+.021*Math.sin(t*6+x*7),x);
    halo(x,s.y+.048,z,.415,.45,.22)
@@ -3089,6 +3103,15 @@ function settlements(){
   worker('Brother Simon',umber,umber,'robe','A rope and a cold wind will lead you to the workings.',[46.99,41.27,5],[46.39,46.1],[46.91,50.27],[47.68,57.63],[50.13,64.89,6]);
   worker('Piers',woad,leaf,'bundle','Watch the snow. It covers every track within the hour.',[54.86,45.16,3],[52.63,45.29],[51.72,49.95],[47.83,49.99],[47.11,45.46,4]);
   shopkeeper('Thomas the packman',55.13,65.22,2.37,ochre,woad,supplies.concat([['cloak',2],['gambeson',1],['axe',2]]))
+ }else if(area==='wood'){
+  resident('Mabel the miller',57.1,58.72,2.97,leaf,flax,mabel).kerchief=true;
+  worker('Ives',umber,woad,'bundle','A man with a bow can win a fine prize by the hedge.',[50.44,33.15,3],[41.51,33.92],[37.28,34],[37.18,40.6],[32.68,40.5,3]);
+  worker('Agatha',woad,flax,'kerchief','No one has had flour since the keeper shut the sluices.',[36.73,22.65,3],[37.71,31.75],[38.04,38.76],[36.87,42.23],[46,42.39],[50.07,40.68,5]);
+  worker('Walter',rust,leaf,'apron','The Redbank men collect their toll in blood.',[58.31,49.3,3],[57.18,44.67],[57.39,39.73],[49.51,39.91],[48.14,41.39,4]);
+  worker('Hugh the collier',umber,rust,'bundle','You can smell a smoking hearth from the other side of the river.',[36.3,91.52,4],[36.1,90.42],[39.3,88.71,5]);
+  shopkeeper('Henry the bowyer',33.91,39.13,1.36,leaf,flax,fletcher);
+  shopkeeper('Cecily of Ashcombe',50.21,38.03,1.58,woad,ochre,kitchen);
+  shopkeeper('Davy the collier',32.76,92.74,.36,umber,flax,supplies)
  }
 }
 function reward(list){
@@ -3271,26 +3294,38 @@ const worldAreas={
  hart:{name:'Hart Isle',rect:[253,538,315],beacon:[422,694],note:'The great island. A stranded ship lies below the sea fort.'},
  gull:{name:'Gull Rock',rect:[514,652,170],beacon:[602,737],note:'A narrow island with a stranded lighthouse keeper.'},
  tor:{name:'White Tor',rect:[1026,113,246],beacon:[1148,242],note:'A mountain pass, an iron mine and a snowbound priory.'},
+ wood:{name:'Windfall Wood',rect:[1378,601,267],beacon:[1454,681],note:'Ashcombe mill has fallen silent. A timber fort guards the upper ford.'},
  tarn:{name:'Tarnhaven',rect:[447,45,221],beacon:[574,179],note:'An old free port between the two northern inlets.'}
 };
 const edges=[
- ['vale','salt','lowroad',[[1086,465],[1003,489],[925,480]],'road'],
- ['vale','tor','ridge',[[1191,380],[1132,353],[1128,295]],'road'],
- ['salt','tor','pilgrim',[[902,407],[965,323],[1043,283]],'road'],
+ ['vale','salt','lowroad',[[1140,473],[1101,464],[1063,473],[1017,471],[994,490],[956,491],[934,483]],'road'],
+ ['vale','tor','ridge',[[1188,438],[1169,414],[1178,395],[1180,368],[1163,352],[1140,304]],'road'],
+ ['salt','tor','pilgrim',[[871,449],[886,407],[925,378],[958,331],[1007,320],[1043,283],[1091,281]],'road'],
  ['salt','hart','passage',[[877,569],[819,649],[663,661],[535,582],[482,602]],'ship'],
  ['salt','gull','packet',[[851,600],[778,701],[684,749]],'ship'],
  ['gull','hart','sound',[[517,731],[490,747]],'ship'],
- ['salt','tarn','saltroad',[[812,520],[696,425],[728,302],[676,196]],'road'],
+ ['salt','tarn','saltroad',[[814,499],[791,463],[741,427],[719,393],[730,334],[703,306],[693,258],[680,222],[653,213]],'road'],
+ ['vale','wood','windfall',[[1229,548],[1253,565],[1291,561],[1328,584],[1369,603],[1417,622],[1438,649]],'road'],
  ['tarn','hart','deepwater',[[597,245],[606,367],[583,493],[545,536],[472,593]],'ship']
 ];
 const regions=Object.keys(worldAreas);
+// District coordinates are measured in metres. Only the span of country
+// between them changes with the world scale. The original coastal survey
+// still defines each port's collision grid and quay geometry.
+let worldScale=4;
+const mapAnchors={vale:[1229,481],salt:[871,556],hart:[414,700],gull:[601,736],
+ tor:[1147,235],wood:[1477,691],tarn:[598,244]};
+function mapRect(k){
+ const [u,v,d]=worldAreas[k].rect,[x,z]=mapAnchors[k];
+ return [x+(u-x)/worldScale,z+(v-z)/worldScale,d/worldScale]
+}
 function areaPosition(k,x,z){
- const [l,t,d]=worldAreas[k].rect,s=d/regionSize(k);
+ const [l,t,d]=mapRect(k),s=d/regionSize(k);
  return [l+s*x,t+s*z]
 }
-const regionSize=k=>({vale:144,salt:118,hart:110,gull:76,tor:110,tarn:100})[k]||64;
+const regionSize=k=>({vale:144,wood:144,salt:118,hart:110,gull:76,tor:110,tarn:100})[k]||64;
 function geography(x,z){
- const p=areaPosition(area,x,z);
+ const [u,v,d]=worldAreas[area].rect,p=[u+d*x/W,v+d*z/W];
  return surveyContext.isPointInPath(headlands,...p)
 }
 const surveyContext=document.createElement('canvas').getContext('2d');
@@ -3329,6 +3364,15 @@ const regionMarks={
  salt:[[43,71.8,'Fish market','Look for Cecily under the gold cup sign, opposite the awnings.','post'],
   [48,63.7,'The Snipe','A sailors’ inn.','home'],[41,84,'Saltwick quay','Take either jetty for a crossing.','ship'],
   [87,24,'The Old Toll','An abandoned watchtower over the high road.','tower']],
+ wood:[[57.1,58.72,'Ashcombe mill','Mabel keeps watch over the idle wheel.','mill'],
+  [27.4,39.7,'The archery butts','Stand at the white marks and try the targets.','post'],
+  [76.47,42.28,'Rook Bridge','The upstream crossing leads to Redbank.','post'],
+  [109.5,59.1,'Redbank Fort','A timber stronghold. Look for a winch beside the south gate.','fort'],
+  [102,91,'The burnt chapel','Rain runs through the roof of the old chantry.','chapel'],
+  [36,89,'Colliers’ camp','Charcoal burners still work the heath.','camp'],
+  [57.1,112.2,'Deer park','A timber hunting lodge overlooks the southern bridge.','home']],
+ race:[[20.36,37,'Wheel chamber','Follow the aqueduct to the two sluice controls.','mill'],
+  [44.92,19.41,'Charter room','The keeper took the old charter here.','post']],
  hart:[[51,56.7,'Sea fort','The wreckers hid the beacon chain here. The winch stands beside the gate.','fort'],
   [48,82.5,'Salt chapel','A sailors’ chapel near the black sand beach.','chapel'],
   [67,83,'The wreck','A trader split her keel on the reef.','ship']],
@@ -3345,7 +3389,8 @@ const regionMarks={
 };
 // Each link has two landings. A sea landing is the tip of a real walkable pier.
 const stops={
- vale:[['lowroad',17.75,35.5,19.05,35.5],['ridge',24,10.5,24,11.9]],
+ vale:[['lowroad',17.75,35.5,19.05,35.5],['ridge',24,10.5,24,11.9],['windfall',42,125.5,41.28,124.17]],
+ wood:[['windfall',36.5,9.5,36.5,11.15]],
  salt:[['lowroad',96,56,94.6,56],['pilgrim',60,15,60,16.44],['saltroad',14.5,37,15.88,37],
   ['passage',54,95,54,93.64],['packet',38,94,38,92.64]],
  hart:[['passage',55,8.5,55,9.84],['sound',58,104,58,102.63],['deepwater',44,17,44,18.44]],
@@ -3353,6 +3398,79 @@ const stops={
  tor:[['ridge',55,96,55,94.6],['pilgrim',12,62,13.42,62]],
  tarn:[['deepwater',60,97,60,95.63],['saltroad',88,57,86.6,57]]
 };
+// Lanes fork out beyond the last house. Each end is also used by the
+// long-distance road, so the track carries across the change of detail.
+const approaches={
+ vale:{
+  lowroad:[[15.3,36.71],[11.7,36.66],[8.75,36.37],[5.3,35.87],[0,35.12]],
+  ridge:[[24,11.52],[22.4,9.7],[21.73,4.5],[20,0]],
+  windfall:[[42,125],[42.5,129.2],[47.13,135.4],[48.44,144]]
+ },
+ wood:{windfall:[[36.5,8],[35.19,4.81],[31.2,0]]},
+ salt:{
+  lowroad:[[94.6,55.25],[98.8,54.35],[102.8,55.44],[110,51.18],[118,49.34]],
+  pilgrim:[[60,16],[61.42,8.8],[64.2,5.73],[65.1,0]],
+  saltroad:[[15,37],[9,35],[5.13,30.16],[0,28.3]]
+ },
+ tor:{ridge:[[56.05,94.6],[57.64,99.5],[60.3,103.6],[61.45,110]],pilgrim:[[13.42,60.77],[9.73,61.16],[6.4,64.19],[0,69]]},
+ tarn:{saltroad:[[87,57],[92,55.12],[100,57.4]]}
+};
+function laneDistance(line,x,z){
+ let d=Infinity;
+ for(let i=1;i<line.length;i++){
+  const [u,v]=line[i-1],a=line[i][0]-u,b=line[i][1]-v;
+  const f=clamp(((x-u)*a+(z-v)*b)/(a*a+b*b||1),0,1);
+  d=Math.min(d,(x-u-a*f)**2+(z-v-b*f)**2)
+ }
+ return Math.sqrt(d)
+}
+function longRoad(a,b,id,via){
+ const end=k=>areaPosition(k,...approaches[k][id].at(-1));
+ const pts=[end(a),...via,end(b)],route=[pts[0]];
+ // Rounded bends broken by low, irregular wheel tracks.
+ for(let j=0;j<pts.length-1;j++){
+  const [x,z]=pts[j],[X,Z]=pts[j+1],dx=X-x,dz=Z-z,length=hyp(dx,dz);
+  const n=Math.max(2,Math.ceil(length/9));
+  for(let i=1;i<n;i++){
+   const t=i/n,drift=4.8*Math.sin(t*TAU*(1+length/137)+x)*Math.sin(Math.PI*t);
+   route.push([x+dx*t-dz/length*drift,z+dz*t+dx/length*drift])
+  }
+  route.push(pts[j+1])
+ }
+ return route
+}
+// Prune woodland as clusters. Keeping the seed stream intact preserves
+// trees already present in old saves and avoids moving resident patrols.
+function clearVerge(){
+ const lines=Object.values(approaches[area]||{});
+ const chop=(x,z)=>{
+  if(lines.some(l=>laneDistance(l,x,z)<2.25))return true;
+  let dist=Math.min(x,z,W-x,W-z);
+  if(area==='vale'&&x<67&&z<67)dist=Math.min(dist,Math.abs(x-64),Math.abs(z-64));
+  if(dist>17)return false;
+  const grove=mapNoise(x*.068,z*.074),keep=.19+.721*grove+.34*(dist/17);
+  return mapGrain(Math.floor(x*48),Math.floor(z*49))>keep
+ };
+ for(const batch of [sB,sRound,sC,sGem]){
+  const a=batch.a;let k=0;
+  for(let i=0;i<batch.k;i+=20){
+   if(a[i+11]>0&&chop(a[i+3],a[i+7])){
+    const p=(a[i+3]*2|0)+N*(a[i+7]*2|0);
+    if(grid[p]===1)grid[p]=0;
+    continue
+   }
+   if(k!==i)a.copyWithin(k,i,i+20);
+   k+=20
+  }
+  batch.k=k
+ }
+}
+function paintLanes(g){
+ const lines=Object.values(approaches[area]||{});
+ for(const [width,col] of [[62,'#65452e44'],[44,'#765437bc'],[34,'#af8958ec'],[18,'#c59b66'],[6,'#8962469b']]){
+  for(const ps of lines)pen(g,ps.flat().map(v=>v*16),col,width)
+ }
+}
 function landings(){
  for(const [link,x,z,ax,az] of stops[area]){
   const [a,b,,,kind]=edges.find(e=>e[2]===link);
@@ -3405,15 +3523,16 @@ function borderCountry(water){
  seed=saved
 }
 function buildRegion(key){
- seed={salt:87871,hart:39308,gull:86329,tor:93822,tarn:72833}[key];
+ seed={wood:94209,salt:87871,hart:39308,gull:86329,tor:93822,tarn:72833}[key];
  coastline();landings();
- ({salt:saltwick,hart:hartIsle,gull:gullRock,tor:whiteTor,tarn:tarnhaven})[key]();
+ ({wood:windfall,salt:saltwick,hart:hartIsle,gull:gullRock,tor:whiteTor,tarn:tarnhaven})[key]();
  populateCoast();
+ clearVerge();
  coastGround()
 }
 function coastline(){
  const size=W*2,[l,t,d]=worldAreas[area].rect,fac=size/d;
- const pad=202,stride=size+pad*2;
+ const pad=atlasPass?0:202,stride=size+pad*2;
  const survey=chartCanvas(stride),g=survey.getContext('2d',{willReadFrequently:true});
  g.setTransform(fac,0,0,fac,pad-l*fac,pad-t*fac);g.fill(headlands);
  const pixels=g.getImageData(0,0,stride,stride).data;
@@ -3432,7 +3551,7 @@ function coastline(){
    sB.add(box((i+begin)*.25,.0215,j*.5+.25,(i-begin)*.5+.016,.043,.505),[.148,.341,.412],WATER|2);begin=null
   }
  }
- borderCountry((x,z)=>pixels[((pad+Math.floor(2*z))*stride+pad+Math.floor(2*x))*4+3]<=126);
+ if(!atlasPass)borderCountry((x,z)=>pixels[((pad+Math.floor(2*z))*stride+pad+Math.floor(2*x))*4+3]<=126);
  // Peripheral islets are scenery. No chest, foliage or actor can spawn there.
  const [x,z]=seats[area],root=Math.floor(z*2)*N+Math.floor(x*2);
  const q=[root],seen=new Uint8Array(grid.length);seen[root]=1;
@@ -3448,6 +3567,7 @@ function coastalEdge(x,z,r=.5){
 // Long, slightly curved strips run across open arable ground. Keep the
 // furrows walkable. The plough teams turn on the grass at either end.
 const openFields={
+ wood:[[10.12,10.32,14.37,12.03,1.11,5],[43,48,9,16,2.55,5],[54,17,9.41,19.84,2.18,4]],
  salt:[[4.63,44.1,10.96,33.72,1.27,5],[16.3,11.2,13.69,30.2,1.96,6,true],
   [91.26,28.71,16.31,23.18,1.31,7],[94.46,61.46,13.64,20.15,5.14,6]],
  tarn:[[47.78,20.3,8.83,7.08,-.521,4]]
@@ -3505,22 +3625,22 @@ function populateCoast(){
   ...features.map(f=>[f.x,f.z]),...cont.map(o=>[o.x,o.z]),...doors.map(o=>[o.x,o.z]),
   ...routes.map(p=>[p.ax,p.az])
  ];
- const reserved=(x,z)=>ploughLand(x,z)||insideBorough(x,z)||area==='hart'&&x>35&&x<56&&z>65&&z<85||houses.some(h=>inH(h,x,z,2))||
+ const reserved=(x,z)=>area==='wood'&&reserveWood(x,z)||ploughLand(x,z)||insideBorough(x,z)||area==='hart'&&x>35&&x<56&&z>65&&z<85||houses.some(h=>inH(h,x,z,2))||
   landmarks.some(([a,b])=>hyp(x-a,z-b)<2.91)||
   area==='hart'&&x>35&&x<68&&z>33&&z<58||
   area==='salt'&&x>32&&x<61&&z>61||
   area==='tarn'&&x>43&&x<72&&z>56||
   area==='tor'&&x>29&&x<67&&z>23&&z<66;
- const max=Math.floor(W*W*(high?.036:islet?.0126:.027));
+ const max=Math.floor(W*W*(area==='wood'?.071:high?.036:islet?.0126:.027));
  for(let i=0;i<max;i++){
   const x=rnd()*W,z=rnd()*W;
   if(!free(x,z,1.17)||cell(x,z)||reserved(x,z)||coastalEdge(x,z,2)||pathD(x,z)<2.6)continue;
   const d=Math.min(x,z,W-x,W-z);
-  if(high&&((d<7||Math.cos(x*.142)+Math.sin(z*.273)>.78)&&rnd()<.64)){
+  if(high&&!Object.values(approaches.tor).some(l=>laneDistance(l,x,z)<2.3)&&((Math.cos(x*.142)+Math.sin(z*.273)>.78||mapNoise(x*.14,z*.157)>.54)&&rnd()<.64)){
    const h=1.3+rnd()*3.1;
    sGem.add(box(x,h*.358,z,2.31,h,2.14,rnd()),[.446,.451,.44],CRAG|1);
    setg(x-.75,z-.75,1.5,1.5,1)
-  }else wildTree(x,z,high||rnd()<(area==='tarn'?.72:.29),.81+rnd()*.56)
+  }else wildTree(x,z,high||rnd()<(area==='wood'?.351:area==='tarn'?.72:.29),.81+rnd()*.56)
  }
  for(let j=0;j<W*2;j++)for(let i=0;i<W*2;i++){
   const x=.25+i*.5,z=.25+j*.5;
@@ -3532,6 +3652,7 @@ function populateCoast(){
   }
   if(rnd()<.33)effects.push({t:'surf',x,z})
  }
+ if(atlasPass)return;
  for(let i=0;i<W*W*.51;i++){
   const x=rnd()*W,z=rnd()*W;
   if(ploughLand(x,z)||insideBorough(x,z)||cell(x,z)||houseAt(x,z)||pathD(x,z)<1.41)continue;
@@ -3543,9 +3664,11 @@ function populateCoast(){
  }
 }
 function coastGround(){
- const size=W*16,c=chartCanvas(size),g=c.getContext('2d'),high=area==='tor';
+ const size=W*16,factor=atlasPass?.25:1,c=chartCanvas(size*factor),g=c.getContext('2d'),high=area==='tor';
+ g.scale(factor,factor);
  const brush=high?['#7a8275','#595653','#68756d','#8c8877','#7c7e75']:
   area==='gull'?['#957c48','#69653d','#97783e','#70783f','#9d884d']:
+  area==='wood'?['#4d512c','#676532','#394728','#786644','#535732']:
   area==='tarn'?['#495737','#5f6537','#374a33','#597239','#687135']:
   ['#7f8046','#767b42','#627035','#8b7a43','#606839'];
  g.fillStyle=brush[0];g.fillRect(0,0,size,size);
@@ -3554,7 +3677,7 @@ function coastGround(){
   t.addColorStop(0,h);t.addColorStop(1,h+'00');g.fillStyle=t;g.fillRect(x-r,z-r,r*2,r*2)
  }
  g.save();const [l,t,d]=worldAreas[area].rect,k=size/d;
- g.setTransform(k,0,0,k,-l*k,-t*k);g.lineJoin='round';
+ g.transform(k,0,0,k,-l*k,-t*k);g.lineJoin='round';
  for(const [w,col] of [[118,'#b9a96951'],[86,'#b3965cb1'],[57,'#b3a071'],[24,'#938769'],[9,'#5b5846']]){
   g.strokeStyle=col;g.lineWidth=w/k;g.stroke(headlands)
  }
@@ -3564,7 +3687,8 @@ function coastGround(){
  for(const [w,col] of [[62,'#54402554'],[42,'#7a5739c0'],[34,'#ac8c59e0'],[22,'#cba271bb'],[7,'#84573070']]){
   for(const [x,z,X,Z] of regionRoads)pen(g,[16*x,16*z,16*X,16*Z],col,w)
  }
- for(let i=0;i<W*W*11;i++){
+ paintLanes(g);
+ for(let i=0;i<W*W*(atlasPass?.86:11);i++){
   const x=rnd()*size|0,z=rnd()*size|0,big=i%5===0;
   g.fillStyle=pick2(big?brush:['#1c201e','#dcad6a','#f6dd99','#495031','#512e24'])+(big?'29':'63');
   g.fillRect(x,z,1+rnd()*(big?21:4),1+rnd()*(big?10:2.4))
@@ -3715,10 +3839,12 @@ function insideBorough(x,z){
   case 'vale':return x>21&&x<43&&z>14&&z<39||x>86&&x<141&&z<69||
    x>23&&x<51&&z>78&&z<111;
   case 'tor':return x>26&&x<68&&z>23&&z<65;
+  case 'wood':return x>25&&x<58&&z>19&&z<49||x>94&&x<132&&z>24&&z<57;
   default:return false
  }
 }
 const streets={
+ wood:[[36,31,10,10],[56,52,7,12],[104,42,13,12],[34,32,6,6],[108,52,6,7]],
  vale:[
   [19,32,21,4],[28,26,8,10],[30,15,5,15],[25,16,18,3],[44,11,2,5],
   [95,11,36,36],[94,37,29,9],[107,60,12,8],[110,46,6,6],
@@ -3968,6 +4094,471 @@ function saltWalls(){
    sB.add(box(u,3.157,84,.871,.199,1.492),dressed,STONE|1)
   }
  }
+}
+/* ---------- Windfall Wood and the mill leats ---------- */
+const rookWater=z=>76+4*Math.sin(z*.072);
+function millAngle(){
+ const t=Math.max(0,G.time-(G.worksAt||0));
+ return G.works?.722*(t-1+Math.exp(-t)):0
+}
+function rookRiver(){
+ // The mill sits in a cut on the west bank. Carry the river into the
+ // distance past both boundaries so there is no edge visible from a horse.
+ for(let i=-134;i<2*W+134;i++){
+  const z=i*.5+.25,x=rookWater(z),r=3.56+.23*Math.sin(.276*z);
+  const a=Math.round(2*(x-r))*.5,b=Math.round(2*(x+r))*.5;
+  sB.add(box((a+b)*.5,.022,z,b-a+.063,.044,.507),[.172,.347,.348],WATER|2);
+  if(z<0||z>=W)continue;
+  setg(a,z-.25,b-a,.5,4);
+  if(Math.abs(z-42)<2.85||Math.abs(z-101)<2.12)continue;
+  for(const q of [-1,1]){
+   if(q===-1&&z>53&&z<64)continue;
+   const xx=(q===-1?a:b)+q*.082,r=.274+rnd()*.47;
+   sGem.add(box(xx,.136*r,z,r,.52*r,.883,rnd()),rnd()<.47?rock:[.339,.379,.223],CRAG|2);
+   if(i%7===0)for(let j=0;j<8;j++){
+    const h=.27+rnd()*.58,t=mul(T(xx-q*rnd()*.41,.07+h*.46,z-.65+rnd()*1.29),RZ((rnd()-.5)*.51));
+    sGrass.add(mul(t,S(.087,h,.072)),j%2?[.61,.546,.219]:[.289,.344,.111])
+   }
+   if(rnd()<.032)effects.push({t:'surf',x:xx-q*.56,z})
+  }
+ }
+ bridge(42,true,76.5);bridge(101,false,79.5);
+ for(const x of [67.5,85.5])pennant(x,39.94,1.28,1.09,teal);
+ sB.add(box(69.2,.026,59,3.82,.052,9.83),[.172,.347,.348],WATER|2);
+ setg(67.5,54,3.5,10,4);
+ for(const x of [67.72,70.06]){
+  sB.add(box(x,.287,59,.429,.568,10),ashlar,STONE|3);
+  for(const z of [55,57.47,60.53,63])sRound.add(box(x,.626,z,.213,1.261,.217),oak,WOOD|3);
+  sB.add(box(x,1.49,59,.29,.276,3.43),timber,WOOD|3);
+  for(const z of [57.65,60.35])sB.add(box(x,1.33,z,.17,.271,.256),iron,3);
+  for(const q of [-1,1])sB.add(mul(mul(T(x,1.23,59+q*.986),RX(-q*.737)),S(.203,1.309,.228)),oak,WOOD|3)
+ }
+ sRound.add(mul(mul(T(67.64,1.735,59),RZ(1.57)),S(.342,5.397,.342)),darkOak,WOOD|3);
+ effects.push({t:'waterwheel',x:68.92,y:1.735,z:59,windfall:true});
+ for(let i=0;i<6;i++)effects.push({t:'foam',x:68.43+i*.214,z:60+.377*Math.sin(i*2),windfall:true});
+ effects.push({t:'boat',x:76.82,z:106.8})
+}
+const reserveWood=(x,z)=>x>18&&x<56&&z>21&&z<46||x>91&&x<133&&z>23&&z<62||
+ x>52&&x<71&&z>48&&z<68||x>92&&x<113&&z>78&&z<100||x>25&&x<46&&z>81&&z<98||
+ x>45&&x<64&&z>105&&z<122||x>90&&x<103&&z>102&&z<111||
+ x>13&&x<35&&z>44&&z<57||x>33&&x<45&&z>7&&z<23;
+function windfall(){
+ lane([36.5,8],[36.6,24],[38.5,34],[37.1,42.5],[39.4,47],[37,59],[30,68],[33,80],[36,89],[44,96],[51,101],[58,102]);
+ lane([38.5,34],[50,34.3],[58,40],[67,42],[85.5,42],[89,48],[95,58],[109.5,61],[109.5,39],[113,34]);
+ lane([28,41],[37,42.4],[46,40.72],[58,40],[57,59],[45,68],[37,78],[36,89]);
+ lane([57,59],[60.84,66.1],[58,83],[65,96],[68,101],[89,101],[102,97],[108,91],[119,79],[121,68],[109.5,61]);
+ lane([58,102],[68,101]);lane([58,102],[57,112],[49,123],[36,128]);
+ lane([92,101],[101,112],[111,116],[130,115]);
+ lane([37,26],[42,24],[50,24],[56,32],[58,40]);
+ lane([39,47],[30,53],[20,54],[14,64]);
+ lane([113,40],[123,41],[123,48],[110,48],[101,43]);
+ rookRiver();
+ buildings([['croft',28.5,18,6,7,'e'],['shop',39.5,15.5,7,6,'s','wool'],
+  ['croft',41,26,6,6,'s'],['byre',48,25.5,5.5,6.5,'s'],
+  ['inn',43,43.5,11,8,'s'],['lodge',30,45.5,6,5,'n'],['shop',41,35.5,6,4.5,'n','bread'],
+  ['mill',59.5,54.5,8,9,'w'],['store',60,46.5,6,6,'w']]);
+ for(const [x,z,X,Z,h] of [[26.75,12,26.75,23,true],[26.75,12,39,12],[40,12,48,12,true],[49.75,12,49.75,22],
+  [47,51.75,47,61],[54,52,54,63.5,true],[28,46,28,51],[14,48,14,56],[14,56,24,56,true],
+  [32.75,26,32.75,37],[18.25,26,18.25,41],[18,26.25,32.5,26.25,true]])plotFence(x,z,X,Z,h);
+ croftGarden(28.48,13.3,5.16,3.49);croftGarden(48.1,53.61,4.62,5.96);
+ marketStall(34.34,37.8,teal,0,'arrows');marketStall(49.66,36.91,wine,0,'fruit');
+ cask(34.82,35.94);cask(42.06,44.77);pannier(59.05,56.27);pannier(58.57,57.17);
+ for(const [x,z] of [[35.77,27.48],[41.5,41.74],[58.69,61.33],[53.69,42.63],[53.7,35.38]])standLight(x,z,.91);
+ trailPost(39.95,40.91,[[-1.57,'North · Briar Vale'],[0,'East · Redbank & the mill'],[3.14,'West · The butts']]);
+ trailPost(55.59,41.94,[[0,'East · Rook Bridge'],[1.57,'South · Mill & deer park']]);
+ trailPost(59.83,100,[[0,'East · Burnt chapel'],[-1.57,'North · Ashcombe'],[1.57,'South · Lodge']]);
+ passage('headrace','race',62,65.41,60.77,65.54,'Descend to the wheel chamber','hatch');
+ standLight(63.61,65.55,.81);cask(65.64,65.32);
+ cache(59.1,66.44,['torch','lantern','linen','salve'],'barrel','lamplighter’s stores');
+ redbank();burntChapel();deerPark();archeryGreen()
+}
+// Redbank: oak stakes on a revetted bank. The towers have exposed
+// trestles under a projecting hoarding, and a barrel winch over the entry.
+const redHide=[.533,.176,.096];
+function stockade(x,z,X,Z){
+ const len=hyp(X-x,Z-z),a=Math.atan2(Z-z,X-x),n=Math.ceil(len/.334);
+ const r=mul(T(x,0,z),RY(a)),b=framing(sB,r);
+ for(let i=0;i<n;i++){
+  const u=(i+.5)*len/n,h=3.31+.211*Math.cos(i*13.83+a)+.11*Math.sin(i*3.55);
+  const px=lerp(x,X,u/len),pz=lerp(z,Z,u/len),c=i%4?i%2?timber:[.399,.245,.127]:darkOak;
+  sRound.add(box(px,h*.5,pz,.397,h,.385,a),c,WOOD|1);
+  sC.add(box(px,h+.171,pz,.405,.406,.4,a),i%3?oak:[.612,.411,.231],WOOD|1);
+  setg(px-.5,pz-.5,1,1,1);
+  if(i%2===0){
+   sGem.add(model(r,[u,.117,0],[1.256,1.267,2.26+.17*Math.sin(i)]),i%6?[.364,.329,.192]:[.312,.346,.174],CRAG|1);
+   b(u,1.796,.326,.147,2.454,.166,oak,WOOD|1)
+  }
+ }
+ for(const y of [.652,1.231,2.777])for(const q of [-1,1])b(len/2,y,q*.207,len,.144,.126,y>2?darkOak:timber,WOOD|1)
+}
+function watchPlatform(x,z,gate=false){
+ const h=gate?3.14:4.31,w=gate?2.22:1.43,d=gate?1.76:1.49;
+ const r=T(x,0,z),b=framing(sB,r);
+ const eave=h+2.546;
+ for(const q of [-1,1]){
+  for(const s of [-1,1]){
+   b(q*w,h*.5,s*d,.342,h,.322,timber,WOOD|1);
+   b(q*w,.369,s*d,.441,.726,.436,rock,STONE|1);
+   b(q*(w+.21),h+1.24,s*(d+.214),.195,2.518,.177,oak,WOOD|1);
+   for(const y of [.841,h-.517,h+.064])b(q*w,y,s*d,.376,.137,.361,iron,1);
+   b(q*(w-.379),h-.438,d*s,.211,1.361,.217,oak,WOOD|1,-q*.809);
+   if(!gate)b(q*(w-.646),h-.826,d*s,.186,2.357,.154,darkOak,WOOD|1,-q*.77)
+  }
+  for(const y of [h+.268,h+1.022,eave]){
+   b(0,y,q*(d+.227),w*2+.772,.156,.216,timber,WOOD|1);
+   b((w+.19)*q,y,0,.18,.164,2*d+.566,timber,WOOD|1)
+  }
+  b(0,h+.616,(d+.165)*q,w*2+.382,.967,.151,oak,WOOD|1);
+  b((w+.159)*q,h+.616,0,.163,.967,2*d+.347,oak,WOOD|1);
+  b(q*(w+.49)*.5,eave+.711,0,hyp(w+.52,1.55),.193,2*d+1.483,[.327,.213,.167],TILE|1,-q*Math.atan2(1.516,w+.49));
+  b(0,eave+.019,(d+.253)*q,w*2+.81,.227,.139,oak,WOOD|1);
+  for(let i=-3;i<=3;i++){
+   const l=(1-Math.abs(i)/4)*1.45;
+   b(i*w/4,eave+l*.5,(d+.203)*q,w*.258,l,.132,oak,WOOD|1)
+  }
+  if(gate){
+   b(0,h+1.924,(d+.16)*q,w*2.19,1.258,.131,darkOak,WOOD|1);
+   for(const i of [-1,0,1]){
+    b(i*1.524,h+1.816,(d+.25)*q,.14,1.632,.137,oak,WOOD|1);
+    b(i*1.524+.434,h+1.812,(d+.235)*q,.373,.613,.057,charcoal,1)
+   }
+  }
+ }
+ b(0,h,0,w*2+.938,.326,d*2+.943,timber,WOOD|1);b(0,eave+1.482,0,.221,.208,d*2+1.562,oak,WOOD|1);
+ if(!gate)setg(x-1.5,z-1.5,3,3,1);
+ else{
+  for(const q of [-1,1]){
+   b(2.266*q,h*.5,0,.497,h,3.588,timber,WOOD|1);
+   setg(x+q*2.25-.25,z-2,.5,4,1);
+   b(q*1.673,2.686,0,.432,.356,3.656,oak,WOOD|1)
+  }
+ }
+ pennant(x,z,eave+1.525,gate?1.13:.979,redHide);
+ standard(x,z+d+.434,h+1.18,0,redHide,1.188,gate?1.253:2.786)
+}
+function redbank(){
+ const ring=[[107.5,56.25],[100,56.25],[94,49.5],[94,34],[101.5,25],[122.5,25],[130,32.5],[130,48],[122.5,56.25],[111.5,56.25]];
+ for(let i=1;i<ring.length;i++)stockade(...ring[i-1],...ring[i]);
+ for(const i of [1,3,5,7])watchPlatform(...ring[i]);
+ watchPlatform(109.5,56.25,true);
+ const gate=ironGate('redbank',109.5,56.25,4,3.087);
+ for(const [x,z] of [[105.27,58.4],[113.27,53.76]]){
+  gearWinch(gate.id,x,z);
+  point(x,z,()=>gate.open?'Lower the timber gate':'Raise the timber gate',()=>chan('Winding',.58,()=>operate(gate)))
+ }
+ buildings([['inn',106.5,28,13,9,'s'],['store',96.5,37,6.5,8,'e'],
+  ['guardhouse',120.5,33,6,8,'s'],['byre',119,45.5,6,6,'w']]);
+ for(const x of [109.77,116.23])standard(x,37.244,2.713,0,redHide,1,1.874);
+ for(const [x,z] of [[104,58.13],[114.3,58.14],[106.66,53.69],[112.42,53.76],[114.83,39.49],[111.12,39.5],[124.71,43.27]])standLight(x,z,.943);
+ for(const [x,z] of [[100,46],[101.1,46.1],[126.13,41.93],[125,41.95]])cask(x,z);
+ passage('redbank','race',102.9,31.58,103.03,32.94,'Climb down to the charter room','hatch');
+ arch(102.9,30.65,0,2.11,2.42,false);standLight(104.6,30.76,.82);
+ cache(117.21,52.67,['bill','mailarms','chausses','bascinet'],'chest','guard detail');
+ cache(105.31,32.4,['coin','coin','coin','coin','picks','salve'],'chest','toll box');
+ sentry('deserter',109.07,62.54,[[99.34,59.45],[104,60]],{title:'Toll keeper',yaw:2.687});
+ sentry('deserter',111.47,43.77,[[119.24,43],[113,39.76]],{title:'Master of hounds',hp:129});
+ sentry('looter',116.16,50.01,[[108,51.41],[116.54,46.23]],{title:'Bow guard',bowman:true});
+ sentry('looter',98.53,33.01,[[98,35.6],[104,34]],{title:'Man-at-arms'});
+ sentry('looter',89,51.39,[[87,45.71],[91,49]],{title:'Forest reeve'})
+}
+function burntChapel(){
+ // The roof has gone. A deeply splayed east window, patches of lime on the
+ // standing walls and a charred pair of trusses still outline the nave.
+ const wall=(x,z,n,vertical=false,high=0)=>{
+  for(let i=0;i<n;i++){
+   const a=x+(vertical?0:i+.5),b=z+(vertical?i+.5:0);
+   const h=high||1.147+.792*Math.cos(i+.63)+.611*Math.cos(i*2.471+z)*Math.cos(i);
+   const t=mul(T(a,0,b),RY(vertical?Math.PI/2:0));
+   trim(t,0,h/2,0,1.02,h,.59,ashlar,STONE|1);
+   if(!high)for(const q of [-1,1])sGem.add(model(t,[.252*q,h,.137*q],[.758,.21+.374*Math.sin(i+q)**2,.509]),rock,CRAG|1);
+   else trim(t,0,h-.613,0,.971,.73,.606,dressed,LIME|1);
+   setg(a-(vertical?.25:.5),b-(vertical?.5:.25),vertical?.5:1,vertical?1:.5,1)
+  }
+ };
+ sB.add(box(102,.031,87.5,8,.061,12),[.412,.395,.348],STONE|2);
+ wall(98.25,81.5,11,true);wall(105.75,81.5,4,true,3.391);wall(105.75,89,5,true);
+ wall(98,93.25,3);wall(103,93.25,3);
+ wall(98,81.75,8,false,1.317);
+ for(const x of [98.75,105.25]){
+  wall(x-.5,81.75,1,false,4.881);
+  const q=x>102?1:-1;
+  sB.add(box(x,2.153,82.28,.624,4.317,1.415),rock,STONE|1);
+  trim(T(x,0,82.535),q*.13,3.645,0,.13,1.941,.117,charcoal,WOOD|1,.217*q);
+  setg(x-.25,81.5,.5,1.5,1)
+ }
+ for(let i=-1;i<=1;i++){
+  const r=T(102+i*1.783,1.335,81.75),h=i===0?3.4:2.787;
+  trim(r,0,h*.44,0,1.631,h*.89,.145,[.232,.385,.391],PANE|3);
+  for(const q of [-1,1]){
+   trim(r,q*.842,h*.535,0,.265,h*1.081,.591,dressed,STONE|3);
+   trim(r,q*.384,h+.22,0,.28,1.431,.591,dressed,STONE|3,q*.733);
+   trim(r,q*.337,h*.497,0,.057,h,.278,rock,STONE|3)
+  }
+  trim(r,0,1.913,0,1.76,.087,.385,rock,STONE|3)
+ }
+ for(const z of [85.38,89]){
+  const x=z<88?99.22:104.78,q=x>102?1:-1;
+  pillar(x,z);
+  trim(T(x,2.218,z),-q*.842,.998,0,.311,3.437,.318,charcoal,WOOD|1,q*.742);
+  trim(T(x,2.616,z),-q*1.083,0,0,2.876,.337,.358,darkOak,WOOD|1,-q*.061)
+ }
+ for(const x of [96.25,108.75])for(let i=0;i<4;i++){
+  const z=83.79+i*2.924+.47*Math.sin(i+x);
+  sB.add(box(x,.117,z,.821,.28,1.81),[.398,.393,.247],CRAG|2);
+  const r=mul(T(x,.046,z-.601),RZ(.151*Math.sin(i+x)));
+  trim(r,0,.651,0,.18,1.165,.148,ashlar,STONE|3);
+  trim(r,0,.934,0,.749,.149,.17,ashlar,STONE|3);
+  setg(x-.25,z-.864,.5,1.5,2)
+ }
+ stoneTomb(102,84.77);candles(101.67,1.037,85.38,4);
+ cache(104.38,83.48,['salve','coin','coin','coif','linen'],'chest','alms coffer');
+ manuscript(99.92,91.96,'Read the scorched roll','“Thomas the beadle. Sibyl who kept the keys. Will of the forge. In the year of the great fire they kept the doors open till every child was through.”');
+ sentry('looter',104,90.61,[[103,87.66],[102,92.7]],{title:'Relic thief'});
+ sentry('deserter',98,104.4,[[92,100],[98,100.6]],{title:'Waylayer'})
+}
+function deerPark(){
+ camp(34.5,91.3);
+ for(const [x,z,k] of [[40,85,1],[42,92,.79],[29.48,86.5,.861]]){
+  setg(x-1.5*k,z-1.5*k,3*k,3*k,2);
+  sGem.add(box(x,.394*k,z,4.319*k,3.34*k,4.387*k),charcoal,CRAG|1);
+  for(let i=0;i<14;i++){
+   const a=i*TAU/14,t=mul(T(x,0,z),RY(a));
+   trim(t,1.563*k,.737*k,0,.152,2.198*k,.247,i%2?darkOak:timber,WOOD|1,.566)
+  }
+  effects.push({t:'smoke',x,z,y:1.775*k});
+  for(const q of [-1,1])sRound.add(box(x+.126*q,1.879*k,z,.116,.775*k,.119),darkOak,WOOD|1)
+ }
+ cache(39.08,90.67,['axe','buskins','cheese','torch'],'barrel','hewer’s tool bin');
+ for(const [x,z,X,Z] of [[46,107,54,107],[60,107,65,107],[65,107,65,115],[46,107,46,116],[46,116,50,116],[62,116,65,116]])plotFence(x,z,X,Z);
+ buildings([['lodge',51.5,109,9,6.5,'n']]);
+ for(const x of [54.77,57.47])pillar(x,107.85,true);
+ for(const q of [-1,1])trim(T(56,2.71,108.25),q*.806,.378,0,1.87,.229,2.51,charcoal,TILE|3,-q*.369);
+ sB.add(box(56,.07,108.74,3.177,.145,1.672),oak,FLOOR|2);
+ cache(49.82,111.24,['shortbow',arrowBundle(12),'jerkin','herring'],'barrel','gamekeeper’s tackle');
+ for(const [x,z] of [[99,115],[126,116]]){
+  camp(x,z);standLight(x-2.46,z-1.05,.74)
+ }
+ sentry('looter',101.9,115.78,[[112,116],[105,117]],{title:'Poacher',bowman:true});
+ sentry('looter',123.43,115.8,[[119,116.1],[121,115.7]],{title:'Outlaw'});
+ cache(122,118,['guards','hood','salve',arrowBundle(9)],'chest','greenwood spoil')
+}
+// Sluices are permanent repairs. Each drum controls one of the leats.
+// Opening both floats up the grille and drains the approach to the deed.
+function racePlan(){
+ room(13,33,15,10);room(18.5,40,4,12);room(14,48,13,8);
+ room(24,33,30,5);room(47.5,31,8,10);room(53,34,4,3);
+ room(42.5,22,5,11.5);room(38,14,14,10);
+ room(10,21,10,8);room(13,26,4,9);room(47,43,11,9);
+ room(49,34,4,12);
+ tunnel([[12,25],[8,32],[8,41],[13,47],[19,49]],1.42);
+ tunnel([[23,51],[31,49],[35,46],[43,46],[51,48]],1.75);
+ cavern(34,46,4.35,4.02,1.17);
+ // Water channels hug the walkways and pass under the crossing planks.
+ for(const [x,z,w,d] of [[15,35,3,7],[25,33,2,4],[30,33,16,1],[30,37,16,1],[18.5,40,1,8],[47,44,2,5],[10,21,10,1]]){
+  sB.add(box(x+w*.5,.042,z+d*.5,w,.086,d),[.126,.351,.381],WATER|2);setg(x,z,w,d,4);
+  for(let i=0;i<5;i++)effects.push({t:'surf',x:x+w*(i+.5)/5,z:z+d*(i+.5)/5})
+ }
+ for(const x of [15.22,17.68]){
+  for(const z of [36.38,39.73])pillar(x,z,true);
+  sB.add(box(x,1.687,38,.328,.248,4.214),timber,WOOD|3)
+ }
+ sRound.add(mul(mul(T(16.75,1.77,38),RZ(1.57)),S(.287,5.368,.28)),timber,WOOD|3);
+ effects.push({t:'waterwheel',x:16.42,y:1.77,z:38,windfall:true});
+ for(let i=0;i<4;i++)effects.push({t:'foam',x:15.86+i*.35,z:39,windfall:true});
+ // A waist-high flume with timber drop gates and striped gauge boards.
+ for(let i=0;i<10;i++)sB.add(box(24.935+i*.267,.088,35.5,.265,.114,3.056),i%2?oak:timber,FLOOR|2);
+ room(25,34,2,3);
+ for(const x of [25,29,33,37,41,45])arch(x,35.5,Math.PI/2,3.314,2.63);
+ for(const z of [24,27,30.82])arch(45,z,0,4.68,2.629);
+ for(const [x,z,w,h] of [[20.5,44,3.87,2.46],[20.5,47,3.87,2.46],[15,29.8,3.94,2.34],[51,42.62,3.84,2.56]])arch(x,z,0,w,h,false);
+ for(const [x,z] of [[17.66,50.76],[23.21,50.76],[23.26,40.58],[18.85,35.47],[14,23.42],[10.66,37.42],[30.5,34.11],[39.58,36.92],[49.75,32.53],[54.33,39.51],[49.71,48.4],[34.12,47.93],[42.03,16.78],[47.77,17.17],[41.11,22.79]]){
+  standLight(x,z,.857)
+ }
+ for(const [x,z] of [[21.82,34.32],[21.82,41.77],[39.5,16.29],[50.5,16.29],[39.5,22.75],[50.5,22.75]])pillar(x,z);
+ passage('headrace','wood',20.41,54.53,20.44,53,'Return to Ashcombe mill');
+ passage('redbank','wood',55.96,35.62,54.71,35.62,'Climb to Redbank Fort');
+ for(const [x,z] of [[25.72,49.55],[25.72,50.63],[24.6,49.56],[12.18,27.7],[55.72,44.38]])cask(x,z);
+ cache(16.72,54.86,['torch','herbs','lantern','cheese'],'barrel','mill stores');
+ cache(35,43.64,['studded','picks','mace','coin'],'chest','overseer’s trunk');
+ cache(50.62,19.82,['coin','coin','coin','coin','falchion','salve'],'chest','keeper’s wages');
+ manuscript(16.11,49.48,'Read the sluice keeper’s slate','“A drum to the north-west and a drum to the south-east. Wind both to the brass mark to empty the charter stair. The culvert south of the wheel runs to the second drum.”');
+ const grate=ironGate('raceLock',45,30.75,5,3.17);
+ effects.push({t:'millpool',x:45,z:27.5});
+ for(const q of [-1,1]){
+  const x=45+q*2.245;
+  sB.add(box(x,1.237,31.15,.183,2.471,.177),darkOak,WOOD|1);
+  for(let i=0;i<12;i++)sB.add(box(x,.17+i*.17,31.248,.169,.079,.037),i%2?dressed:redHide,1)
+ }
+ for(const [id,x,z,other] of [['westDrum',15,24.68,'east'],['eastDrum',53.24,48.55,'west']]){
+  gearWinch(id,x,z);
+  const drum={t:'drum',x,z,id,u:G.gates?.[id]?1:0};
+  effects.push(drum);
+  const name=(other==='east'?'West':'East')+' sluice';
+  point(x,z,()=>name+(G.gates?.[id]?' · open':' · wind the chain'),()=>{
+   if(G.gates?.[id]){toast(G.works?'The gallery has drained.':'Try the '+other+' sluice.',3.4);return}
+   chan('Winding the chain',.84,()=>{
+    (G.gates??={})[id]=true;G.millJob=true;
+    snd(134,.64,.36);snd(213,.25,.51);
+    if(G.gates.westDrum&&G.gates.eastDrum){
+     G.works=true;G.worksAt=G.time;operate(grate);
+     toast('Water rushes out. The wheel turns.<br>Find the charter beyond the north grille.',5.7)
+    }else toast(name+' open. Wind the '+other+' drum to drain the charter stair.',4.8)
+   })
+  },2.13)
+ }
+ const desk=trestle(44.92,19.41,2.61);
+ trim(desk,0,.887,.046,1.471,.043,.747,teal,WOOL|2);
+ candles(43.9,.876,19.35,3);effects.push({t:'charter',x:44.92,z:19.41});
+ point(44.92,19.41,()=>G.charter?'Examine the empty case':'Take the mill charter',()=>{
+  if(G.charter){toast('The wax seal bears the arms of Ashcombe.',3);return}
+  G.charter=1;G.millJob=true;snd(283,.27,.24);
+  toast('“Every hearth, one sack free of toll.”<br>Return the charter to Mabel outside the mill.',5)
+ },2.05);
+ sentry('looter',34.87,45.83,[[34,44],[36.1,46.04]],{title:'Sluice guard'});
+ sentry('deserter',48.14,20.06,[[47.68,21.38],[47.65,18.01]],{title:'Deed keeper',hp:107});
+}
+function millWorks(s){
+ const {x,z}=s;
+ if(s.t==='millpool'){
+  const level=G.works?1-ease(clamp((G.time-G.worksAt)/2.9,0,1)):1;
+  if(level>.005){
+   const h=level*1.17;
+   dB.add(box(x,h*.5,z,5.012,h,6.478),[.173,.364,.376],WATER|2);
+   for(let i=0;i<10;i++){
+    const u=(G.time*.33+i*.177)%1;
+    pB.add(box(x+1.634*Math.sin(i*2.7),h+.008,z+5*(u-.5),.32,.011,.086),[.483,.614,.643],2)
+   }
+  }
+ }else if(s.t==='drum'){
+  for(const q of [-1,1])dB.add(box(x+.431*q,1.268,z,.147,.112,.149),s.u===1?brass:redHide,3);
+  dB.add(box(x,1.357,z-.092,.51,.071,.073),iron,3);
+  dB.add(box(x-.198+.396*s.u,1.398,z-.096,.114,.197,.107),brass,3)
+ }else if(s.t==='charter'&&!G.charter){
+  dB.add(box(x,.936,z,.816,.04,.612,.184),[.942,.839,.618],2);
+  for(const q of [-1,1])band.add(mul(mul(T(x,.971,z+.264*q),RZ(1.57)),S(.099,.938,.099)),dressed,2);
+  for(let i=-2;i<=2;i++)dB.add(box(x,.965,z+i*.059,.526,.012,.022),timber,2);
+  dB.add(box(x+.127,.977,z+.308,.068,.024,.312),wine,WOOL|2);
+  band.add(box(x+.127,.991,z+.453,.17,.041,.163),redHide,2)
+ }
+}
+function mabel(v){
+ G.millJob=true;
+ if(G.charter===2){say(v,'A penny saved at the mill will buy a candle at market.',4);return}
+ if(G.charter===1){
+  G.charter=2;reward(['spurs',...Array(8).fill('coin')]);
+  say(v,'You’ve put bread in every oven. Take the reeve’s spurs.',4.8);
+  toast('The drowned charter · 8 silver and rowelled boots.<br>Wear them to ride 12% faster. Overflow rests at your feet.',6);return
+ }
+ say(v,G.works?'I can hear her turning!':'They drowned the works to hide our charter.',4.4);
+ toast(G.works?'Bring me the charter from the room beyond the north grille.':'“Look for the hatch behind the mill. Open both sluices down there and fetch our charter. Without it, we pay toll for our own flour.”',7)
+}
+function millLead(record){
+ const home=['wood',57.1,58.72],done=G.charter===2;
+ const [note,...pos]=done?['The wheel turns. Mabel has the charter. She gave you the reeve’s riding boots and eight pennies.',...home]:
+  G.charter?['Take the deed back to Mabel outside Ashcombe mill.',...home]:
+  G.works?['The water has fallen. Search the room beyond the north grille for the mill charter.','race',44.92,19.41]:
+  G.visited.race?G.gates?.westDrum?['Wind the east sluice in the south-eastern gallery.','race',53.24,48.55]:
+  [(G.gates?.eastDrum?'One chain left. ':'')+'Wind the west sluice in the north-western gallery.','race',15,24.68]:
+  G.millJob?['Descend by the hatch behind Ashcombe mill and open both sluices.','wood',62,65.41]:
+  ['Across Briar Vale’s southern boundary lies Windfall Wood. Ask Mabel why the mill has stopped.',...home];
+ record('The drowned charter',note,done,...pos)
+}
+// Henry's butts. A loaned shaft still flies through the ordinary ballistics
+// code, but can't hurt anyone or become a permanent inventory item.
+let butts=null;
+function archeryGreen(){
+ const marks=[[21.86,32.5],[26,29.58],[30.14,32.5]].map(([x,z],index)=>({
+  x,z,index,targetBoard:true,y:0,vis:1,recoil:0,holes:[]
+ }));
+ if(!atlasPass)butts={marks,round:null};
+ for(const m of marks){
+  const b=T(m.x,0,m.z);
+  for(const q of [-1,1]){
+   trim(b,.381*q,.822,-.109,.105,1.727,.121,oak,WOOD|3,q*.176);
+   trim(b,1.218*q,1.237,-.791,.106,2.613,.094,timber,WOOD|1)
+  }
+  trim(b,0,.811,-.148,1.289,.128,.166,timber);
+  trim(b,0,2.479,-.791,2.686,.129,.15,timber);
+  sB.add(mul(mul(T(m.x,.774,m.z-.56),RX(.563)),S(.147,1.746,.176)),darkOak,WOOD|3);
+  for(let i=0;i<4;i++){
+   sB.add(box(m.x,.282+i*.543,m.z-1.19,2.564,.524,.793,i*.021),[.711,.513,.256],THATCH|3);
+   for(const q of [-1,1])sB.add(box(m.x+q*.82,.279+i*.543,m.z-1.19,.076,.559,.836),darkOak,WOOD|2)
+  }
+  setg(m.x-1.25,m.z-1.56,2.5,1.44,2);
+  effects.push({t:'butt',x:m.x,z:m.z,m})
+ }
+ for(const q of [-1,1]){
+  const x=26+3.14*q;
+  sRound.add(box(x,.831,40,.147,1.785,.147),oak,WOOD|1);
+  pennant(x,40,1.69,.739,teal);setg(x-.25,39.75,.5,.5,2)
+ }
+ for(let j=0;j<17;j++)sB.add(box(23.13+j*.358,.021,39.4,.348,.043,.143),dressed,STONE|2);
+ for(const q of [-1,1])sB.add(box(26+q*.411,.034,40,.081,.047,.534),dressed,STONE|2);
+ point(26,40,()=>butts?.round?'End practice':G.greenWon?'Shoot the butts · best '+G.greenBest+' of 6':'Shoot the butts · win a bow',()=>{
+  if(butts.round)return endGreen(false);
+  if(P.riding||P.arms)return toast('Come to the line on foot with your hands free.',3);
+  if(!P.archery)toggleBow();
+  if(!P.archery)return;
+  if(!free(26,40))return;
+  P.x=26;P.z=40;P.st=100;P.ty=P.yaw=-Math.PI/2;
+  cam.ty=Math.PI/2;P.bowAim=null;
+  const first=Math.floor(Math.random()*3);
+  butts.round={left:6,hits:0,index:first,time:19,started:false,fired:false};
+  for(const m of marks)m.holes=[];
+  toast('Shoot the gold target · 4 of 6 wins.<br>The clock starts on your first shot. We supply the arrows.',5.2)
+ },2.36);
+ standLight(19.92,36.7,.84);standLight(31.48,36.7,.84);
+ cache(21.68,39.27,['bow',arrowBundle(6),'bracers'],'barrel','bowyer’s bin')
+}
+function targetBoard(m){
+ const hit=!chart&&butts?.round?.index===m.index,base=mul(T(m.x,1.16,m.z),RX(-.11*m.recoil*Math.cos(m.recoil*7)));
+ const ring=(z,d,w,c,f)=>band.add(mul(mul(mul(base,T(0,0,z)),RX(1.571)),S(d,w,d)),c,f);
+ ring(0,1.589,.232,[.692,.481,.251],THATCH|3);
+ const flax=[.881,.789,.559],rim=hit?[1,.789,.162]:redHide;
+ for(const [i,d] of [1.45,1.294,1.028,.84,.622,.437,.221].entries()){
+  ring(.118+i*.007,d,.031,i===6?rim:i%2?flax:i===0?rim:i===4?redHide:darkOak,hit&&i===0?8:WOOL|2)
+ }
+ for(const h of m.holes)arrowModel(mul(mul(base,T(h.x,h.y,.187)),RY(h.yaw)));
+ if(hit){
+  const t=mul(base,T(0,1.74+.085*Math.cos(5*G.time),0));
+  for(const q of [-1,1])pB.add(model(mul(t,RZ(q*.745)),[q*.16,0,.087],[.502,.121,.195]),[1,.774,.174],8);
+  halo(m.x,1.19,m.z+.32,1.83,1.83,.18)
+ }
+}
+function endGreen(complete){
+ const a=butts?.round;
+ if(!a)return;
+ butts.round=null;P.nock=P.bowAim=null;P.queueShot=false;
+ if(!complete)return toast('Practice ended. Return to the chalk line to try again.',2.7);
+ G.greenBest=Math.max(G.greenBest||0,a.hits);
+ const prize=!G.greenWon&&a.hits>=4;
+ if(prize){G.greenWon=true;reward(['heartbow']);G.silver+=6;snd(836,.42,.3)}
+ toast('Ashcombe butts · '+a.hits+' of 6<br>'+(prize?'Henry awards you Heartwood and 6 silver. Check your pack or the ground.':
+  G.greenWon?'Best round · '+G.greenBest+' of 6':'Four hits win Henry’s bow. Try again at the chalk line.'),5.4)
+}
+function rangeStep(dt){
+ if(!butts)return;
+ for(const m of butts.marks)m.recoil=Math.max(0,m.recoil-dt*2.93);
+ const a=butts.round;if(!a)return;
+ if(!P.archery||P.riding||hyp(P.x-26,P.z-40)>2.296)return endGreen(false);
+ if(a.started)a.time-=dt;
+ if(a.time<=0||!a.left&&!a.fired)endGreen(true)
+}
+function rangeHit(q,m){
+ const a=butts?.round;
+ if(q.loan)q.spent=true;
+ if(m){
+  m.recoil=1;
+  if(m.holes.length>=4)m.holes.shift();
+  m.holes.push({x:clamp(q.x-m.x,-.54,.54),y:clamp(q.y-1.16,-.415,.49)+.083*Math.sin(7*m.holes.length),yaw:q.yaw});
+  snd(127,.35,.39,m.x,m.z)
+ }
+ if(!a||!q.loan)return;
+ const hit=a.index===m?.index;
+ a.fired=false;
+ if(hit){a.hits++;snd(675,.17,.17)}
+ a.index=(a.index+1+(Math.random()<.5?1:0))%3;
+ toast(hit?'Gold · '+a.hits+' hit'+(a.hits===1?'':'s'):m?'Wrong mark':'Missed',.917)
 }
 function saltwick(){
  // A crooked east–west road broadens into the fish market. Long plots
@@ -4549,6 +5140,583 @@ function minePlan(){
  sentry('deserter',41.83,23.9,[[45.46,22.47],[40.17,21.15]],{title:'Pit foreman',shield:true,hp:122});
  sentry('looter',49.21,43.06,[[47.72,45],[49.26,41.3]],{title:'Poacher',bowman:true})
 }
+/* ---------- the Western Sound in relief ---------- */
+// All seven districts share the terrain plans, procedural seeds, solid
+// meshes and roof geometry of the walking game. A first visit replaces a
+// distant tile with the full-resolution build, including its ground map.
+const landscapes=new Map();
+let relief=null;
+function releaseLandscape(tile){
+ if(!tile)return;
+ for(const group of tile.lod.values())for(const b of group){gl.deleteBuffer(b.buf);gl.deleteVertexArray(b.vao)}
+ if(tile.texture)gl.deleteTexture(tile.texture)
+}
+function captureLandscape(visited){
+ const old=landscapes.get(area);
+ if(old?.visited){
+  old.effects=effects;old.doors=doors;old.braziers=braziers;old.grid=grid;return old
+ }
+ releaseLandscape(old);
+ const solids=new Map();
+ for(const b of [sB,sC,sGem,sRound,...houses.flatMap(h=>[h.roof,h.gable])]){
+  if(!solids.has(b.m))solids.set(b.m,[]);
+  solids.get(b.m).push(b.a.slice(0,b.k))
+ }
+ const [x,z,d]=mapRect(area);
+ const tile={key:area,x,z,d,k:d/W,W,grid,visited,image:landImage,solids,lod:new Map(),effects,doors,braziers};
+ landscapes.set(area,tile);
+ if(relief)relief.repaint=true;
+ return tile
+}
+// Compile an unseen landscape with isolated construction buffers. Do not
+// change the player's level, exploration, saves, actors or GPU resources.
+function landscapeOf(key){
+ if(landscapes.has(key))return landscapes.get(key);
+ const state=[area,W,below,grid,seed,houses,doors,cont,stacks,ground,POI,features,braziers,effects,people,routes,
+  regionRoads,treeRoot,sB,sC,sRound,sGem,sGrass,landImage,ramparts,parapets,stairs,deckH,E,G,trainer];
+ try{
+  atlasPass=true;area=key;W=regionSize(key);below=false;grid=new Uint8Array(N*N);grid.fill(1);
+  houses=[];doors=[];cont=[];stacks=[];ground=[];POI=[];features=[];braziers=[];effects=[];people=[];routes=[];
+  regionRoads=[];ramparts=[];parapets=[];stairs=[];treeRoot=null;deckH=0;E=[];trainer={x:-100,z:-100};
+  G={...G,gates:{...G.gates}};
+  sB=new Batch(CUBE);sC=new Batch(CONE);sRound=new Batch(round);sGem=new Batch(gem);sGrass=new Batch(CONE);
+  // Briar Vale is always the first landscape constructed at boot.
+  buildRegion(key);
+  return captureLandscape(false)
+ }finally{
+  [area,W,below,grid,seed,houses,doors,cont,stacks,ground,POI,features,braziers,effects,people,routes,
+   regionRoads,treeRoot,sB,sC,sRound,sGem,sGrass,landImage,ramparts,parapets,stairs,deckH,E,G,trainer]=state;
+  atlasPass=false
+ }
+}
+const mountainChains=[
+  [[1437,-23],[1350,62],[1195,124],[1101,205],[1093,314],[1029,377]],
+  [[1501,48],[1296,170],[1224,295],[1111,347]],
+  [[1528,533],[1616,605],[1745,784]],[[14,38],[281,76],[375,18],[575,70]],
+  [[601,24],[734,106],[797,257],[789,418]],[[320,431],[426,363],[450,314]],
+  [[413,623],[394,684],[381,750]],[[232,139],[287,226]],[[1390,678],[1283,785],[1176,948]]
+ ];
+const mapStep=5,mapPad=46,mapCols=343+2*mapPad,mapRows=186+2*mapPad;
+function mapGrain(x,z){
+ let v=Math.imul(x,374761393)+Math.imul(z,668265263);
+ v=Math.imul(v^v>>>13,1274126177);
+ return ((v^v>>>16)>>>0)/4294967296
+}
+function mapNoise(x,z,period=0){
+ const a=Math.floor(x),b=Math.floor(z),dx=ease(x-a),dz=ease(z-b);
+ const f=period?(i,j)=>mapGrain(i%period,j%period):mapGrain;
+ return lerp(lerp(f(a,b),f(a+1,b),dx),lerp(f(a,b+1),f(a+1,b+1),dx),dz)
+}
+function mapTexture(c,repeat=false){
+ const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+ const e=repeat?gl.REPEAT:gl.CLAMP_TO_EDGE;
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,e);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,e);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,repeat?gl.LINEAR:gl.NEAREST);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.generateMipmap(gl.TEXTURE_2D);return t
+}
+function cloudField(){
+ const c=chartCanvas(256),g=c.getContext('2d'),q=g.createImageData(256,256);
+ for(let z=0;z<256;z++)for(let x=0;x<256;x++){
+  let n=0;
+  for(let k=4,w=.512;k<=128;k*=2,w*=.5)n+=w*mapNoise(x*k/256,z*k/256,k);
+  q.data.set([255*n,255*mapGrain(x,z),255*mapNoise(x/8,z/8,32),255],(x+256*z)*4)
+ }
+ g.putImageData(q,0,0);return mapTexture(c,true)
+}
+// Taper the inlets back to the original island harbours. Piers retain
+// their true position in each district even when the map scale changes.
+function drawEstuaries(g,mask=false){
+ const r=1/worldScale;
+ for(const [k,id,u,v,side] of [
+  ['hart','passage',460,603,-1],['hart','deepwater',361,587,-1],['hart','sound',469,798,1],
+  ['gull','packet',577,668,-1],['gull','sound',535,765,1],['tarn','deepwater',602,262,1]
+ ]){
+  const p=stops[k].find(x=>x[0]===id),[x,z]=areaPosition(k,p[1],p[2]);
+  const len=hyp(x-u,z-v),reach=Math.min(len*.65,39);
+  g.save();
+  if(mask)g.globalCompositeOperation='destination-out';
+  for(const [extra,col] of mask?[[0,'#000']]:[[3.72,'#a4956b'],[2.14,'#d3ba87'],[1.18,'#015ba6'],[0,'#00377c']]){
+   g.fillStyle=col;
+   for(let i=0;i<=36;i++){
+    const t=i/36,dx=lerp(x,u,ease(t))+(u>x?-1:1)*4.184*Math.sin(t*6.28);
+    const dz=lerp(z,v,t*t)+side*Math.sin(t*Math.PI)*reach*.53;
+    const radius=11.36*r+Math.min(12,len*.24)*t+(r+.224)*Math.sin(t*13.74);
+    g.beginPath();g.arc(dx,dz,radius+extra*r,0,TAU);g.fill()
+   }
+  }
+  g.restore()
+ }
+}
+function topoMesh(){
+ // The traced shoreline and the mountain chains are shared with the
+ // navigator's ink chart. Ease each upland into its district's real floor.
+ const c=chartCanvas(mapCols,mapRows),g=c.getContext('2d',{willReadFrequently:true});
+ const read=()=>g.getImageData(0,0,mapCols,mapRows).data;
+ g.setTransform(1/mapStep,0,0,1/mapStep,mapPad+.5,mapPad+.5);
+ g.lineCap=g.lineJoin='round';g.fillStyle='#fff';g.fill(headlands);
+ g.save();g.clip(headlands);
+ for(const k of [91,63,42,31,24,18,13,9,6]){g.lineWidth=k;g.strokeStyle='#00000053';g.stroke(headlands)}
+ g.restore();
+ drawEstuaries(g,true);
+ const coast=read();
+ g.clearRect(-500,-500,2810,2000);
+ for(const chain of mountainChains){
+  g.beginPath();for(const [x,z] of chain)g.lineTo(x,z);
+  for(const k of [226,163,124,91,65,50,33,23,16,9,6]){g.lineWidth=k;g.strokeStyle='#fff2';g.stroke()}
+ }
+ const crest=read();
+ const size=mapRows*mapCols,points=new Float32Array(size*4),idx=new Uint32Array((mapCols-1)*(mapRows-1)*6);
+ let n=0;
+ for(let j=0;j<mapRows;j++)for(let i=0;i<mapCols;i++){
+  const x=(i-mapPad)*mapStep,z=(j-mapPad)*mapStep,p=i+j*mapCols;
+  const X=clamp(i,mapPad+2,mapCols-mapPad-3),Z=clamp(j,mapPad+2,mapRows-mapPad-3);
+  const b=4*(Z*mapCols+X),sea=coast[b+3]===0;
+  const wx=mapNoise(x*.014,z*.014),wz=mapNoise(z*.021,x*.021);
+  const a=clamp(i+Math.floor((wx-.5)*7),0,mapCols-1)+mapCols*clamp(j+Math.floor((wz-.5)*6),0,mapRows-1);
+  const slope=(crest[4*a+3]*.615+crest[p*4+3]*.385)/255;
+  let h=0,blend=1;
+  if(!sea){
+   const detail=.221*mapNoise(x*.052,z*.052)+.472*wx+.236*wz+.071*mapGrain(i,j);
+   const rise=4.7+detail*19.4+Math.pow(slope,1.36)*(x>1000&&z<420?216:133)*(.27+detail*1.49);
+   // Let land continue past the coast survey, fading into the haze.
+   const end=ease(Math.max(0,-x,x-atlasWidth,-z,z-atlasHeight)/128);
+   h=rise*lerp(coast[b]/255,1,end);
+   for(const t of landscapes.values()){
+    const u=Math.max(t.x-x,x-t.x-t.d,0),v=Math.max(t.z-z,z-t.z-t.d,0),r=Math.sqrt(u*u+v*v);
+    const f=ease((r-5.15)/(49+26*mapNoise(x*.023,z*.023)));
+    if(r<83){h=lerp(t.key==='tor'?31:0,h,f);blend=Math.min(blend,r===0?-.001:f)}
+   }
+  }
+  points.set([i===0?-9000:i===mapCols-1?10000:x,h,j===0?-9000:j===mapRows-1?10000:z,blend],p*4);
+  if(i&&j){
+   const l=p-1,u=p-mapCols,v=u-1;
+   if(Math.abs(points[4*v+1]-h)<Math.abs(points[4*l+1]-points[4*u+1]))idx.set([v,l,p,v,p,u],n);
+   else idx.set([v,l,u,u,l,p],n);
+   n+=6
+  }
+ }
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+ const draw=()=>{gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,0)};
+ function level(x,z){
+  const u=clamp(x/mapStep+mapPad,0,mapCols-1.01),v=clamp(z/mapStep+mapPad,0,mapRows-1.01);
+  const a=Math.floor(u),b=Math.floor(v),k=(a+mapCols*b)*4+1,s=4*mapCols;
+  return lerp(lerp(points[k],points[k+4],u-a),lerp(points[k+s],points[k+s+4],u-a),v-b)
+ }
+ return {draw,level,points,coast}
+}
+// Ridge-and-furrow strips follow the bends of the main roads. Reuse
+// their outlines and verge planting for the track at ground level.
+function fieldStrips(g,road,id){
+ const colors=['#987736','#79743e','#8c6435','#635736','#918444','#746032','#655b30'];
+ const seed=id.charCodeAt(0)*177+id.length;
+ let run=0;
+ for(let i=1;i<road.length-1;i++){
+  const [x,z]=road[i],[X,Z]=road[i+1],d=hyp(X-x,Z-z),a=Math.atan2(Z-z,X-x);
+  if(run>0){run-=d;continue}
+  if(mapGrain(i,seed)<(id==='ridge'?.76:.44))continue;
+  const side=mapGrain(i,seed+1)<.5?-1:1;
+  const w=8+mapGrain(i,seed+2)*12,len=6+mapGrain(i,seed+3)*17;
+  const skew=(mapGrain(i,seed+4)-.5)*5,bend=(mapGrain(i,seed+5)-.5)*4;
+  const n=3+Math.floor(mapGrain(i,seed+6)*5);
+  g.save();g.translate(x,z);g.rotate(a);g.scale(1,side);g.translate(0,3.5);
+  for(let j=0;j<n;j++){
+   const k=j*w/n,q=(j+1)*w/n,l=len+.061*k,r=len+.061*q;
+   g.beginPath();g.moveTo(k,0);g.quadraticCurveTo(k+bend,l*.58,k+skew,l);
+   g.lineTo(q+skew,r);g.quadraticCurveTo(q+bend,r*.58,q,0);g.closePath();
+   g.fillStyle=colors[Math.floor(colors.length*mapGrain(i+j,seed+8))];
+   g.strokeStyle='#45472c';g.lineWidth=.276;g.fill();g.stroke()
+  }
+  g.restore();run=w+6+mapGrain(i,seed+9)*44
+ }
+}
+function landscapeFloor(){
+ const scale=Math.min(2,Math.floor(gl.getParameter(gl.MAX_TEXTURE_SIZE)/atlasWidth));
+ const c=chartCanvas(atlasWidth*scale,atlasHeight*scale),g=c.getContext('2d');
+ g.scale(scale,scale);g.lineCap=g.lineJoin='round';
+ // Blue-only pixels mark the sound. Depth bands follow the same coves
+ // and peninsulas as the collision surface, even on the offshore islands.
+ g.fillStyle='#001037';g.fillRect(0,0,atlasWidth,atlasHeight);
+ for(const [w,col] of [[120,'#001643'],[86,'#001b4d'],[64,'#00215a'],[46,'#002768'],[30,'#002e75'],[19,'#00378f'],[12,'#004cac'],[7,'#0064bd'],[3,'#007ed8']]){
+  g.lineWidth=w;g.strokeStyle=col;g.stroke(headlands)
+ }
+ g.save();g.clip(headlands);
+ g.fillStyle='#687040';g.fillRect(0,0,atlasWidth,atlasHeight);
+ for(let i=0;i<715;i++){
+  const x=mapGrain(i,34)*1710,z=mapGrain(i,81)*922,r=13+mapGrain(i,62)*76;
+  const k=g.createRadialGradient(x,z,0,x,z,r);
+  k.addColorStop(0,['#43583b','#86803b','#92964b','#425638','#40533c'][i%5]);
+  k.addColorStop(1,'#42653800');g.fillStyle=k;g.fillRect(x-r,z-r,r*2,r*2)
+ }
+ for(const [w,col] of [[27,'#9a8d6994'],[13,'#bcab7dca'],[6,'#dfc588'],[2,'#685638']]){
+  g.lineWidth=w;g.strokeStyle=col;g.stroke(headlands)
+ }
+ for(const d of [
+  'M1109 230 Q1054 249 1046 299 T983 337 Q932 372 928 407',
+  'M780 38 Q664 67 659 142 Q658 176 603 266',
+  'M47 65 L135 163 125 212 Q190 278 151 373'
+ ]){sketch(g,d,'#9a9047',7);sketch(g,d,'#00409a',4.73)}
+ const roads=edges.filter(e=>e[4]==='road').map(e=>[longRoad(...e),e[2]]);
+ for(const [road,id] of roads)fieldStrips(g,road,id);
+ for(const [road] of roads){
+  pen(g,road.flat(),'#58371c7c',2.12);pen(g,road.flat(),'#c79e64',1.11)
+ }
+ for(const t of landscapes.values()){
+  // Blend different levels of ground detail at the edge of the village.
+  const edge=chartCanvas(t.image.width),b=edge.getContext('2d'),size=edge.width;
+  const [ox,oz,span]=worldAreas[t.key].rect;
+  b.drawImage(t.image,0,0);
+  if(!['wood','vale','tor'].includes(t.key)){
+   // Carry the exact coastline of the playable port down to the wharfs.
+   b.save();b.globalCompositeOperation='destination-in';
+   b.setTransform(size/span,0,0,size/span,-ox*size/span,-oz*size/span);b.fill(headlands);
+   b.restore();
+   if(t.key==='salt'||t.key==='tarn'){
+    b.globalCompositeOperation='destination-over';
+    b.fillStyle='#00337d';b.fillRect(0,0,size,size)
+   }
+  }
+  b.globalCompositeOperation='destination-in';
+  for(let j=0;j<2;j++){
+   const a=b.createLinearGradient(0,0,size*j,size*(1-j));
+   for(const [u,c] of [[0,'#0000'],[.115,'#000'],[.885,'#000'],[1,'#0000']])a.addColorStop(u,c);
+   b.fillStyle=a;b.fillRect(0,0,size,size)
+  }
+  g.drawImage(edge,t.x,t.z,t.d,t.d)
+ }
+ drawEstuaries(g);
+ // The two playable rivers continue across the surrounding watershed.
+ const flow=(k,x,z)=>areaPosition(k,x,z).join(' ');
+ for(const d of [
+  'M1580 197 Q1520 296 1476 300 T1359 371 Q1308 382 1282 375 T'+flow('vale',channel(0),1),
+  'M'+flow('vale',channel(144),143)+' C1227 721 1114 566 1033 672',
+  'M'+flow('wood',rookWater(0),1)+' Q1514 562 1440 521 T1368 519 Q1361 508 1350 489',
+  'M'+flow('wood',rookWater(144),143)+' Q1509 897 1442 944'
+ ]){
+  sketch(g,d,'#a59264',14.61/worldScale);sketch(g,d,'#00469a',11.85/worldScale)
+ }
+ g.restore();
+ // Reject trees on estuaries, tracks and ploughed fields.
+ const surface=g.getImageData(0,0,c.width,c.height).data;
+ openLand=(x,z)=>{
+  if(x<0||z<0||x>=atlasWidth||z>=atlasHeight)return false;
+  const p=4*(Math.floor(x*scale)+Math.floor(z*scale)*c.width);
+  return surface[p+2]<surface[p+1]&&surface[p]<surface[p+1]+12
+ };
+ return mapTexture(c)
+}
+let openLand=()=>false;
+function moorland(mesh){
+ const pine=new Batch(CONE),copse=new Batch(gem);
+ const treeSize=1/Math.pow(worldScale,.7);
+ for(let i=0;i<Math.floor(73260*Math.pow(worldScale,.77));i++){
+  const x=mapGrain(i,41)*1940-115,z=mapGrain(i,170)*1152-115;
+  const p=4*(Math.round(x/mapStep)+mapPad+mapCols*(mapPad+Math.round(z/mapStep)));
+  if(mesh.coast[p]<90||mesh.points[p+3]<0||!openLand(x,z))continue;
+  const h=mesh.level(x,z);
+  if(h>78||mapNoise(x/39,z/39)<(h<.38?.117:.256)+.49*mapGrain(i,86))continue;
+  const v=mapGrain(i,68),a=mapGrain(i,22)*7;
+  if(v>.45||h>32){
+   const s=(4.1+v*2.58)*treeSize;
+   pine.add(box(x,h+4.18*treeSize,z,s,(10.5+v*3.72)*treeSize,s,a),i%2?[.142,.233,.15]:[.224,.277,.151],LEAF|1)
+  }else{
+   const s=(5+v*8)*treeSize;
+   copse.add(box(x,h+3.16*treeSize,z,s*1.31,s*1.373,s*1.15,a),i%3?[.627,.357,.105]:i%2?[.332,.359,.134]:[.477,.211,.123],LEAF|1)
+  }
+ }
+ for(const t of landscapes.values()){
+  const r=t.d*.5;
+  for(let i=0;i<1548;i++){
+   const u=mapGrain(i,834)*3.3-1.65,v=mapGrain(i,238)*3.3-1.65;
+   if(Math.max(Math.abs(u),Math.abs(v))<1.016)continue;
+   const x=t.x+(1+u)*r,z=t.z+(1+v)*r,d=hyp(u,v);
+   if(!openLand(x,z)||d>1.5+.52*mapNoise(x*.05,z*.05))continue;
+   const growth=mapNoise(x*.102,z*.102);
+   if(mapGrain(i,27)>growth*(t.key==='wood'?.96:.48))continue;
+   const h=mesh.level(x,z),s=t.k*(2.41+mapGrain(i,311)*2.17),a=i*2.39;
+   if(t.key==='tor'||mapGrain(i,15)>.526)pine.add(box(x,h+.61*s,z,s*.733,s*1.45,s*.733,a),[.152,.25,.163],LEAF|1);
+   else copse.add(box(x,h+.729*s,z,s,s*1.13,s,a),i%3?[.59,.32,.112]:[.76,.426,.138],LEAF|1)
+  }
+ }
+ pine.up();copse.up();return [pine,copse]
+}
+function tileBatches(tile,quality){
+ let out=tile.lod.get(quality);
+ if(out)return out;
+ out=[];
+ for(const [m,arrays] of tile.solids){
+  const b=new Batch(m);
+  let data=new Float32Array(arrays.reduce((n,a)=>n+a.length,0)),n=0;
+  for(const a of arrays)for(let i=0;i<a.length;i+=20){
+   const x=a[i+12],z=a[i+14],mat=a[i+19]>>4;
+   if(mat===13&&tile.key!=='vale'&&tile.key!=='wood')continue;
+   if(x<0||x>tile.W||z<0||z>tile.W)continue;
+   if(quality<2&&mat!==13){
+    const h=Math.max(Math.abs(a[i+4]),Math.abs(a[i+5]),Math.abs(a[i+6]));
+    const w=Math.max(Math.abs(a[i]),Math.abs(a[i+1]),Math.abs(a[i+2])),d=Math.max(Math.abs(a[i+8]),Math.abs(a[i+9]),Math.abs(a[i+10]));
+    const footprint=h*(w+d)+w*d;
+    if(footprint<(quality?1.01:5.57))continue;
+    if(!quality&&mat===6&&h<1.15)continue
+   }
+   for(let j=0;j<20;j++)data[n++]=a[i+j]
+  }
+  b.a=data.slice(0,n);b.k=n;b.up();out.push(b)
+ }
+ tile.lod.set(quality,out);return out
+}
+// Both detail levels use the original scene meshes and material atlas.
+// The terrain pass adds atmospheric perspective and water beyond the
+// playable squares. Clouds drift on their own clock while play is paused.
+function reliefPrograms(){
+ const vertex=(floor,depth)=>`#version 300 es
+ precision highp float;
+ layout(location=0) in vec4 p;
+ layout(location=1) in vec3 normal;
+ layout(location=2) in mat4 model;
+ layout(location=6) in vec4 tint;
+ uniform mat4 vp;
+ uniform vec4 tile;
+ out vec3 pos,N;
+ out vec4 color;
+ out vec2 uv;
+ void main(){
+  ${floor?'pos=p.xyz;':'pos=tile.xyz+tile.w*(model*vec4(p.xyz,1.)).xyz;'}
+  gl_Position=vp*vec4(pos,1.);
+  ${depth?'':floor?'N=vec3(0.,1.,0.);color=vec4(0.,0.,p.w,-1.);uv=vec2(0.);':`
+  N=normalize(model[0].xyz*normal.x+model[1].xyz*normal.y+model[2].xyz*normal.z);
+  vec3 size=vec3(length(model[0].xyz),length(model[1].xyz),length(model[2].xyz));
+  vec3 u=p.xyz*size,an=abs(normal);
+  uv=an.y>max(an.x,an.z)?u.xz:an.x>an.z?u.zy:u.xy;
+  if(int(tint.w)>>4==1&&size.y>max(size.x,size.z))uv=uv.yx;
+  color=tint;
+  `}
+ }`;
+ const fs=`#version 300 es
+ precision highp float;
+ precision highp sampler2DArray;
+ precision highp sampler2DShadow;
+ in vec3 pos,N;
+ in vec4 color;
+ in vec2 uv;
+ uniform sampler2D earth,noiseMap,detail;
+ uniform sampler2DArray paints;
+ uniform sampler2DShadow depthMap;
+ uniform mat4 lp;
+ uniform float time,snow,day,lightBias,clouds;
+ uniform vec3 sun,sunlight,ambient,air;
+ uniform vec4 lens,fine;
+ uniform vec2 res;
+ out vec4 outColor;
+ float grain(vec2 p){return texture(noiseMap,p).g;}
+ void main(){
+  vec2 q=pos.xz,pix=gl_FragCoord.xy/res,edge=2.*pix-1.;
+  float farView=smoothstep(23.,279.,lens.w);
+  float cloudScale=smoothstep(77.,451.,lens.w);
+  vec3 base=color.rgb,n=N;
+  int mat=int(color.a)>>4;
+  bool land=color.a<0.;
+  float noise=texture(noiseMap,q*.0038).r;
+  if(land){
+   vec3 A=dFdx(pos),B=dFdy(pos);
+   n=normalize(cross(A,B));if(n.y<0.)n=-n;
+   vec2 bounds=vec2(1710.,922.),fold=abs(mod(q,2.*bounds)-bounds);
+   vec3 cover=texture(earth,1.-fold/bounds).rgb;
+   vec2 f=(q-fine.xy)*fine.z;
+   vec2 clip=min(f,1.-f);
+   float detailMix=smoothstep(.002,.085+.196*texture(noiseMap,q*.012).b,min(clip.x,clip.y))*fine.w;
+   bool sea=cover.b>cover.r+.124&&cover.b>cover.g+.034;
+   if(sea){
+    mat=13;
+    float shallow=clamp(1.7*cover.g-.14,0.,1.);
+    base=mix(vec3(.068,.198,.267),vec3(.313,.567,.537),shallow);
+    base+=.34*vec3(.61,.72,.69)*smoothstep(.368,.519,cover.g);
+    base*=.83+.36*noise;
+   }else{
+    base=mix(cover,texture(detail,f).rgb,detailMix);
+    float h=pos.y+27.*(noise-.5),stone=smoothstep(27.,64.,h)*(1.-smoothstep(.64,1.,n.y)*.58);
+    base=mix(base,mix(vec3(.264,.244,.213),vec3(.517,.509,.482),noise),stone);
+    base*=.778+.27*noise+.158*grain(q*.22)+.152*texture(noiseMap,q*.016).b;
+    float ice=smoothstep(63.,104.,h+27.*n.y)*smoothstep(.39,.862,n.y);
+    base=mix(base,vec3(.865,.899,.941)*(.81+.32*noise),ice);
+    base*=1.-.11*color.b;
+   }
+  }else if(mat>0&&mat<=15&&mat!=13){
+   float pitch=mat==6?1.45:mat==5?.72:mat==7?1.:mat==8?.65:2.;
+   vec3 t=texture(paints,vec3(uv/pitch+.5,float(mat==15?11:min(mat,10)))).rgb;
+   float k=1.-smoothstep(.015,.28,length(fwidth(uv)));
+   base*=mix(vec3(.887),t*1.54,k);
+   if(mat==6)base*=.74+.32*max(0.,n.y);
+   if(mat==14)base*=vec3(.972,.965,.881)*(.77+.47*noise);
+  }
+  float spec=0.;
+  if(mat==13){
+   vec2 a=q*mix(1.37,.352,farView);
+   float tide=sin(a.y*2.13+time*1.83+sin(a.x*.98+time*.34)*2.3);
+   float surf=sin(a.y*7.33+time*3.69+tide*2.69+sin(a.x*3.5-time));
+   float light=texture(noiseMap,a*.024+vec2(-time*.015,.0)).r;
+   base*=.936+.072*tide+.093*surf+.1*(noise-.5);
+   n=normalize(vec3(.124*tide,1.,.167*surf));
+   spec=.49*smoothstep(.564,.742,light)*smoothstep(.841,.974,surf);
+  }else{
+   float frost=max(snow,(1.-smoothstep(84.,184.,length((q-vec2(1149.,235.))*vec2(1.,.92))))*.68);
+   base=mix(base,vec3(.816,.828,.877),frost*(.87+.12*noise)*smoothstep(.26,.816,n.y));
+  }
+  vec3 at=(lp*vec4(pos,1.)).xyz*.5+.5;
+  float shadow=texture(depthMap,at-vec3(0.,0.,lightBias));
+  shadow=mix(shadow,1.,smoothstep(.459,.499,max(abs(at.x-.5),abs(at.y-.5))));
+  float sunlightFactor=max(0.,dot(sun,n));
+  vec2 cloud=vec2(.0013,.00159)*(q-vec2(6.,1.53)*time);
+  float shade=texture(noiseMap,cloud+vec2(.054,.017)).r;
+  vec3 rgb=base*(ambient+sunlight*sunlightFactor*mix( .12,1.,shadow));
+  if(!land&&mat==9)rgb+=vec3(1.,.594,.211)*(1.-day)*1.067;
+  rgb+=vec3(.883,.952,1.)*spec*(.289+.72*day);
+  rgb*=1.-cloudScale*.218*smoothstep(.425,.729,shade);
+  // Soft, broken banks of cloud cross the relief at a fixed altitude.
+  float veil=texture(noiseMap,cloud+(max(0.,146.-pos.y)*lens.xy)*.00147).r;
+  float fineMist=texture(noiseMap,cloud*3.03+.12*noise+vec2(.0,-.011*time)).r;
+  float vapor=smoothstep(.573,.818,veil*.799+fineMist*.201)*smoothstep(0.,37.,146.-pos.y);
+  float aerial=(.024+.254*smoothstep(-.76,1.05,edge.y)+.176*smoothstep(.57,1.2,length(edge)))*farView;
+  aerial+=.43*smoothstep(.692,1.08,edge.y)*farView*(1.-lens.z*.61);
+  float bound=max(abs(q.x-855.)-855.,abs(q.y-461.)-461.);
+  float rim=smoothstep(-69.,161.,bound+97.*(noise-.5));
+  aerial+=rim*.937;
+  rgb=mix(rgb,air*(.959+.113*noise),clamp(aerial,0.,1.));
+  rgb=mix(rgb,air*1.257,cloudScale*clouds*max(vapor*.728,rim*(.063+fineMist*.496)));
+  float contrast=.973+.04*grain(gl_FragCoord.xy*.237);
+  rgb=rgb*(1.063-.097*dot(edge,edge))*contrast;
+  outColor=vec4(max(vec3(0.),rgb),1.);
+ }`;
+ const empty='#version 300 es\nprecision mediump float;void main(){}';
+ return {
+  land:prog(vertex(true,false),fs),props:prog(vertex(false,false),fs),
+  shadowLand:prog(vertex(true,true),empty),shadowProps:prog(vertex(false,true),empty)
+ }
+}
+function prepareRelief(){
+ gl.activeTexture(gl.TEXTURE0);
+ if(!relief){
+  for(const k of regions)landscapeOf(k);
+  const terrain=topoMesh();
+  relief={...reliefPrograms(),terrain,fields:landscapeFloor(),woods:moorland(terrain),cloud:cloudField()}
+ }
+ if(relief.repaint){
+  gl.deleteTexture(relief.fields);relief.fields=landscapeFloor();relief.repaint=false
+ }
+ return relief
+}
+function movingLandscape(tile,v,range,clock){
+ const x=(v.x-tile.x)/tile.k,z=(v.z-tile.z)/tile.k,r=range/tile.k+7;
+ const close=o=>hyp(o.x-x,o.z-z)<r;
+ dB.k=pB.k=0;
+ for(const b of actors)b.k=0;
+ const t=G.time,lp=lampPos;
+ try{
+  G.time+=clock;
+  districtDoors({x,z},r,tile.doors);
+  for(const e of tile.effects){
+   if(!close(e))continue;
+   if(e.t==='gate'||e.t==='lever')ironMotion(e,tile.effects);
+   else if(e.t==='bridge')drawDeck(e);
+   else if(e.t==='butt')targetBoard(e.m);
+   else if(e.t==='flag')streamFlag(e);
+   else if(e.t==='cog')drawCoaster(e,G.time+e.x);
+   else riverMotion(e,G.time+e.x)
+  }
+  if(tile.key===area&&v.s/tile.k<60){
+   if(mount&&close(mount))drawHorse(mount);
+   for(const e of herds)if(close(e))e.species==='hare'?drawHare(e):drawStock(e);
+   for(const o of people)if(close(o))human(o,{legs:[.28,.219,.175],tun:o.coat,hood:o.hood,sack:o.bundle?6:0});
+   if(area==='vale'&&close(reeve))human(reeve,{legs:[.28,.19,.13],tun:[.47,.246,.137],hood:[.91,.67,.31],cloak:true});
+   if(close(P))human(P,{crouch:P.crouch,legs:[.33,.27,.2],tun:[.35,.42,.3],hood:[.5,.3,.18],cloak:P.cloak,sack:P.sack.length,belt:P.belt,carry:P.arms,side:P.side,sw:P.sw,guard:P.guard});
+   if(close(trainer))drawTrainer()
+  }
+ }finally{G.time=t;lampPos=lp}
+ for(const b of actors)b.up();
+ dB.up();pB.up()
+}
+function reliefView(v,w,h){
+ const a=Math.sin(v.yaw),b=Math.cos(v.yaw),s=Math.sin(v.pitch),c=Math.cos(v.pitch);
+ const e=relief.terrain.level(v.x,v.z)+(v.rise||0),asp=w/h,unit=h/(2*v.s);
+ const f=[-b*c,-s,-a*c],far=Math.max(380,3.7*v.s*Math.max(asp,1/s)+320);
+ const camera=(x,y,z,dir,sz,ratio)=>viewM([x-dir[0]*far*.5,y-dir[1]*far*.5,z-dir[2]*far*.5],dir,[sz*ratio,sz],far);
+ const point=(x,z,y=relief.terrain.level(x,z))=>[
+  w*.5+unit*((x-v.x)*a-(z-v.z)*b),
+  h*.5+unit*(s*((x-v.x)*b+(z-v.z)*a)-c*(y-e))];
+ const unproject=(u,vv,height=e)=>{
+  const dx=(u-w*.5)/unit,dz=((vv-h*.5)/unit+c*(height-e))/s;
+  return [v.x+dx*a+dz*b,v.z-dx*b+dz*a]
+ };
+ return {vp:camera(v.x,e,v.z,f,v.s,asp),w,h,asp,unit,a,b,s,c,e,camera,point,unproject,range:hyp(asp*v.s,v.s/s)}
+}
+function reliefFrame(v,width,height,clock){
+ const m=prepareRelief(),view=reliefView(v,width,height);
+ const {vp,asp,e,a,b,s,c,range}=view;
+ const d=clamp(Math.min(G.h-5.5,19.5-G.h)/2.5,0,1);
+ const warm=ease(1-Math.abs(d-.37)*1.766);
+ const angle=clamp((G.h-12.5)/6.5,-1,1);
+ const raw=d>0?[-angle*1.08,.975-.37*Math.abs(angle),.63]:[.67,.884,-.48];
+ const sun=raw.map(x=>x/hyp(...raw));
+ const sc=[.242+.771*d+.29*warm,.291+.618*d+.124*warm,.369+.382*d];
+ const ac=[.153+.241*d+.075*warm,.2+.23*d,.302+.195*d];
+ const mist=[.285+.407*d+.19*warm,.362+.446*d,.473+.392*d-.073*warm];
+ const half=Math.max(16,range*1.06+11);
+ const lp=view.camera(v.x,e,v.z,sun.map(n=>-n),half,1);
+
+ const list=[],shift=t=>[t.x,t.key==='tor'?31:0,t.z,t.k];
+ if(v.s>66||![...landscapes.values()].some(t=>v.x-range>t.x&&v.z-range>t.z&&v.x+range<t.x+t.d&&v.z+range<t.z+t.d))
+  list.push([[0,0,0,1],m.woods]);
+ let focus,dist=Infinity;
+ for(const t of landscapes.values()){
+  const g=hyp(Math.max(0,v.x-t.x-t.d,t.x-v.x),Math.max(0,v.z-t.z-t.d,t.z-v.z));
+  if(g>range+18)continue;
+  const zoom=v.s/t.k;
+  list.push([shift(t),tileBatches(t,zoom>129?0:zoom>48?1:2)]);
+  if(g<dist){focus=t;dist=g}
+ }
+ const motion=focus&&v.s<189;
+ if(motion)movingLandscape(focus,v,range,clock);
+ const fine=focus&&v.s<199?focus:null;
+ if(fine&&!fine.texture)fine.texture=mapTexture(fine.image);
+ const bind=(p,depth)=>{
+  gl.useProgram(p.p);const u=p.u;
+  gl.uniformMatrix4fv(u('vp'),false,depth?lp:vp);
+  if(depth)return;
+  const textures=[m.fields,m.cloud,fine?.texture||m.fields,smT,atlas];
+  for(const [i,name] of ['earth','noiseMap','detail','depthMap','paints'].entries()){
+   gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(i===4?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D,textures[i]);gl.uniform1i(u(name),i)
+  }
+  gl.uniformMatrix4fv(u('lp'),false,lp);
+  gl.uniform1f(u('lightBias'),.00019+half/view.range*.00011);
+  gl.uniform1f(u('clouds'),v.clouds===false?0:1);
+  gl.uniform1f(u('time'),clock+G.time);gl.uniform1f(u('day'),d);
+  gl.uniform1f(u('snow'),clamp((days()%5-1.8)*.8,0,.95)*clamp(5-days()%5,0,1));
+  gl.uniform3fv(u('sunlight'),sc);gl.uniform3fv(u('ambient'),ac);gl.uniform3fv(u('air'),mist);gl.uniform3fv(u('sun'),sun);
+  gl.uniform2f(u('res'),cv.width,cv.height);
+  gl.uniform4f(u('lens'),b*c/s,a*c/s,s,v.s);
+  gl.uniform4fv(u('fine'),fine?[fine.x,fine.z,1/fine.d,1-ease((v.s-56)/143)]:[0,0,0,0])
+ };
+ const draw=depth=>{
+  const land=depth?m.shadowLand:m.land,p=depth?m.shadowProps:m.props;
+  bind(land,depth);m.terrain.draw();bind(p,depth);
+  const set=x=>gl.uniform4fv(p.u('tile'),x);
+  for(const [offset,batches] of list){set(offset);for(const b of batches)b.draw()}
+  if(motion){set(shift(focus));dB.draw();drawActors();pB.draw()}
+ };
+ gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
+ const shadowKey=[v.x,v.z,v.s,v.pitch,v.yaw,asp,G.h].join('/');
+ if(motion||!chart?.globe||v.lastShadow!==shadowKey){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SM,SM);
+  gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.22,1.1);
+  draw(true);gl.disable(gl.POLYGON_OFFSET_FILL);v.lastShadow=shadowKey
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
+ gl.clearColor(...mist,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ draw(false);gl.activeTexture(gl.TEXTURE0);return view
+}
 /* ---------- ink and tempera charts ---------- */
 let atlasArt;
 function chartCanvas(w,h=w){
@@ -4634,13 +5802,7 @@ function makeAtlas(){
   }
   g.restore()
  }
- const chains=[
-  [[1437,-23],[1350,62],[1195,124],[1101,205],[1093,314],[1029,377]],
-  [[1501,48],[1296,170],[1224,295],[1111,347]],
-  [[1528,533],[1616,605],[1745,784]],[[14,38],[281,76],[375,18],[575,70]],
-  [[601,24],[734,106],[797,257],[789,418]],[[320,431],[426,363],[450,314]],
-  [[413,623],[394,684],[381,750]],[[232,139],[287,226]],[[1390,678],[1283,785],[1176,948]]
- ];
+ const chains=mountainChains;
  const ridges=[];
  for(const chain of chains)for(let i=1;i<chain.length;i++){
   const [x,y]=chain[i-1],[a,b]=chain[i],m=hyp(x-a,y-b)/9;
@@ -4669,7 +5831,7 @@ function makeAtlas(){
  inkText(g,'THE  WESTERN  SOUND',198,490,19,'#d8ce9f','#2d5361');
  inkText(g,'The Narrow Sea',644,860,29,'#ecd49e','#23394a','center',true);
  inkText(g,'THE  WHITE  SPINE',1308,100,24,'#fff0c6','#4b3826');
- inkText(g,'Windfall Wood',1455,686,25,'#f1d693','#45341f','center',true);
+ inkText(g,'The King’s Chase',1553,794,22,'#f1d693','#45341f','center',true);
  inkText(g,'The Fens',325,57,24,'#ffe5a1','#3f3b2b','center',true);
  inkText(g,'Hind’s Head',387,296,19,'#dec68e','#233543','center',true);
  for(let i=0;i<88247;i++){
@@ -4681,11 +5843,12 @@ function makeAtlas(){
  return c
 }
 const insideWay=[
+ ['wood','race','headrace'],['wood','race','redbank'],
  ['salt','vaults','wine'],['salt','vaults','quay'],['tor','mine','excavation'],['vale','cellar','hatch'],['cellar','hollow','breach'],['hollow','crypt','vault'],
  ['hollow','vale','quarry'],['crypt','vale','chapel'],['vale','gaol','keep'],['hollow','gaol','sluice']
 ];
 const seats={
- vale:[32,33],salt:[48,73],hart:[53,65],gull:[39,38],tor:[49,53],tarn:[58,71]
+ vale:[32,33],salt:[48,73],hart:[53,65],gull:[39,38],tor:[49,53],tarn:[58,71],wood:[41,37]
 };
 const compassPoint=(a,x,z,name,info='',icon='post')=>({a,x,z,name,info,icon});
 const centreMark=a=>compassPoint(a,...seats[a],worldAreas[a].name,worldAreas[a].note,'town');
@@ -4749,6 +5912,8 @@ function journalEntries(){
  ][m],m===3,m===1?'gaol':'vale',...(m===1?(G.turnkey?[38.5,23.6]:[8.38,27.18]):m?[90.72,98.61]:[91.36,93.05]));
  if(G.bowClue||G.yew)record('The bowyer’s cache',G.yew?'You found the yew bow. Equip it in the bow slot.':'A charcoal note puts the bowyer’s last camp north of the flooded gallery in Rook Hollow.',!!G.yew,'hollow',37.74,9.84);
  record('The Briar Lists',listsLead(),(G.wins||0)>=rivals.length,'vale',34.67,57.53);
+ if(G.visited.wood||G.millJob||area==='vale'&&P.z>100)millLead(record);
+ if(G.visited.wood)record('The bowyer’s prize',G.greenWon?'Henry awarded you Heartwood. Best round · '+G.greenBest+' of 6.':'Shoot the gold mark at Ashcombe. Hit four with six loaned arrows in nineteen seconds.',!!G.greenWon,'wood',26,40);
  regionNotes(record);
  return jobs.sort((a,b)=>Number(a.done)-Number(b.done))
 }
@@ -4873,6 +6038,10 @@ function followRoute(goal){
   if(!G.gates?.gatehouse&&ward(P)!==ward(goal))
    return ward(P)?stage('Gate winch',115.64,43.97):stage('Gate winch',111.27,51.16)
  }
+ if(area==='wood'&&!G.gates?.redbank){
+  const ward=m=>within(m,94.12,25.13,129.91,56.25);
+  if(ward(P)!==ward(goal))return ward(P)?stage('Redbank winch',113.31,52.83):stage('Redbank winch',105.26,59.1)
+ }
  if(area==='hart'&&!G.gates?.seafort){
   const ward=m=>within(m,38,36,65,54);
   if(ward(P)!==ward(goal))return ward(P)?stage('Sea gate',53.62,50.81):stage('Sea gate',48.29,56.99)
@@ -4977,6 +6146,239 @@ function localChart(){
  return {c,x:512,z:512,w:1024,h:1024}
 }
 /* The chart pauses the simulation, including wind-ups and day/night. */
+// World-space camera. The markers are projected through the same view as
+// the relief. Cursor zoom and picking invert that projection on the ground.
+function worldFit(){
+ const aspect=Math.max(.24,mapCanvas.clientWidth/mapCanvas.clientHeight);
+ return {x:918,z:470,s:Math.max(386,737/aspect),yaw:1.469,pitch:.868}
+}
+function travelerLocation(){
+ return below?areaPosition(chart.here,...seats[chart.here]):areaPosition(area,P.x,P.z)
+}
+function flyWorld(v,to,seconds=.62){
+ const from={x:v.x,z:v.z,s:v.s,pitch:v.pitch,yaw:v.yaw};
+ v.tween={from,to:{...from,...to},duration:seconds,t:0};v.dirty=true
+}
+function worldView(a,animate=true){
+ const home=worldFit(),[x,z]=travelerLocation();
+ const v=a.globe={...home,clock:0,renderAt:-1,dirty:true,clouds:true};
+ $('atlas').classList.add('survey','relief');mapCanvas.style.cursor='grab';
+ if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  Object.assign(v,{x,z,s:26/worldScale,yaw:1.277,pitch:.72});flyWorld(v,home,1.167)
+ }
+ a.landmarks=below?[]:localMarks();
+ a.hits=[];a.base=null;return v
+}
+function tickWorld(v,dt){
+ v.clock+=dt;
+ if(v.tween){
+  const q=v.tween,{from,to}=q;
+  q.t=Math.min(q.duration,q.t+dt);
+  const t=ease(q.t/q.duration),k=t*t*(2-t);
+  v.x=lerp(from.x,to.x,from.s<to.s?k:t);v.z=lerp(from.z,to.z,from.s<to.s?k:t);
+  v.s=lerp(from.s,to.s,t);
+  v.yaw=from.yaw+angd(from.yaw,to.yaw)*t;v.pitch=lerp(from.pitch,to.pitch,t);
+  if(q.t===q.duration)v.tween=null;
+  v.dirty=true
+ }
+}
+function globePan(v,base,dx,dz,w,h){
+ const u=2*base.s/h,sp=Math.sin(base.pitch),a=Math.sin(base.yaw),b=Math.cos(base.yaw);
+ v.x=clamp(base.x+u*(dx*a+dz*b/sp),0,atlasWidth);
+ v.z=clamp(base.z+u*(-dx*b+dz*a/sp),0,atlasHeight);
+ v.dirty=true;v.tween=null
+}
+function globeZoom(v,f,x,z){
+ const w=mapCanvas.clientWidth,h=mapCanvas.clientHeight,old=v.s;
+ v.s=clamp(v.s/f,Math.max(2.8,6/worldScale),worldFit().s*1.19);
+ const k=old/v.s-1;
+ globePan(v,{...v},((x??w*.5)-w*.5)*k,((z??h*.5)-h*.5)*k,w,h)
+}
+function globeFocus(m,wide=false){
+ const v=chart.globe;
+ const [x,z]=areaPosition(m.a,m.x,m.z);
+ const size=mapRect(m.a)[2];
+ flyWorld(v,{x,z,s:wide?size*.609:Math.min(v.s,size*.417),pitch:wide?.934:.813})
+}
+function selectHere(a){
+ const k=a.here;
+ if(!k)return;
+ a.index=regions.indexOf(k);a.custom=null;mapLegend()
+}
+function glideToPlayer(){
+ selectHere(chart);const [x,z]=travelerLocation();flyWorld(chart.globe,{x,z,s:39/worldScale,pitch:.798})
+}
+function worldPick(x,z){
+ const a=chart,v=a.globe;
+ if(!v?.view)return;
+ const t=mapHit(x,z);
+ if(t){
+  if(t.i>=0){
+   if(!a.custom&&t.i===a.index&&v.s<mapRect(t.m.a)[2]*.746)return chartPin();
+   chartSelect(t.i);return
+  }
+  if(samePlace(a.custom,t.m))return chartPin();
+  a.custom=t.m;paintChart();return
+ }
+ const [u,w]=v.view.unproject(x,z,0);
+ for(const k of regions){
+  const tile=landscapes.get(k);
+  const [X,Z]=v.view.unproject(x,z,k==='tor'?31:0);
+  const i=Math.floor((X-tile.x)*2/tile.k),j=Math.floor((Z-tile.z)*2/tile.k);
+  if(Math.min(i,j)<0||Math.max(i,j)>=2*tile.W)continue;
+  if(tile.grid[j*N+i]===4&&v.s>tile.d*.858)continue;
+  if(v.s>tile.d*.858){chartSelect(regions.indexOf(k));return}
+  let best=Infinity,point;
+  for(let n=-5;n<=5;n++)for(let d=-5;d<=5;d++){
+   const xx=i+n,zz=j+d;
+   if(Math.min(xx,zz)<0||Math.max(xx,zz)>=2*tile.W||n*n+d*d>=best)continue;
+   const id=tile.grid[zz*N+xx];
+   if(id===0||id===3){best=n*n+d*d;point=[xx*.5+.25,zz*.5+.25]}
+  }
+  if(!point)continue;
+  a.custom=compassPoint(k,...point,'My waypoint','Mark this spot in '+district[k]+'.');
+  paintChart();return
+ }
+ if(v.s>155)flyWorld(v,{x:clamp(u,0,1710),z:clamp(w,0,922),s:v.s*.47})
+}
+function globeInput(v,dt,p){
+ tickWorld(v,dt);
+ const turn=p?I.ax:(I.now.rb?1:0)-(I.now.x?1:0),pitch=p?I.ay:0;
+ if(turn||pitch){
+  v.yaw+=turn*1.711*dt;v.pitch=clamp(v.pitch+pitch*dt,.398,1.431);v.tween=null;v.dirty=true
+ }
+ const h=mapCanvas.clientHeight;
+ if(I.mx||I.my)globePan(v,{...v},I.mx*h*dt*.737,-I.my*h*dt*.737,mapCanvas.clientWidth,h);
+ const t=(I.now.plus||p&&I.now.rt?1:0)-(I.now.minus||p&&I.now.lt?1:0);
+ if(t)globeZoom(v,Math.exp(t*dt*2.11));
+ if(hit('r3')||!p&&hit('y'))glideToPlayer();
+ if(hit('l3'))flyWorld(v,worldFit());
+ if(hit('back')&&!p){v.clean=!v.clean;v.dirty=true}
+}
+function reliefMarkers(g,v){
+ const a=chart,{w,h,point,unit}=v.view,m=chartSelection(),way=routeTo(area,m.a);
+ const place=q=>point(...areaPosition(q.a,q.x,q.z));
+ const here=travelerLocation(),[px,pz]=point(...here);
+ a.hits=[];
+ const dark=1-clamp(Math.min(G.h-5.5,19.5-G.h)/2.5,0,1);
+ if(dark>0){
+  g.save();g.globalCompositeOperation='lighter';
+  for(const t of landscapes.values())for(const l of t.braziers){
+   const [x,z]=point(t.x+t.k*l.x,t.z+t.k*l.z,(t.key==='tor'?31:0)+t.k*l.y);
+   if(x<-40||x>w+40||z<-40||z>h+40)continue;
+   const r=clamp(unit*t.k*3.26,4,73),k=(.82+.13*Math.sin(v.clock*6.43+l.z))*dark;
+   g.globalAlpha=k;
+   const gradient=g.createRadialGradient(x,z,0,x,z,r);
+   gradient.addColorStop(0,'#ffb344dc');gradient.addColorStop(.25,'#ed722257');gradient.addColorStop(1,'#db370000');
+   g.fillStyle=gradient;g.fillRect(x-r,z-r,r*2,r*2)
+  }
+  g.restore()
+ }
+ if(v.clean)return;
+ const wide=v.s>148,scale=clamp(Math.min(w/1550,h/780),.57,.86);
+ const keep=[],font=Math.round(clamp(Math.min(h*.029,w*.0177),12,22));
+ function textBox(name,x,z,big,gold=false,italic=false){
+  const size=big?font+1:Math.max(12,font-2);
+  g.font=(italic?'italic ':'bold ')+size+'px Georgia';
+  const r=g.measureText(name).width/2+4;
+  if(z<size*.5||z>h-size*.5||x<r||x>w-r)return;
+  const bounds=[x-r,z-size*.664,x+r,z+size*.664];
+  if(keep.some(([X,Z,L,H])=>X<bounds[2]&&Z<bounds[3]&&L>bounds[0]&&H>bounds[1]))return;
+  g.shadowColor='#100d07de';g.shadowBlur=3;
+  inkText(g,name,x,z,size,gold?'#ffe091':italic?'#d3e3db':'#fff8d9','#181611eb','center',italic);
+  g.shadowBlur=0;keep.push(bounds);return bounds
+ }
+ if(wide){
+  // Highlight only the chosen journey. All connections remain visible
+  // on the ink chart, which doubles as a trading-route reference.
+  for(const [source,target,id,via,kind] of edges){
+   if(!way.includes(id))continue;
+   const end=q=>areaPosition(q,...stops[q].find(s=>s[0]===id).slice(1));
+   const road=(kind==='road'?[end(source),...longRoad(source,target,id,via),end(target)]:[end(source),...via,end(target)]).flatMap(([x,z])=>point(x,z));
+   g.save();g.lineCap='round';g.setLineDash(kind==='ship'?[2,7]:[6,5]);
+   pen(g,road,'#150e0bd1',4.58);pen(g,road,'#ffdb8b',2.05);g.restore()
+  }
+ }
+ const base=a.points.map((q,i)=>({m:q,i,big:true})).filter(t=>v.s>mapRect(t.m.a)[2]*.416);
+ if(v.s<Math.max(75,178/worldScale)){
+  for(const q of a.landmarks){
+   if(q.icon==='man'||q.icon==='coin'||q.name===district[area])continue;
+   if(v.s>87/worldScale&&!['tower','fort','home','chapel','camp','town','mill','ship'].includes(q.icon))continue;
+   base.push({m:q.link?{...q,name:(q.icon==='ship'?'Boat to ':q.icon==='road'?'Road to ':'To ')+q.name}:q,i:-1})
+  }
+ }
+ if(a.custom)base.unshift({m:a.custom,i:-1});
+ if(G.pin&&worldAreas[G.pin.a]&&!base.some(t=>samePlace(t.m,G.pin)))base.unshift({m:G.pin,i:-1});
+ const ranked=base.map(t=>{
+  const [x,z]=place(t.m);
+  const pinned=samePlace(t.m,G.pin),chosen=samePlace(t.m,m),radius=(t.big?17:10)*scale;
+  const y=z-radius-(t.big?24:8)*scale;
+  return {...t,x,z:y,foot:z,radius,chosen,pinned,rank:chosen?5:pinned?4:t.big?3:t.m.icon==='fort'?2:1}
+ }).sort((a,b)=>b.rank-a.rank);
+ const accepted=[];
+ for(const t of ranked){
+  const {x,z,radius:r}=t;
+  if(x<r||x>w-r||z<r||z>h-r||accepted.some(k=>hyp(k.x-x,k.z-z)<k.radius+r+4))continue;
+  keep.push([x-r,z-r,x+r,z+r]);accepted.push(t)
+ }
+ for(const t of accepted){
+  const {x,z,foot,m:q,radius:r,big,chosen,pinned}=t;
+  pen(g,[x,z+r,x,foot],'#150d09cc',3);pen(g,[x,z+r,x,foot],'#f9d783',1.33);
+  chartIcon(g,q,x,z,scale,chosen,pinned,big);
+  const y=z-r-(big?15:11)*scale-3;
+  const box=textBox(q.name,x,y,big,chosen||pinned)||textBox(q.name,x,foot+14,big,chosen||pinned);
+  a.hits.push({...t,box})
+ }
+ if(wide&&w>700){
+  for(const [name,x,z] of [['White Spine',1282,83],['The Sound',729,731],['Hind’s Head',309,244]]){
+   const [u,w]=point(x,z);textBox(name,u,w,false,false,true)
+  }
+ }
+ if(px>-8&&pz>-8&&px<w+8&&pz<h+8){
+  const [p,q]=point(here[0]+Math.cos(P.yaw),here[1]+Math.sin(P.yaw));
+  g.save();g.translate(px,pz);g.rotate(Math.atan2(q-pz,p-px));
+  g.shadowColor='#0b0603';g.shadowBlur=4;
+  g.scale(.86,.86);
+  for(const [k,c] of [[1.25,'#180d0a'],[1,'#fffce7'],[.727,'#ae3220']]){
+   g.save();g.scale(k,k);pen(g,[14,0,-7,-7,-4,0,-7,7],c,1,true);g.restore()
+  }
+  g.restore()
+ }
+ const turn=Math.atan2(-v.view.a*v.view.s,v.view.b)+Math.PI/2;
+ g.save();g.translate(44,h-44);g.scale(Math.min(1,w/535),Math.min(1,w/535));g.rotate(turn);
+ g.beginPath();g.arc(0,0,27,0,TAU);g.fillStyle='#151712be';g.fill();g.lineWidth=1.22;g.strokeStyle='#f5d190';g.stroke();
+ for(let i=0;i<8;i++){
+  g.save();g.rotate(i*Math.PI/4);const l=i%2?11:i===0?24:19;
+  pen(g,[0,-l,5,0,0,4],i===0?'#ffeeaa':'#a39067',.7,true);
+  pen(g,[0,-l,-5,0,0,4],i===0?'#cf5537':'#604634',.7,true);
+  g.restore()
+ }
+ g.translate(0,-33);g.rotate(-turn);inkText(g,'N',0,0,14,'#fff3cd');g.restore();
+ if(w>700&&v.s<185){
+  const k=landscapes.get(m.a),length=(v.s>70?25:v.s>25?10:5);
+  const lengthPx=unit*length*k.k;
+  if(lengthPx<w*.27&&lengthPx>28){
+   pen(g,[87,h-28,87,h-23,87+lengthPx,h-23,87+lengthPx,h-28],'#0e0c07',4);
+   pen(g,[87,h-28,87,h-23,87+lengthPx,h-23,87+lengthPx,h-28],'#ffedb7',2);
+   inkText(g,length+' m',87+lengthPx/2,h-36,13,'#fff2be')
+  }
+ }
+}
+function showRelief(v){
+ if(!v.dirty&&v.clock-v.renderAt<1/21)return;
+ const w=mapCanvas.clientWidth,h=mapCanvas.clientHeight;
+ if(!w||!h)return;
+ const ratio=Math.min(devicePixelRatio||1,2),limit=Math.min(1.16,1392/w,781/h);
+ const W=Math.round(w*limit),H=Math.round(h*limit);
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ if(mapCanvas.width!==Math.round(w*ratio)||mapCanvas.height!==Math.round(h*ratio)){
+  mapCanvas.width=Math.round(w*ratio);mapCanvas.height=Math.round(h*ratio)
+ }
+ v.view=reliefFrame(v,w,h,v.clock);
+ const g=mapCanvas.getContext('2d');
+ g.setTransform(ratio,0,0,ratio,0,0);g.imageSmoothingEnabled=true;
+ g.drawImage(cv,0,0,w,h);reliefMarkers(g,v);v.renderAt=v.clock;v.dirty=false
+}
 let chart=null,atlasDrag=null;
 // A daylight scale model for outdoor map pins. It shares the district
 // geometry and moving gates, with its own camera and no simulation steps.
@@ -4993,12 +6395,22 @@ function surveyPoint(m){
   'The Mere mill':[88.6,95,12.3,1.81,.74],
   'Gull beacon':[58,25,11.7,1.247,.67],
   'North market':[54,61,18.4,1.12,.893],
+  'Redbank Fort':[110.5,41.2,16.85,1.163,.902],
+  'Ashcombe mill':[62.4,59.31,10.66,2.535,.745],
   'Saltwick':[50.41,62.4,33.21,1.412,.942]
  };
  const [x,z,s,yaw,pitch]=homes[m.name]||[m.x,m.z,m.icon==='town'?21:12.87,1.096,.806];
  return {x,z,s,yaw,pitch,scale:s,dirty:true}
 }
 function toggleSurvey(){
+ if(chart?.page===0){
+  const a=chart;atlasDrag=null;a.custom=null;
+  if(a.globe){
+   a.globe=null;a.base={c:makeAtlas(),x:855,z:461,w:1710,h:922};a.dx=a.dz=0;a.zoom=1;
+   $('atlas').classList.remove('survey','relief');mapCanvas.style.cursor='crosshair'
+  }else worldView(a,false);
+  paintChart(true);return
+ }
  if(!chart||chart.page!==1||below)return;
  const a=chart;
  atlasDrag=null;
@@ -5013,7 +6425,7 @@ function panSurvey(v,dx,dy,base){
 }
 const mapCanvas=$('mapCanvas');
 function chartTravelOK(m){
- return chart.page===0&&!below&&area!==m.a&&G.visited[m.a]&&
+ return chart.page===0&&!chart.custom&&!below&&area!==m.a&&G.visited[m.a]&&
   !(P.chan||P.sw||P.dodge||P.throwing||P.stag>0||P.hurt>0||
   E.some(e=>e.hp>0&&hyp(e.x-P.x,e.z-P.z)<10&&['fight','seek','wary'].includes(e.st)))
 }
@@ -5026,7 +6438,7 @@ function openChart(page=0){
 }
 function closeChart(){
  if(!chart)return;
- $('atlas').classList.remove('survey');mapCanvas.style.cursor='';
+ $('atlas').classList.remove('survey','relief');mapCanvas.style.cursor='';
  chart=atlasDrag=null;$('atlas').hidden=true;
  document.activeElement?.blur();aUsed=1;Mo.moved=Mo.attack=Mo.raise=false;Mo.b={};
  I.pre=I.now;pinHud(mode==='play')
@@ -5039,7 +6451,7 @@ function samePlace(m,p){
 }
 function switchChart(page){
  const a=chart;
- a.survey=null;$('atlas').classList.remove('survey');mapCanvas.style.cursor='';
+ a.survey=a.globe=null;$('atlas').classList.remove('survey','relief');mapCanvas.style.cursor='';
  a.page=(page+3)%3;
  const local=a.page===1,journal=a.page===2;
  a.custom=null;atlasDrag=null;
@@ -5057,7 +6469,7 @@ function switchChart(page){
    '<p>'+m.info+'</p>'+(m.done?'':'<button data-track="'+i+'">Track</button>')+'</article>').join('');
   $('journal').scrollTop=0
  }else{
-  a.base=local?(a.local??=localChart()):{c:makeAtlas(),x:855,z:461,w:1710,h:922}
+  if(local)a.base=a.local??=localChart();else worldView(a)
  }
  a.zoom=1;a.dx=a.dz=0;
  paintChart(true)
@@ -5065,6 +6477,7 @@ function switchChart(page){
 function chartSelect(i){
  const a=chart;
  a.custom=null;a.index=(i+a.points.length)%a.points.length;
+ if(a.globe){globeFocus(chartSelection(),true);paintChart(true);return}
  if(a.survey)a.survey=surveyPoint(chartSelection());
  if(a.page!==2&&a.zoom>1){
   const [x,z]=chartPos(chartSelection());a.dx=(a.base.x-x)*a.scale;a.dz=(a.base.z-z)*a.scale
@@ -5075,7 +6488,7 @@ function chartPin(){
  const m=chartSelection();
  if(m.done)return;
  if(samePlace(m,G.pin))G.pin=null;
- else G.pin={...m,job:chart.page===2,region:chart.page===0};
+ else G.pin={...m,job:chart.page===2,region:chart.page===0&&!chart.custom};
  closeChart();snd(570,.12,.07);
  toast(G.pin?'Tracking '+m.name:'Waypoint cleared',1.8)
 }
@@ -5091,6 +6504,7 @@ function chartPos(m){
 }
 function chartZoom(r,x,z){
  if(!chart||chart.page===2)return;
+ if(chart.globe){globeZoom(chart.globe,r,x,z);return}
  if(chart.survey){const v=chart.survey;v.s=clamp(v.s/r,4.3,34);v.dirty=true;return}
  const a=chart,t=clamp(a.zoom*r,1,5)/a.zoom;
  if(t===1)return;
@@ -5108,21 +6522,21 @@ function chartZoom(r,x,z){
 }
 function mapLegend(scroll){
  const a=chart,m=chartSelection(),p=I.dev==='pad',pinned=samePlace(m,G.pin),trip=chartTravelOK(m);
- const suffix=a.page===0?(m.a===a.here?'  ·  Here':G.visited[m.a]?'  ·  Visited':'  ·  Unvisited'):'';
+ const suffix=a.custom?'  ·  '+district[m.a]:a.page===0?(m.a===a.here?'  ·  Here':G.visited[m.a]?'  ·  Visited':'  ·  Unvisited'):'';
  $('mapName').textContent=m.name+suffix;
  let info=m.info;
  if(a.page===2)info=m.done?'Completed':area===m.a?district[m.a]+'  ·  In this area':pinTarget(m)?.name===district[m.a]?'Head for '+district[m.a]:district[m.a]+'  ·  Via '+(pinTarget(m)?.name||'the road');
  if(a.page===0&&m.a!==a.here){
   const f=pinTarget(m);
-  if(f)info+='  Head for '+f.name+'.'
+  if(f&&f.name!==m.name)info+='  Head for '+f.name+'.'
  }
  $('mapDescription').textContent=info;
  $('mapTravel').hidden=!trip;
  $('mapTravel').textContent=(p?'X  ':'T  ')+'Travel · '+routeTo(area,m.a).length*1.5+' h';
  $('mapPin').disabled=!!m.done;
  $('mapPin').textContent=m.done?'Complete':(p?'A  ':'E  ')+(pinned?'Untrack':'Track');
- $('mapSurvey').hidden=a.page!==1||below;
- $('mapSurvey').textContent=(p?'Y  ':'Z  ')+(a.survey?'2D map':'3D view');
+ $('mapSurvey').hidden=a.page===2||a.page===1&&below;
+ $('mapSurvey').textContent=(p?'Y  ':'Z  ')+(a.page===0?a.globe?'Parchment':'Live map':a.survey?'2D map':'3D view');
  $('mapClose').textContent=p?'B  Close':'Esc  Close';
  $('mapGuide').textContent=p?'LB / RB   Change page     ·     D-pad   Choose     ·     Triggers   Zoom     ·     Left stick   Pan':
   'Tab   Change page     ·     ← →   Choose     ·     M   Map     ·     J   Journal'+
@@ -5130,6 +6544,9 @@ function mapLegend(scroll){
  if(a.survey)$('mapGuide').textContent=p?
   'Left stick   Pan     ·     Right stick   Orbit     ·     Triggers   Zoom     ·     X   Centre     ·     D-pad   Choose':
   'WASD or drag   Pan     ·     Right drag   Orbit     ·     Q / R   Turn     ·     Wheel   Zoom     ·     ← →   Choose';
+ if(a.globe)$('mapGuide').textContent=p?
+  'Left stick   Pan     ·     Right stick   Orbit     ·     Triggers   Zoom     ·     R3   Find me     ·     L3   World     ·     D-pad   Choose':
+  'WASD or drag   Pan     ·     Right drag   Orbit     ·     Wheel   Zoom     ·     F   Find me     ·     C   World     ·     X   Labels     ·     ← →   Choose';
  if(a.page===2){
   for(const el of $('journal').children){
    const active=Number(el.dataset.entry)===a.index;
@@ -5151,7 +6568,7 @@ function chartIcon(g,m,x,z,scale,chosen,onRoute,world){
  const radius=world?17:10;
  g.beginPath();g.arc(0,0,radius,0,TAU);g.fillStyle=chosen?'#7d2718':m.icon==='coin'?'#614222':m.icon==='ship'?'#193b4d':'#352519';g.fill();
  g.strokeStyle=ink;g.lineWidth=3.3;g.stroke();g.strokeStyle=fill;g.lineWidth=1.46;g.stroke();
- const shape=world?({vale:'fort',salt:'ship',tor:'chapel',tarn:'town',gull:'tower',hart:'fort'}[m.a]):m.icon;
+ const shape=world?({wood:'mill',vale:'fort',salt:'ship',tor:'chapel',tarn:'town',gull:'tower',hart:'fort'}[m.a]):m.icon;
  if(!world)g.scale(.56,.56);
  const line=(p,t=2)=>pen(g,p,fill,t),solid=p=>pen(g,p,fill,1,true);
  switch(shape){
@@ -5182,6 +6599,7 @@ function chartIcon(g,m,x,z,scale,chosen,onRoute,world){
 function paintChart(scroll=false){
  if(!chart)return;
  mapLegend(scroll);
+ if(chart.globe){chart.globe.dirty=true;return}
  if(chart.survey){chart.survey.dirty=true;return}
  if(chart.page===2)return;
  const a=chart,b=a.base,w=mapCanvas.clientWidth,h=mapCanvas.clientHeight;
@@ -5294,18 +6712,26 @@ function mapHit(x,z){
   chart.hits?.filter(t=>hyp(t.x-x,t.z-z)<(chart.page===0?22:14)).sort((a,b)=>hyp(a.x-x,a.z-z)-hyp(b.x-x,b.z-z))[0]
 }
 mapCanvas.addEventListener('pointerdown',e=>{
- if(!chart||e.button!==0&&!(chart.survey&&e.button===2))return;
+ if(!chart||e.button!==0&&!((chart.survey||chart.globe)&&e.button===2))return;
  mapCanvas.setPointerCapture(e.pointerId);
  const [x,z]=canvasXY(e);
  atlasDrag={x,z,ox:chart.dx,oz:chart.dz,moved:false}
- if(chart.survey)Object.assign(atlasDrag,{start:{...chart.survey},rotate:e.button===2});
+ if(chart.survey||chart.globe)Object.assign(atlasDrag,{start:{...(chart.survey||chart.globe)},rotate:e.button===2});
 });
 mapCanvas.addEventListener('pointermove',e=>{
  if(!chart)return;
  const [x,z]=canvasXY(e),d=atlasDrag;
- if(!d){mapCanvas.style.cursor=chart.survey?'grab':mapHit(x,z)?'pointer':'crosshair';return}
+ if(!d){mapCanvas.style.cursor=mapHit(x,z)&&!chart.survey?'pointer':chart.survey||chart.globe?'grab':'crosshair';return}
  if(!d.moved&&hyp(x-d.x,z-d.z)<4)return;
  d.moved=true;mapCanvas.style.cursor='grabbing';
+ if(chart.globe){
+  if(!d.start)return;
+  const v=chart.globe;
+  if(d.rotate){
+   v.yaw=d.start.yaw+(x-d.x)*.0086;v.pitch=clamp(d.start.pitch+(z-d.z)*.004,.398,1.431);v.dirty=true;v.tween=null
+  }else globePan(v,d.start,d.x-x,d.z-z,mapCanvas.clientWidth,mapCanvas.clientHeight);
+  return
+ }
  if(chart.survey){
   if(!d.start)return;
   const v=chart.survey,base=d.start;
@@ -5324,6 +6750,7 @@ mapCanvas.addEventListener('pointercancel',()=>{atlasDrag=null});
 mapCanvas.addEventListener('pointerup',e=>{
  if(!chart||!atlasDrag)return;
  const {moved}=atlasDrag;atlasDrag=null;mapCanvas.style.cursor='crosshair';
+ if(chart.globe){mapCanvas.style.cursor='grab';if(!moved&&e.button===0)worldPick(...canvasXY(e));return}
  if(chart.survey){mapCanvas.style.cursor='grab';return}
  if(moved)return;
  const [x,z]=canvasXY(e),a=chart,m=mapHit(x,z);
@@ -5360,12 +6787,13 @@ $('atlas').addEventListener('click',e=>{
   case 'pin':chartPin();break;
   case 'survey':toggleSurvey();break;
   case 'turnL':case 'turnR':
+   if(chart.globe){chart.globe.yaw+=Math.PI/4*(btn.dataset.map==='turnL'?-1:1);chart.globe.dirty=true;chart.globe.tween=null}
    if(chart.survey){chart.survey.yaw+=Math.PI/4*(btn.dataset.map==='turnL'?-1:1);chart.survey.dirty=true}
    break;
   case 'travel':chartTravel();break;
   case 'in':chartZoom(1.36);break;
   case 'out':chartZoom(1/1.36);break;
-  case 'centred':if(chart.survey)chart.survey=surveyPoint(chartSelection());chart.dx=chart.dz=0;chart.zoom=1;paintChart();break;
+  case 'centred':if(chart.globe){flyWorld(chart.globe,worldFit());break}if(chart.survey)chart.survey=surveyPoint(chartSelection());chart.dx=chart.dz=0;chart.zoom=1;paintChart();break;
   case 'close':closeChart()
  }
 });
@@ -5374,15 +6802,16 @@ function chartControls(dt){
  const a=chart,p=I.dev==='pad';
  if(hit('start')||hit('b')||hit('map')&&a.page!==2||hit('journal')&&a.page===2)return closeChart();
  if(hit('journal')||hit('map'))return switchChart(hit('journal')?2:0);
- if((hit('survey')||p&&hit('y'))&&a.page===1&&!below)return toggleSurvey();
+ if((hit('survey')||p&&hit('y'))&&(a.page===0||a.page===1&&!below))return toggleSurvey();
  if(a.survey&&p&&hit('x')){a.survey=surveyPoint(chartSelection());return}
- if(hit('lb')||hit('rb')&&(p||!a.survey))return switchChart(a.page+(p&&hit('lb')?-1:1));
+ if(hit('lb')||hit('rb')&&(p||!a.survey&&!a.globe))return switchChart(a.page+(p&&hit('lb')?-1:1));
  if(hit('a')||hit('enter'))return chartPin();
  if(!a.survey&&(hit('throw')||p&&hit('x')))return chartTravel();
  const n=(hit('right')||hit('down')||hit('east')||hit('south')?1:0)-(hit('left')||hit('up')||hit('west')||hit('north')?1:0);
  if(n)return chartSelect(a.index+n);
  if(a.dev!==I.dev)mapLegend();
  if(a.page===2)return;
+ if(a.globe)return globeInput(a.globe,dt,p);
  if(a.survey){
   const v=a.survey;
   const turn=p?I.ax:(I.now.rb?1:0)-(I.now.x?1:0),pitch=p?I.ay:0;
@@ -5398,7 +6827,7 @@ function chartControls(dt){
 }
 const district={
  ...Object.fromEntries(regions.map(k=>[k,worldAreas[k].name])),
- cellar:'The ciderer’s cellar',hollow:'Rook Hollow',
+ race:'The drowned works',cellar:'The ciderer’s cellar',hollow:'Rook Hollow',
  crypt:'St Anselm’s undercroft',gaol:'Greywake gaol',mine:'Whitestone mine',vaults:'The wine vaults'
 };
 let roster=[];
@@ -5422,7 +6851,7 @@ function storeArea(){
   roster,doors:doors.map(({x,z,open,lock,bar,hp})=>({x,z,open,lock,bar,hp})),
   cont:cont.map(({h,...c})=>({...c,home:h?.i})),ground,decals,
   E:E.map(({motion,path,g,detour,...e})=>e),
-  knives:G.knives,flights:G.flights,
+  knives:G.knives,flights:G.flights.some(q=>q.loan)?G.flights.filter(q=>!q.loan):G.flights,
   drill:[trainer.hits,trainer.parries]
  };
  return entry
@@ -5450,12 +6879,13 @@ function clearLanding(o){
  return o
 }
 function startArea(key){
+ butts=null;
  cam.rise=0;
  ramparts=[];parapets=[];stairs=[];deckH=0;P.y=0;
  area=key;below=!worldAreas[key];W=regionSize(key);regionRoads=[];compassPath=null;
  G.visited??={vale:true};G.visited[key]=true;
  audience=[];marshal=null;
- G.surface=below?(key==='mine'?'tor':key==='vaults'?'salt':'vale'):area;
+ G.surface=below?(key==='race'?'wood':key==='mine'?'tor':key==='vaults'?'salt':'vale'):area;
  // Rooms own two instanced buffers each. Dispose of both before reuse.
  for(const h of houses||[])for(const b of [h.roof,h.gable]){
   gl.deleteBuffer(b.buf);gl.deleteVertexArray(b.vao)
@@ -5519,6 +6949,7 @@ function startArea(key){
   [trainer.hits,trainer.parries]=saved.drill
  }
  countryLife()
+ if(!below)captureLandscape(true);
 }
 function travel(f){
  if(!routes.includes(f))return;
@@ -5554,6 +6985,11 @@ function announce(title,detail=''){
 }
 // Persistent post identities determine equipment, including on an old save.
 const companies={
+ 'Toll keeper':['footman','spear','targe'],'Master of hounds':['captain','bill'],
+ 'Bow guard':['archer','knife'],'Forest reeve':['reeve','sword','kite'],
+ 'Relic thief':['looter','mace'],'Waylayer':['brigand','axe','shield'],
+ 'Outlaw':['forester','falchion','targe'],'Sluice guard':['footman','cudgel','shield'],
+ 'Deed keeper':['reeve','longsword'],
  'Seal thief':['brigand','sword','targe'],'Road thief':['forester','spear'],
  'Man-at-arms':['reeve','bill'],'Gate watch':['footman','spear','kite'],
  'Gatehouse lookout':['archer','sword'],'Fort archer':['archer','axe'],
@@ -6616,7 +8052,7 @@ function sightBow(){
  const cursor=I.dev==='kb'&&Mo.moved&&!K.ArrowLeft&&!K.ArrowRight&&!K.ArrowDown&&!K.ArrowUp;
  const range=IT[P.B.k].bow.range;
  let target=null,score=1;
- for(const e of [...E,trainer]){
+ for(const e of butts?.round?butts.marks:[...E,trainer,...(butts?.marks||[])]){
   if(e!==trainer&&(e.vis<.32||e.st==='dead'))continue;
   const dx=e.x-P.x,dz=e.z-P.z,d=hyp(dx,dz);
   if(d>range+.3||d<.25||!openSight(e.x,e.z,e.y))continue;
@@ -6647,7 +8083,8 @@ function bowInput(can){
  if(hit('rt'))P.queueShot=true;
  if(P.queueShot&&!P.nock&&P.loose<=.015){
   P.queueShot=false;
-  if(P.arrows<=0)return toast('Quiver empty. Collect missed arrows or search fallen enemies.',2.4);
+  if(butts?.round?.fired||butts?.round?.left===0)return;
+  if(P.arrows<=0&&!butts?.round)return toast('Quiver empty. Collect missed arrows or search fallen enemies.',2.4);
   if(P.st<9)return toast('Catch your breath.',1);
   P.nock={t:0,release:false};P.listen=0;snd(920,.31,.095,null,null,3)
  }
@@ -6657,7 +8094,7 @@ function looseArrow(power){
  const stats=IT[P.B.k].bow,speed=13+power*16,range=4+(stats.range-4)*power;
  const {target,yaw}=P.bowAim;
  let dx=Math.cos(yaw)*range,dz=Math.sin(yaw)*range;
- if(target&&(target===trainer||E.includes(target))){
+ if(target&&(target.targetBoard||target===trainer||E.includes(target))){
   // Estimate the crossing point before the string leaves the fingers.
   // The arrow has no steering once it is in flight.
   dx=target.x-P.x;dz=target.z-P.z;
@@ -6674,13 +8111,17 @@ function looseArrow(power){
   vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,vy:4.905*t+(1.16+(target?.y||0)-y)/t,
   speed,age:0,damage:Math.round(stats.damage*(.36+.64*power)),reach:range+1.2};
  G.flights.push(q);
- P.arrows--;P.st=Math.max(0,P.st-6-5*power);P.loose=.44;
+ if(butts?.round){
+  const a=butts.round;a.left--;a.started=a.fired=true;q.loan=true
+ }else P.arrows--;
+ P.st=Math.max(0,P.st-6-5*power);P.loose=.44;
  P.lastDraw=power;P.nock=null;carryT=3;
  snd(340,.27,.49,null,null,3);snd(2080,.11,.27,null,null,2.5);
  if(!nearPost(3))noise(P.x,P.z,3,'P');
  advanceArrow(q,.69/speed)
 }
 function groundArrow(q,wall=false){
+ if(q.loan){rangeHit(q,null);return}
  q.still=true;q.landed=G.time;q.wall=wall;
  settleProjectile(q);
  if(!wall){q.y=q.floor+(houseAt(q.x,q.z)?.165:.079)}
@@ -6704,6 +8145,11 @@ function advanceArrow(q,dt){
    }
    continue
   }
+  if(butts){
+   const m=butts.marks.find(m=>hyp(m.x-x,m.z-z)<.406&&hyp(m.x-x,y-1.16)<.811);
+   if(m){rangeHit(q,m);if(!q.loan)groundArrow(q,true);break}
+  }
+  if(q.loan)continue;
   const e=E.find(e=>e.st!=='dead'&&strikesHeight(e,y)&&hyp(e.x-x,e.z-z)<.344);
   if(e){
    const stopped=hitE(e,{ranged:true,arrow:true,d:q.damage,yaw:q.yaw,height:y-(e.y||0)})===false;
@@ -6716,6 +8162,7 @@ function advanceArrow(q,dt){
  }
 }
 function stepArchery(dt){
+ rangeStep(dt);
  P.loose=Math.max(0,P.loose-dt*mobility().hands);
  for(let i=G.flights.length-1;i>=0;i--){
   const q=G.flights[i];
@@ -7374,6 +8821,7 @@ function step(dt){G.time+=dt;const h0=G.h;G.h+=dt/10;if(G.h>=24){G.h-=24;G.day++
    if(s.tun&&P.chan?.pushTun)s.u=P.chan.t/P.chan.dur;
    else s.u=clamp(s.u+dt*1.19*(s.open?1:-1),0,1)
   }
+  else if(s.t==='drum'&&G.gates?.[s.id])s.u=Math.min(1,s.u+dt*1.26);
   else if(s.t==='bridge'){
    const old=s.u;s.u=clamp(old+dt*.697*(s.open?1:-1),0,1);
    if(old<1&&s.u===1)setg(111,52,4,6,0)
@@ -7843,7 +9291,7 @@ function rideStep(dt){
  const a=P.tilt>.082?Math.atan2(P.wz,P.wx):h.yaw;
  const diff=angd(h.yaw,a),turn=dt*lerp(10.3,3.7,Math.min(1,h.speed/7.4));
  const next=h.yaw+clamp(diff,-turn,turn);
- const want=P.tilt>.082?(P.tilt<.52?P.tilt*5.16:7.63*P.tilt)*(P.nock?.681:1)*clamp(1.27-Math.abs(diff)*.666,0,1):0;
+ const want=P.tilt>.082?(P.tilt<.52?P.tilt*5.16:7.63*P.tilt*(P.armor[3]==='spurs'?1.12:1))*(P.nock?.681:1)*clamp(1.27-Math.abs(diff)*.666,0,1):0;
  h.speed+=clamp(want-h.speed,-dt*(I.now.b?32:Math.abs(diff)>1.32?31.1:17.2),dt*9.7);
  const distance=h.speed*dt*(1-ease((Math.abs(diff)-.44)/1.356));
  const moved=guideHorse(h,next,distance,a,dt);
@@ -7897,6 +9345,8 @@ const pelts={
  brown:[[.582,.414,.247],[.383,.223,.112],[.175,.115,.073],[.927,.826,.676]]
 };
 const herding={
+ wood:[['sheep',25,52,5],['hare',44,69,3],['deer',24,78,4],['deer',52,119,5],['deer',92,91,3],
+  ['hare',124,62,2],['sheep',57,28,3],['deer',97,22,3],['deer',108,118,4]],
  vale:[['sheep',14.7,51.38,5],['hare',22.4,48.57,1],['deer',60.2,44.36,3],['deer',40,76,3],
   ['hare',18,79,2],['sheep',56.1,97.45,4],['deer',118,84.6,3],['deer',81,116,4],['hare',101,73,2],
   ['sheep',103,41,3],['hare',61,114,1],['deer',25,129,3],['sheep',130.6,75.48,5]],
@@ -8292,24 +9742,24 @@ function drawFlights(){
 }
 function bowModel(left,right,body,pose,kind){
  const {pull,lift,nocked,flight}=pose;
- const grip=xyz(left),war=kind==='warbow',horn=kind==='shortbow';
+ const grip=xyz(left),war=kind==='warbow',horn=kind==='shortbow',heart=kind==='heartbow';
  const plane=mul(mul(mul(T(...grip),RY(Math.atan2(body[2],body[0]))),RZ(pose.pitch)),RX(-.66+.53*lift));
  const point=(x,y,z=0)=>xyz(mul(plane,T(x,y,z)));
  const rest=-.168+(flight>0?.096*Math.sin(flight*112)*Math.exp(-flight*19):0);
  const middle=nocked?xyz(right):point(rest,.042,.017);
- const yew=horn?[.256,.125,.061]:war?[.516,.267,.134]:[.69,.401,.183];
+ const yew=heart?[.503,.184,.107]:horn?[.256,.125,.061]:war?[.516,.267,.134]:[.69,.401,.183];
  const cord=[.892,.767,.556];
  for(const side of [-1,1]){
   let prev=point(0,side*.091);
   for(let i=1;i<=7;i++){
    const u=i/7,flex=(.163+.256*pull)*u*u;
    const q=point(.019*Math.sin(u*Math.PI*1.4)-flex+(horn?.13*ease((u-.67)/.33):0),side*(.09+u*(.784-.095*pull))*(war?1.075:horn?.74:1));
-   spar(dB,prev,q,.057-.026*u,.05-.024*u,i===7||horn&&i===6?bright:i===1?gilt:yew,i===1||i===7?2:WOOD|2);
+   spar(dB,prev,q,.057-.026*u,.05-.024*u,i===7||horn&&i===6?bright:i===1||heart&&i===5?gilt:heart&&i===2?teal:yew,i===1||i===7?2:WOOD|2);
    prev=q
   }
   spar(dB,prev,middle,.012,.011,cord,2)
  }
- spar(dB,point(0,-.119),point(0,.119),.062,.063,[.251,.106,.063],HIDE|2);
+ spar(dB,point(0,-.119),point(0,.119),.062,.063,heart?teal:[.251,.106,.063],HIDE|2);
  if(nocked){
   const axis=shaftFrame(middle,point(0,.059,.035));
   arrowModel(mul(axis,T(.731,0,0)))
@@ -8842,9 +10292,9 @@ function human(e,o){
    add(kneePlate,shin,.047,.011,0,.164,.148,.182,leather,HIDE);
    for(const y of [-.039,-.348])disk(shin,0,y,0,.197,.033,.181,leather);
    j(shin,.032,-.04,.089*q,.033,.032,.029,gilt)
-  }else if(boots==='buskins'){
+  }else if(boots==='buskins'||boots==='spurs'){
    add(taper,shin,0,-.172,0,.185,.359,.168,[.372,.214,.11],HIDE);
-   add(skirt,shin,0,-.072,0,.211,.096,.194,bronze,HIDE);
+   add(skirt,shin,0,-.072,0,.211,.096,.194,boots==='spurs'?[.157,.282,.218]:bronze,HIDE);
    for(const y of [-.119,-.277])disk(shin,0,y,0,.181,.022,.171,dark)
   }else if(boots){
    if(boots==='greaves'){
@@ -8860,6 +10310,11 @@ function human(e,o){
   const ankle=mul(mul(at(lower,...chain.end),RY(toe)),RZ(pitch));
   add(shoe,ankle,.056,-.029,0,.277,.145,.15,leather,HIDE);
   disk(ankle,.053,-.087,0,.278,.036,.15,dark);
+  if(boots==='spurs'){
+   disk(ankle,-.012,-.004,0,.182,.035,.168,gilt);
+   j(ankle,-.09,-.015,0,.154,.036,.038,gilt);
+   for(let i=0;i<4;i++)j(mul(at(ankle,-.162,-.015,0),RZ(.785*i)),0,0,0,.107,.024,.021,gilt)
+  }
  }
  const lean=(mounted?.078+.327*ride.run-.95*ride.pitch-.184*ride.run*raise+.45*Math.sin(Math.PI*seat):0)+.198*slump+.026*settle+cr*.89+(motion?.lean??(o.lean||0))*.43+mv*(.065+.117*run)*Math.max(-.28,forward)
   +.159*drive-.085*loaded+.167*bash+.215*evade-.243*flinch-.064*recoil+.041*stance;
@@ -9533,6 +10988,7 @@ function surveyFrame(v){
   if(hyp(e.x-v.x,e.z-v.z)>radius+9)continue;
   if(e.t==='gate'||e.t==='lever')ironMotion(e);
   else if(e.t==='bridge')drawDeck(e);
+   else if(e.t==='butt')targetBoard(e.m);
   else if(e.t==='flag')streamFlag(e);
   else if(e.t==='cog')drawCoaster(e,G.time+e.x);
   else riverMotion(e,G.time+e.x)
@@ -9593,8 +11049,8 @@ function surveyFrame(v){
  g.fillStyle='#fff0c9';g.textAlign='center';g.textBaseline='middle';g.font='bold 13px Georgia';g.fillText('N',0,0);
  g.restore();v.dirty=false
 }
-function districtDoors(eye,range){
- for(const o of doors){
+function districtDoors(eye,range,source=doors){
+ for(const o of source){
   if(hyp(o.x-eye.x,o.z-eye.z)>range)continue;
   treeRoot=o.h.i==null?null:[0,0,-1-o.h.i];
   const hi=o.h.clear??(o.h.H-.4),dir=(o.hor?o.z<o.h.z+o.h.d/2:o.x<o.h.x+o.h.w/2)?-1:1;
@@ -9625,6 +11081,7 @@ function districtDoors(eye,range){
 }
 function onScene(h){return Math.abs(h.x+h.w/2-cam.x)<39&&Math.abs(h.z+h.d/2-cam.z)<39}
 function render(){
+ if(chart?.globe)return showRelief(chart.globe);
  if(chart?.survey?.dirty)return surveyFrame(chart.survey);
  if(chart||shop)return;
  const scale=Math.min(480,innerHeight,830*innerHeight/innerWidth);
@@ -9815,7 +11272,11 @@ function duelHud(){
   .sort((a,b)=>hyp(a.x-P.x,a.z-P.z)-hyp(b.x-P.x,b.z-P.z))[0]||((trainer.drill||P.drawn&&nearPost(3.1))?trainer:null);
  const r=G.result;
  let line='';
- if(target===trainer){
+ if(butts?.round){
+  const a=butts.round;
+  line='<div class="enemy">Ashcombe butts · '+a.hits+' / 4<br><span class="opening">'+a.left+' arrows · '+(a.started?Math.ceil(a.time)+' s':'Shoot the gold mark')+'</span></div>'
+ }else if(target?.targetBoard){line='<div class="enemy">Practice target</div>'}
+ else if(target===trainer){
   const d=trainer;
   const cue=d.wind?(d.wind<=parrySpan()?'Parry now':GL[I.dev].lt+' · Parry on gold'):
    P.parry>0&&P.counter===d?GL[I.dev].rt+' · Riposte':
@@ -9843,7 +11304,7 @@ function hud(){if(meet){listsHud();return}duelHud();const play=mode=='play';
  const battle=P.drawn,health=Math.max(0,Math.ceil(P.hp));
  const ready=P.sw&&P.cut.guided&&!P.cut.released&&P.sw>.115;
  const hint=P.climb?(P.climb.up?'Mounting ':'Leaving ')+mount.name:P.riding?
-  (P.archery?'Arrows '+P.arrows:mount.name+' · '+GL[I.dev].bow+' bow')+' · '+GL[I.dev].a+' dismount':P.archery?('Arrows '+P.arrows+' · '+GL[I.dev].bow+' melee'):ready?({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir]+' · Release to strike'):battle?(I.dev==='kb'?'E '+(shielding()?'bash':'shove')+' · ':'')+GL[I.dev].back+' sheathe':GL[I.dev].back+' draw weapon · '+GL[I.dev].bow+' bow';
+  (P.archery?'Arrows '+P.arrows:mount.name+' · '+GL[I.dev].bow+' bow')+' · '+GL[I.dev].a+' dismount':butts?.round?GL[I.dev].a+' end round':P.archery?('Arrows '+P.arrows+' · '+GL[I.dev].bow+' melee'):ready?({R:'Right cut',L:'Left cut',H:'Overhead',T:'Thrust'}[P.cut.dir]+' · Release to strike'):battle?(I.dev==='kb'?'E '+(shielding()?'bash':'shove')+' · ':'')+GL[I.dev].back+' sheathe':GL[I.dev].back+' draw weapon · '+GL[I.dev].bow+' bow';
  html('stance',play&&!G.sleep?'<b>'+hint+'</b>'+(battle||health<100?'<i><em style="background:#c5523b;width:'+health+'%"></em></i><i><em style="background:#a5b471;width:'+Math.max(0,Math.round(P.st))+'%"></em></i>'+(P.archery?'<i class="bowstring"><em style="width:'+Math.round(drawPower()*100)+'%"></em></i>':''):''):'');
  html('when',play?`Day ${G.day}, ${G.h<5.5?'deep night':G.h<8?'first light':G.h<11.5?'morning':G.h<13.5?'midday':G.h<17?'afternoon':G.h<19.5?'dusk':'night'}${P.y>.28?(P.y>=deckH-.01?' · Battlements':' · Stairs'):''}`:'');
  let p='';if(play&&!G.sleep){if(P.chan){p=`${P.chan.label}<div id="bar"><i style="width:${P.chan.t/P.chan.dur*100|0}%"></i></div>`;put('prompt',P.x,P.y+2.5,P.z)}else if(tgt&&!awheel&&!P.row){const l=opts(tgt);if(l.length){p=g('a')+l[0][0]+(l.length>1?`<small>hold for more</small>`:'');put('prompt',tgt.x,(tgt.y||0)+(tgt===trainer||tgt===mount?2.35:1.9),tgt.z)}}else if(P.arms&&!awheel&&!P.row){p=g('a')+'Put down';put('prompt',P.x,P.y+2.5,P.z)}}html('prompt',p);
@@ -10143,6 +11604,7 @@ function itemArt(k,compact=false){
    path('M5 2 Q7 8 14 14 Q32 27 32 54 Q32 81 14 94 Q7 100 5 106 L10 104 Q40 83 37 54 Q40 24 10 4Z',k==='warbow'?'rust':'hide')+
    line('M10 11Q35 31 34 55Q35 79 11 98','#ebbb69',1.45)+
    path('M28 43H39V65H28Z','hide')+line('M28 44H39M28 49H39M28 59H39M28 64H39','#f2c979',2)+stud(33,54,2.3)
+   if(k==='heartbow')art+=path('M28 42H39V66H28Z','moss')+line('M22 20L27 17M22 88L27 91M28 43H39M28 65H39','#edd681',3)+stud(34,54,3.7);
    if(k==='shortbow'){
     view='0 0 50 86';
     art=path('M7 3Q5 12 20 16C46 22 46 64 20 70Q5 74 7 83L12 83Q12 77 25 75C51 65 51 21 25 11Q12 9 12 3Z','iron')+
@@ -10261,10 +11723,11 @@ function itemArt(k,compact=false){
   let boot=path('M10 11H30L27 43 29 54 25 59 2 58 2 51 12 43Z','hide')+
    path('M9 10 28 8 25 44 13 44Z',metal)+line('M11 20 27 18M12 38 26 37','gold',2)+
    path('M2 54H28V59H2Z','iron')+stud(15,38);
-  if(k!=='buskins'&&k!=='wraps')boot+=path('M8 14 12 5 24 4 30 11 28 20 18 24Z','steel')+line('M18 5V22','#e5dec8');
+  if(k!=='spurs'&&k!=='buskins'&&k!=='wraps')boot+=path('M8 14 12 5 24 4 30 11 28 20 18 24Z','steel')+line('M18 5V22','#e5dec8');
   else boot+=line('M11 14 27 22 12 28 25 34 13 40','#59331c',3);
    if(k==='chausses')for(let y=23;y<41;y+=4)boot+=line('M12 '+y+'l13 -2','#b7c1ce',1.5);
    if(k==='buskins')boot+=path('M8 5H31L29 17 7 15Z','hide')+line('M8 15L29 17','moss',2);
+   if(k==='spurs')boot+=path('M9 5H31L29 17 7 15Z','moss')+line('M11 42L31 46M28 42L33 49M27 48L33 42','#f7c85a',3)+stud(28,45);
   art=mirror(boot)
  }else if(k==='cloak'){
   art=path('M20 9 33 4 47 9 60 58 44 53 35 61 21 55 4 59Z','blue')+line('M9 55 23 50 35 56 44 49 55 54','#cbab64',2)+stud(32,13,4)
@@ -10649,7 +12112,7 @@ function tick(dt){readInput(dt);
   const k=Math.min(1,dt*5),inside=houseAt(P.x,P.z),look=inside?.38:P.riding?1.175+.126*P.spd:.98;
   cam.x+=(P.x+Math.cos(P.yaw)*look-cam.x)*k;
   cam.z+=(P.z+Math.sin(P.yaw)*look-cam.z)*k;
-  const frame=(P.riding?6.36+P.spd*.12:inside?3.57:P.archery?6.19:below?4.64:5.45)*(zoom+.033*P.y);
+  const frame=(P.riding?6.36+P.spd*.12:inside?3.57:butts?.round?7.82:P.archery?6.19:below?4.64:5.45)*(zoom+.033*P.y);
   battleView(frame,k*.67,inside);
  }
  if(wind)wind.gain.value=below?.012:houseAt(P.x,P.z)?.02:.05+.05*snowing()}
