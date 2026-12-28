@@ -927,6 +927,10 @@ vec3 size=vec3(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz));
 vec3 coord=p*size,an=abs(n);
 uv=an.y>max(an.x,an.z)?coord.xz:an.x>an.z?coord.zy:coord.xy;
 int mat=int(c.a)>>4;
+if(mat==16&&patchInfo.z>0.){
+ vec2 ds=vec2(1.,0.);
+ nn=normalize(vec3(riseAt(q.xz-ds)-riseAt(q.xz+ds),2.,riseAt(q.xz-ds.yx)-riseAt(q.xz+ds.yx)));
+}
 // Keep mortar courses continuous between the sill, lintel and jambs.
 if(mat==3&&m[2].w<0.&&abs(nn.y)<.15)uv=vec2(abs(nn.x)>abs(nn.z)?q.z:q.x,q.y);
 // The vaulted soffit uses one continuous stone bond over its full span.
@@ -951,21 +955,6 @@ if(mat>=28){
  nn=normalize(vec3(.45*(n.x*facing.x-n.z*facing.y),.783+.287*above,.45*(n.x*facing.y+n.z*facing.x)));
  uv=frond;w=q.xyz;
 }
-if(mat==11){
- // A wave travels up each flame. Keep its foot planted as the crest
- // narrows, rolls sideways and breaks free near the tip.
- float y=p.y+.5,phase=c.r,t=time*(11.+2.3*sin(phase))+phase;
- float wave=t-y*9.,curl=sin(wave)+.38*sin(1.71*wave+phase);
- float neck=smoothstep(.32,.94,y)*smoothstep(.45,1.,sin(wave+1.1));
- float width=1.+.22*curl-.94*neck;
- vec2 axis=normalize(vec2(vp[0].x,vp[2].x));
- vec2 radial=m[0].xz*p.x+m[2].xz*p.z;
- vec2 drift=vec2(curl,cos(wave*.81+phase)+.32*sin(2.*wave));
- q.xz=m[3].xz+radial*max(.015,width)+y*y*c.gb+size.x*y*(.21+.23*y)*drift;
- w=q.xyz;
- uv=vec2(dot(axis,radial)/size.x,neck);
- shade=y;
-}
 if(mat==12){
  // Camera-facing light halos and translucent weather share a plane.
  uv=p.xy*2.;
@@ -980,9 +969,9 @@ if(mat==23&&(int(c.a)&15)==10){
 }
 if(mat==1&&size.y>max(size.x,size.z))uv=uv.yx;
 if(mat==10&&(int(c.a)&15)==10)uv=p.xy+vec2(.389,.333);
-if(mat==1&&an.y>.7&&size.z>size.x)uv=uv.yx;
+if(mat==1&&an.y>.7&&size.z>max(size.x,size.y))uv=uv.yx;
 if(mat==7)uv=p.xz;
-if(mat!=11)shade=clamp(.96+.22*p.y,.73,1.08);
+shade=clamp(.96+.22*p.y,.73,1.08);
 col=c;
 // Tailored meshes carry a tint and fabric UVs. Plain solids use their
 // projected coordinates and the base material colour.
@@ -1102,17 +1091,6 @@ if(mat==12){
  float falloff=max(0.,1.-length(uv));
  o=vec4(a*falloff*falloff,1.);return;
 }
-if(mat==11){
- float edge=abs(uv.x);
- float grain=h(gl_FragCoord.xy);
- if(uv.y>.86+.09*grain)discard;
- float heat=shade+.97*edge*edge+.27*edge+.14*uv.y+.065*(grain-.5);
- heat=floor(heat*14.)/14.;
- vec3 flame=mix(vec3(1.,1.,.83),vec3(1.,.78,.20),smoothstep(.12,.54,heat));
- flame=mix(flame,vec3(1.,.32,.018),smoothstep(.45,.87,heat));
- flame=mix(flame,vec3(.86,.12,.018),smoothstep(.8,1.1,heat));
- o=vec4(flame,1.);return;
-}
 if(f==8){o=vec4(a,1.);return;}
 vec3 N=normalize(nn);
 if(mat==10&&f==10){
@@ -1141,9 +1119,6 @@ if((f&4)==4||mat==16){
   sampleAt+=(fleck*vec2(.128,.061));
  }
  a=texture(gt,clamp(sampleAt/worldSize,.00025,.99975)).rgb;
- if(mat==16&&patchInfo.z>0.){
-  N=normalize(cross(dFdx(w),dFdy(w)));if(N.y<0.)N=-N;
- }
  if(!below&&(country||edge<2.)){
   vec2 p=floor(w.xz*10.)*.1;
   float meadow=.5+.22*sin(.18*p.x+.077*p.y)+.16*cos(.26*p.y+.1*p.x)+.19*sin(.47*p.x+.19*p.y);
@@ -1417,8 +1392,8 @@ else if(sight==1){
  vec2 sky=w.xz+surveyOffset;
  float cloud=.5+.261*sin(.081*sky.x+.113*sky.y-time*.118)+.211*cos(.196*sky.x-.172*sky.y-time*.172);
  float groundFog=(.236*haze+.024)*smoothstep(2.,24.,r)*(1.-smoothstep(.0,2.8,w.y));
- float fade=smoothstep(15.-5.*haze,42.-8.*haze,r);
- float cover=groundFog+(.072+.309*haze+.125*climate.y)*smoothstep(4.,25.,r);
+ float fade=smoothstep(23.-5.*haze,44.-4.*haze,r);
+ float cover=groundFog+(.129+.319*haze+.125*climate.y)*smoothstep(6.,29.,r);
  float scattered=1.-smoothstep(.54,.851,climate.x);
  rgb*=1.-.137*weather.z*scattered*smoothstep(.357,.855,cloud);
  // Reduce the warm cast in open air. Firelight in the house keeps its colour.
@@ -2166,33 +2141,56 @@ function heavyStone(h,b,len,front,end){
   }
  }
 }
+// Cut a brace from joint to joint in the coordinate system of the wall.
+// Its long axis carries the wood grain, even on steep roof pitches.
+function timberJoint(b,x,y,X,Y,z,thick,depth,colour=darkOak,flags=WOOD|3){
+ const length=hyp(X-x,Y-y);
+ if(length<.16)return;
+ b((x+X)*.5,(y+Y)*.5,z,length+.018,thick,depth,colour,flags,Math.atan2(Y-y,X-x))
+}
 function timberFace(h,b,len,front){
  const {H,k,i}=h;
  const colors=[[.198,.274,.213],[.462,.214,.121],[.209,.294,.326],[.397,.344,.188]];
- const stain=colors[i%4];
- b(0,H-.112,-.067,len,.228,.234);
+ const stain=colors[i%4],blind=k==='barn'||k==='store';
+ const end=len*.5-.052,span=len*.5-(front?.78:0),plate=H-.112;
+ const centre=.731+span*.458,wide=Math.min(.953,span*.319);
+ b(0,plate,-.067,len+.046,.228,.234);
  for(const q of [-1,1]){
-  const span=len*.5-(front?.78:0),mid=q*(len-span)/2;
-  b(mid,.219,-.09,span,.43,.221,rock,STONE|3);b(mid,.478,-.095,span,.124,.236);
-  b(q*(len/2-.052),H/2,-.083,.209,H,.203);
+  const mid=q*(len-span)/2;
+  b(mid,.219,-.09,span,.43,.221,rock,STONE|3);
+  b(mid,.478,-.092,span,.124,.222);
+  b(q*end,(H+.397)/2,-.081,.209,H-.397,.213);
   if(front)b(q*.818,h.clear/2,-.111,.207,h.clear,.227,oak);
-  if(span>2)b(q*(len/2-.595),H-.732,-.115,.127,1.502,.161,darkOak,WOOD|3,-q*.741);
-  if(span>3.28)b(q*(len/2-1.32),H*.5,-.078,.143,H,.156);
+  // The outside post carries a knee up to the plate. Shorten its span
+  // beside a shutter or a lintel and omit it on a narrow door pier.
+  const opening=front?(span>1.76?centre+wide*.515+.202:1.011):
+   blind?.311:(len>8?len*.188:0)+1.109;
+  const room=end-opening;
+  if(room>.411){
+   const run=Math.min(room-.061,1.186,(H-.922)*.711);
+   const rise=Math.min(1.261,.201+run*.872);
+   timberJoint(b,q*end,plate-rise,q*(end-run),plate,-.087,.137,.174);
+   if(room>1.488){
+    const u=q*(end-run-.171);
+    b(u,(plate+.484)/2,-.069,.134,plate-.484,.158)
+   }
+  }
+  // A flush tenon and an oak pin articulate the two structural joints.
+  for(const y of [.478,plate])b(q*end,y,-.201,.048,.049,.022,oak,WOOD|3);
   if(front&&span>1.76){
-   const winter=k==='barn'||k==='store';
-   if(!winter)lightWindow(b,q*(.731+span*.458),1.445,[.868,.706,.451],null,Math.min(.953,span*.319));
+   if(!blind)lightWindow(b,q*centre,1.445,[.868,.706,.451],null,wide);
    else for(let j=0;j<3;j++)b(mid+(j-1)*.172,1.51,-.114,.062,.485,.076,charcoal)
   }
  }
  if(front){
   b(0,h.clear+.048,-.13,1.863,.169,.217);
-  for(const q of [-1,1])b(.701*q,h.clear-.04,-.18,.12,.438,.241,oak,WOOD|3,q*.926)
- }else if(k!=='barn'&&k!=='store'){
+  for(const q of [-1,1])timberJoint(b,q*.813,h.clear-.198,q*.564,h.clear+.037,-.173,.103,.176,oak)
+ }else if(!blind){
   if(len>8){
-   b(0,H/2,-.097,.148,H,.182);
+   b(0,(plate+.484)/2,-.097,.148,plate-.484,.182);
    for(const q of [-1,1])lightWindow(b,q*len*.188,1.437,[.85,.723,.49],stain)
   }else lightWindow(b,0,1.47,[.852,.704,.455],stain)
- }else b(0,H*.524,-.08,.239,H*.878,.244)
+ }else b(0,(plate+.478)/2,-.08,.239,plate-.478,.223)
 }
 function jettiedFloor(h,roof,faces){
  const {x,z,w,d,H,k,i}=h;
@@ -2214,21 +2212,24 @@ function jettiedFloor(h,roof,faces){
    for(let i=0;i<n;i++)lancet(b,(i-(n-1)/2)*len/n,.418,.638,1.437,[.78,.655,.341]);
    fillWall(b,lo,hi,0,2.226,hue,STONE);continue
   }
-  for(const [y,h] of [[-.053,.243],[.667,.125],[2.127,.228]])b(0,y,-.029,len+.201,h,.209);
+  // Side rails reach the projected front corner of a jetty. The window
+  // bays stay on their original axes so old broken panes still match.
+  for(const [y,h] of [[-.053,.243],[.667,.125],[2.127,.228]])b((lo+hi)/2,y,-.029,hi-lo+.164,h,.209);
+  const post=i=>i===0?lo+.073:i===n?hi-.073:(i-n*.5)*(len-.162)/n;
   for(let i=0;i<=n;i++){
-   const x=(i-n*.5)*(len-.162)/n;
-   b(x,1.117,-.058,.167,2.243,.173);
+   const x=post(i);
+   b(x,1.052,-.058,.167,2.187,.178);
    if(front){
-    b(x,-.183,.19,.18,.189,1.023);
-    b(x,-.326,.206,.163,.244,.428)
+    b(x,-.146,.19,.18,.18,1.023);
+    b(x,-.316,.206,.163,.244,.428)
    }
   }
   for(let i=0;i<n;i++){
-   const x=(i-(n-1)*.5)*(len-.162)/n,q=i%2?-1:1;
+   const x=(i-(n-1)*.5)*(len-.162)/n;
    if(front||i%2===0){
     lightWindow(b,x,1.343,[(i+h.i)%2?.772:.857,.658,.429],null,Math.min(.97,len/n*.391))
-   }else b(x,1.348,-.067,.133,Math.sqrt((len/n-.295)**2+1.352**2),.151,darkOak,WOOD|3,Math.atan2(len/n-.295,1.352)*q);
-   if((h.i+i)%3!==1)b(x,.362,-.064,.094,.613,.169)
+   }else timberJoint(b,post(i%2?i+1:i),.667,post(i%2?i:i+1),2.127,-.057,.132,.154);
+   if((h.i+i)%3!==1)b(x,.323,-.061,.102,.683,.162)
   }
   fillWall(b,lo,hi,0,2.226,hue,LIME);
  }
@@ -2407,8 +2408,7 @@ function roofFrame(h,b,rw,rd,rh,thatched,loft,platform){
     brace(x,(H+2.497)*.5,0,.367,H-3.08,.369);
     brace(x,H-.472,0,.58,.217,.471,oak);
     for(const q of [-1,1]){
-     const rise=H-3.629;
-     brace(x+q*.805,H-.36-rise*.5,0,hyp(1.61,rise),.233,.237,oak,WOOD|1,q*Math.atan2(rise,1.61));
+     timberJoint(brace,x+q*.052,3.269,x+q*1.61,H-.245,0,.233,.237,oak,WOOD|1);
      brace(x,H-.808+q*.047,0,.412,.057,.406,iron,3)
     }
    }
@@ -2459,11 +2459,15 @@ function makeRoof(h,st,faces){
   }
   const face=mul(mul(b,T(q*rw/2,0,0)),RY(q*Math.PI/2)),p=wallFace(h,face,true,.298);
   if(!st){
-   p(0,.024,-.041,rd+.17,.211,.16);
-   p(0,rh/2,-.072,.168,rh,.164);
+   const half=rd/2,apex=rh-.099,link=rd*.222;
+   const meet=apex*(1-link/half);
+   p(0,.026,-.041,rd+.162,.21,.176);
+   p(0,apex/2,-.066,.174,apex,.164);
    for(const s of [-1,1]){
-    p(s*rd*.216,rh*.253,-.055,.126,rh*.505,.157);
-    p(s*rd*.117,rh*.279,-.077,.121,hyp(rh*.523,rd*.229),.169,darkOak,WOOD|1,s*Math.atan2(rd*.221,rh*.52))
+    // The king post and short studs meet the actual line of the rafters.
+    timberJoint(p,0,apex,s*half,.031,-.072,.154,.166,darkOak,WOOD|1);
+    p(s*link,meet/2,-.058,.137,meet+.018,.156);
+    timberJoint(p,s*link,.044,0,meet,-.063,.119,.149,darkOak,WOOD|1)
    }
   }else{
    p(0,.031,-.092,rd+.225,.195,.224,dressed,STONE|1);
@@ -2526,7 +2530,7 @@ function architecture(h,st){
 const candleLine=-.386;
 // Apply the same camera fade to the fittings on a wall as to its stonework.
 function furnish(){
- treeRoot=[0,0,-1];
+ treeRoot=[houses[0].x,houses[0].z,-1];
  const b=T(hearth.x,0,hearth.z),m=(...v)=>trim(b,...v);
  // Stone hearth, sooty recess, mantel and a hanging iron pot.
  m(.53,1.1,0,.44,2.2,1.71,[.46,.41,.39],STONE|3);
@@ -2600,7 +2604,7 @@ function ruralLanes(){
  const b=framing(sB,T(33,0,16.16));
  for(const q of [-1,1]){
   b(q*1.281,1.611,0,.181,1.655,.194);
-  b(q*.943,2.151,0,.136,1.018,.135,darkOak,WOOD|3,q*.784);
+  timberJoint(b,q*1.281,1.794,q*.612,2.469,0,.136,.135);
   b(q*.746,2.813,0,.148,1.763,1.702,[.323,.337,.311],TILE|1,q*1.066)
  }
  b(0,2.47,0,2.901,.16,.22);b(0,3.255,0,.18,.164,1.83);
@@ -2851,7 +2855,16 @@ function curtain(x,z,len,vertical=false,height=3.65){
   if(i%4===0)trim(b,u,height*.42,0,.68,height*.84,1.43,rock,STONE|1)
  }
 }
+// A building without a house record can still stand on one patch of
+// ground. Unseen districts are assembled using their own collision grids.
+const siteFootings=new WeakMap();
+function footing(x,z,halfX,halfZ=halfX){
+ if(below)return;
+ if(!siteFootings.has(grid))siteFootings.set(grid,[]);
+ siteFootings.get(grid).push([Math.floor(x-halfX),Math.floor(z-halfZ),Math.ceil(x+halfX),Math.ceil(z+halfZ)])
+}
 function roundTower(x,z,r=2.58,y=6.41,roof=false,flag=true){
+ footing(x,z,r+.325);
  for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){
   if(hyp(i*.5+.25,j*.5+.25)<r-.145)setg(x+i*.5,z+j*.5,.5,.5,1)
  }
@@ -3051,12 +3064,12 @@ function hallKitchen(h){
  for(const q of [-1,1]){
   b(q*1.906,1.178,.931,.465,2.154,.702,dressed,STONE|3);
   for(let j=0;j<3;j++)b(q*.682,.431+j*.092,.943,.762,.132,.162,timber,WOOD|2,.2*q);
-  for(let j=0;j<3;j++)effects.push({t:'forge',x:a+q*(.241+.265*j),y:.53,z:z+2.11});
   b(q*.639,1.674,.901,.043,1.136,.054,iron,3);
   sRound.add(box(a+q*.64,1.089,z+2.16,.701,.446,.701),[.109,.092,.079],3);
   sRound.add(box(a+q*.64,1.306,z+2.16,.773,.081,.773),iron,3)
  }
- braziers.push({x:a,z:z+2.56,y:1.313,r:7.37,k:1,light:[1.389,.654,.133]});
+ braziers.push({x:a,z:z+2.56,y:1.313,r:7.37,k:1,light:[1.389,.654,.133],
+  bed:{x:a,y:.459,z:z+2.148,w:2.038,d:.793,h:.693}});
  setg(a-2.5,z+.5,5,2.5,2);
  const t=trestle(a,z+d*.537,3.197);
  for(let i=0;i<6;i++){
@@ -3373,12 +3386,13 @@ function outbuilding(h){
    sB.add(box(a+q*.998,.209,b,.271,.261,1.9),ashlar,STONE|2);
    sB.add(box(a,.209,b+.893*q,1.796,.267,.221),ashlar,STONE|2);
    for(const i of [-1,0,1]){
-    sGem.add(box(a+i*.42,.361,b+.153*q,.51,.19,.325,i),[.672,.197,.049],CRAG|2);
-    effects.push({t:'forge',x:a+i*.42,z:b+.163*q,y:.396})
+    sGem.add(box(a+i*.42,.361,b+.153*q,.51,.19,.325,i),[.673,.179,.043],CRAG|2)
    }
-   sRound.add(mul(mul(T(a,.344,b+q*.47),RZ(1.57)),S(.214,1.658,.214)),timber,WOOD|2)
+   const billet=mul(mul(T(a,.355,b+q*.462),RY(q*.081)),RZ(1.57));
+   sRound.add(mul(billet,S(.214,1.658,.214)),[.178,.094,.059],WOOD|2)
   }
-  braziers.push({x:a,y:.926,z:b,k:1,light:[2.03,1.126,.479],r:10.4});
+  braziers.push({x:a,y:.926,z:b,k:1,light:[2.03,1.126,.479],r:10.4,
+   bed:{x:a,y:.348,z:b,w:1.641,d:1.092,h:.967}});
   setg(a-1,b-1,2,2,2);
   sB.add(box(a,.181,16.746,4.7,.301,2.54),oak,FLOOR|2);
   const m=T(a,0,16.94);
@@ -3397,8 +3411,8 @@ function outbuilding(h){
  }else if(k==='smithy'){
   sB.add(box(x+1.5,.612,b,1.6,1.17,2.49),rock,STONE|2);setg(x+.5,b-1.25,2,2.5,2);
   for(let i=0;i<23;i++)sGem.add(box(x+1.021+(i%4)*.34,1.18,b-.765+.29*(i/4|0),.42,.276,.374,.267*i),i%4?[.38,.155,.067]:[.74,.224,.031],CRAG|3);
-  for(let i=0;i<6;i++)effects.push({t:'forge',x:x+1.43+.332*(i%2),z:b-.5+(i/2|0)*.5,y:1.214});
-  braziers.push({x:x+1.79,z:b,y:1.62,k:1,light:[1.72,.52,.16],r:5.36});
+  braziers.push({x:x+1.79,z:b,y:1.62,k:1,light:[1.72,.52,.16],r:5.36,
+   bed:{x:x+1.582,y:1.207,z:b,w:1.038,d:1.773,h:.714}});
   sRound.add(box(a,.422,b,.85,.8,.85),timber,WOOD|2);setg(a-.5,b-.5,1,1,2);
   sB.add(box(a,.996,b,.76,.39,.352),iron,2);sB.add(box(a,1.199,b,1.166,.16,.458),[.43,.46,.48],2);
   cache(x+1.4,z+1.1,['splints','cops','axe'],'chest','smith’s tools');
@@ -3566,12 +3580,29 @@ function riverMotion(s,t){
   }
  }
  if(s.t==='boat'){
-  const b=mul(mul(T(s.x,.206+.051*Math.sin(t*2),s.z),RY(.085+.024*Math.sin(t*.97))),RZ(.081*Math.cos(t*1.615)));
-  for(let i=-6;i<=6;i++){
-   const u=.246*i,w=.71-.0111*i*i;
-   dB.add(model(b,[0,0,u],[2*w,.108,.24]),timber,WOOD|2);
-   for(const q of [-1,1])dB.add(model(b,[q*w,.143,u],[.096,.413,.268]),oak,WOOD|2);
-   if(i%3===0)dB.add(model(b,[0,.297,u],[2*w,.068,.21]),oak,WOOD|2)
+  // Keep the keel below the surface at both ends of the roll. Each
+  // clinker strake runs along the hull, with a raised bow and stern.
+  const b=mul(mul(T(s.x,.053+.021*Math.sin(t*2),s.z),RY(.085+.024*Math.sin(t*.97))),RZ(.057*Math.cos(t*1.615)));
+  const block=(x,y,z,w,h,d,col=timber)=>dB.add(model(b,[x,y,z],[w,h,d]),col,WOOD|2);
+  const point=(x,y,z)=>xyz(mul(b,T(x,y,z)));
+  const keel=u=>.662-.31*u*u-.168*Math.max(0,u)**4;
+  const crown=u=>.109*u*u+.042*u;
+  block(0,-.097,0,.134,.171,3.123);
+  for(let i=-6;i<6;i++){
+   const v=i/6,u=(i+1)/6,mid=(i+.5)/6;
+   block(0,-.003,mid*1.564,2*Math.min(keel(u),keel(v))-.051,.159,.266);
+   for(const q of [-1,1])for(let j=0;j<4;j++){
+    const rail=j===3;
+    const pt=k=>point(q*(keel(k)+(rail?.052:j*.038-.042)),
+     (rail?.391:.016+j*.147)+crown(k)*(j+1)*.25,k*1.564);
+    spar(dB,pt(v),pt(u),rail?.064:.181,rail?.106:.088,rail?darkOak:j===2?oak:timber)
+   }
+  }
+  for(const q of [-1,1]){
+   block(0,.159+crown(q)*.5,q*1.546,keel(q)*2+.056,.49+crown(q),.094,oak);
+   block(0,.317,q*.684,1.276,.056,.214,oak);
+   block(q*.367,.388,0,.041,.043,2.24,oak);
+   block(q*.367,.388,q*1.147,.157,.043,.493,oak)
   }
  }
 }
@@ -3829,20 +3860,31 @@ function countryside(){
  }
 }
 function camp(x,z){
+ footing(x+.48,z-1.2,2.546,3.522);
  for(let i=0;i<11;i++){
   const a=i*TAU/11;
   sGem.add(box(x+.63*Math.cos(a),.14,z+.63*Math.sin(a),.38,.386,.444,a),rock,CRAG|2)
  }
  for(let i=0;i<4;i++){
   const v=i*1.587;
-  sRound.add(mul(mul(box(x,.119+i*.033,z,1,1,1,v),RX(1.57)),S(.196,1.256,.184)),timber,WOOD|2);
-  effects.push({t:'forge',x:x+.292*Math.sin(v),y:.172,z:z+.274*Math.cos(v)})
+  sRound.add(mul(mul(box(x,.135+i*.033,z,1,1,1,v),RX(1.57)),S(.196,1.256,.184)),[.225,.126,.073],WOOD|2)
  }
- braziers.push({x,y:.72,z,k:1,light:[1.69,.914,.261],r:8.21});setg(x-.5,z-.5,1,1,2);
+ braziers.push({x,y:.72,z,k:1,light:[1.69,.914,.261],r:8.21,
+  bed:{x,y:.165,z,w:1.177,d:1.118,h:.962,wind:.162}});
+ setg(x-.5,z-.5,1,1,2);
  const b=T(x,0,z-2.92);
+ // Both feet of each end frame meet the ground on the same shelf.
  for(const q of [-1,1]){
-  trim(b,.771*q,.92,0,.12,2.413,3.348,q<0?[.714,.548,.305]:[.629,.471,.281],WOOL|3,.699*q);
-  trim(b,0,.918,1.554,.122,1.976,.115,timber,WOOD|3)
+  const cloth=q<0?[.714,.548,.305]:[.629,.471,.281];
+  trim(b,.771*q,.923,0,.068,2.468,3.348,cloth,WOOL|3,.699*q);
+  trim(b,0,.918,1.554*q,.111,1.982,.115,timber,WOOD|3);
+  for(const s of [-1,1]){
+   trim(b,.777*q,.926,1.633*s,.086,2.462,.096,oak,WOOD|3,.699*q);
+   trim(b,1.596*q,.143,1.612*s,.073,.397,.078,timber,WOOD|3,-.234*q)
+  }
+  trim(b,1.519*q,.074,0,.117,.113,3.379,darkOak,WOOD|3);
+  trim(b,.733*q,.109,-.328,.634,.143,1.966,[.486,.284,.167],WOOL|3);
+  sRound.add(mul(mul(mul(b,T(.733*q,.216,-1.113)),RZ(1.57)),S(.276,.649,.277)),[.569,.462,.293],WOOL|3)
  }
  trim(b,0,1.911,0,.145,.13,3.68,timber,WOOD|3);
  setg(x-1.5,z-4.5,3,3,1);
@@ -3997,6 +4039,7 @@ function buildInterior(key){
  for(const g of shut)gateCells(g,1)
 }
 function arch(x,z,angle=0,width=2.24,height=2.32,stone=true){
+ footing(x,z,Math.abs(Math.cos(angle))*width*.5+.34,Math.abs(Math.sin(angle))*width*.5+.34);
  const b=mul(T(x,0,z),RY(angle));
  const c=stone?[.59,.571,.54]:oak,m=stone?STONE:WOOD;
  for(const q of [-1,1]){
@@ -4075,15 +4118,26 @@ function standLight(x,z,k=1){
 let siteLights=[];
 function siteEffects(){
  siteLights=[];
- for(const {x,z,y,k,light,r} of braziers){
+ for(const {x,z,y,k,light,r,bed} of braziers){
   const dist=hyp(x-P.x,z-P.z);
-  if(dist>20)continue;
-  if(light){siteLights.push([x,y,z,r,...light]);continue}
+  if(dist>20&&!(bed?.h>1.5&&dist<59))continue;
   const t=G.time,a=x*3+z,pulse=flare(t+a);
-  for(let i=0;i<5;i++){
-   const j=i*2.4+a,r=i?.055*k:0;
-   tongue(x+r*Math.cos(j),y,z+r*Math.sin(j),(i?.111:.163)*k,(i?.31:.495)*k*(1+.184*pulse+.24*flare(1.53*t+j)),j)
+  if(bed){
+   // One shared updraft across the coals. The wind catches the exposed
+   // campfires and tower beacon more than the fires under a smoke vent.
+   const {x:u,y:v,z:f,w,d,h,wind=0}=bed,phase=t*3.117+a;
+   const dx=wind*(.758+.317*Math.sin(phase))+.054*Math.sin(phase);
+   const dz=wind*.48*Math.sin(phase*.531)+.034*Math.cos(phase);
+   const shape=w>d*1.249?4:d>w*1.249?0:5;
+   flameBed(u,v,f,w,h*(1+.09*pulse),d,a,shape,dx,dz);
+   sparks(u,v+.133*h,f,.932*h,11,dx,dz);
+   halo(u,v+.271*h,f,1.719*Math.max(w,d),1.891*h,.333+.065*pulse);
+   const brightness=1+.12*pulse;
+   siteLights.push([x+dx*.55,y+.067*pulse,z+dz*.55,r,...light.map(c=>c*brightness)]);
+   continue
   }
+  if(light){siteLights.push([x,y,z,r,...light]);continue}
+  flameBed(x,y-.013*k,z,.376*k,.548*k*(1+.078*pulse),.376*k,a,1);
   sparks(x,y+.18,z,.59*k,5);
   halo(x,y+.19,z,1.42*k,1.69*k,.35+.086*pulse);
   const v=k*(1.15+.095*pulse);
@@ -4348,12 +4402,8 @@ function sceneMotion(){
   if(s.tun)drawTun(s);else if(s.t==='gate'||s.t==='lever')ironMotion(s);
   if(s.t==='drum'||s.t==='charter'||s.t==='millpool')millWorks(s);
   if(s.t==='wick'){
-   tongue(x,s.y,z,.057,.115+.021*Math.sin(t*6+x*7),x);
+   flameBed(x,s.y,z,.049,.096+.012*Math.sin(t*6+x*7),.049,x,2);
    halo(x,s.y+.048,z,.415,.45,.22)
-  }
-  if(s.t==='forge'){
-   tongue(x,s.y,z,.391,.545+.187*flare(t+z),x*7+z);
-   sparks(x,s.y+.203,z,.694,6);halo(x,s.y+.2,z,1.16,.986,.263)
   }
   riverMotion(s,t);
   if(s.t==='hatch'){
@@ -4812,11 +4862,9 @@ function buildings(defs){
  const cots=LOOT.cot.slice().sort(()=>Math.random()-.5);
  defs.forEach(([k,x,z,w,d,ds,trade,placed])=>{
   const hi=houses.length;
-  if(!placed&&draft){
-   const p=buildingPlan(k,x,z,w,d,ds,hi);
-   if(p){[w,d]=partSize(p);x=p.x-w/2;z=p.z-d/2;ds='senw'[p.rot]}
-  }
-  const h={k,x,z,w,d,windows:[],i:hi,ds,trade,draftId:placed};houses.push(h);
+  const adjusted=!placed&&draft&&buildingPlan(k,x,z,w,d,ds,hi);
+  if(adjusted){[w,d]=partSize(adjusted);x=adjusted.x-w/2;z=adjusted.z-d/2;ds='senw'[adjusted.rot]}
+  const h={k,x,z,w,d,windows:[],i:hi,ds,trade,draftId:placed,graded:!!(placed||adjusted)};houses.push(h);
   treeRoot=[x,z,-1-hi];
   const st=['church','keep','chapel','guardhouse','kitchen','tower','prior'].includes(k);
   const wc=h.color=st?[.554,.521,.455]:k==='barn'?[.36,.27,.18]:plaster(h);
@@ -5250,6 +5298,7 @@ function drawCoaster(s,t){
  for(let i=0;i<10;i++)block(.051+i*.118,5.491-i*.013,.343+.116*Math.sin(i*.866-4*t),.131,.35-.029*i,.048,col,WOOL|3)
 }
 function marketStall(x,z,color=wine,a=0,goods='fruit'){
+ footing(x,z,1.827,1.827);
  const b=mul(T(x,0,z),RY(a));
  for(const q of [-1,1]){
   trim(b,1.549*q,1.26,0,.133,2.53,.142,timber,WOOD|3);
@@ -5732,17 +5781,21 @@ function stockade(x,z,X,Z){
  for(const y of [.652,1.231,2.777])for(const q of [-1,1])b(len/2,y,q*.207,len,.144,.126,y>2?darkOak:timber,WOOD|1)
 }
 function watchPlatform(x,z,gate=false){
+ footing(x,z,gate?3.92:2.44,2.56);
  const h=gate?3.14:4.31,w=gate?2.22:1.43,d=gate?1.76:1.49;
  const r=T(x,0,z),b=framing(sB,r);
- const eave=h+2.546;
+ const eave=h+2.546,side=framing(sB,mul(r,RY(Math.PI/2)));
  for(const q of [-1,1]){
   for(const s of [-1,1]){
    b(q*w,h*.5,s*d,.342,h,.322,timber,WOOD|1);
    b(q*w,.369,s*d,.441,.726,.436,rock,STONE|1);
    b(q*(w+.21),h+1.24,s*(d+.214),.195,2.518,.177,oak,WOOD|1);
    for(const y of [.841,h-.517,h+.064])b(q*w,y,s*d,.376,.137,.361,iron,1);
-   b(q*(w-.379),h-.438,d*s,.211,1.361,.217,oak,WOOD|1,-q*.809);
-   if(!gate)b(q*(w-.646),h-.826,d*s,.186,2.357,.154,darkOak,WOOD|1,-q*.77)
+   // Carry the floor from each post. The shorter gate knees leave
+   // the opening clear, even where the portcullis rises behind them.
+   const run=gate?.781:1.098;
+   timberJoint(b,q*w,h-run-.126,q*(w-run),h-.103,d*s,.219,.229,oak,WOOD|1);
+   if(!gate)timberJoint(side,q*d,h-1.535,q*(d-1.148),h-.099,w*s,.194,.189,darkOak,WOOD|1)
   }
   for(const y of [h+.268,h+1.022,eave]){
    b(0,y,q*(d+.227),w*2+.772,.156,.216,timber,WOOD|1);
@@ -5752,10 +5805,13 @@ function watchPlatform(x,z,gate=false){
   b((w+.159)*q,h+.616,0,.163,.967,2*d+.347,oak,WOOD|1);
   b(q*(w+.49)*.5,eave+.711,0,hyp(w+.52,1.55),.193,2*d+1.483,[.327,.213,.167],TILE|1,-q*Math.atan2(1.516,w+.49));
   b(0,eave+.019,(d+.253)*q,w*2+.81,.227,.139,oak,WOOD|1);
-  for(let i=-3;i<=3;i++){
-   const l=(1-Math.abs(i)/4)*1.45;
-   b(i*w/4,eave+l*.5,(d+.203)*q,w*.258,l,.132,oak,WOOD|1)
+  const face=q*(d+.277);
+  for(let i=-4;i<=4;i++){
+   const l=1.474-1.516*Math.abs(i*w/4)/(w+.49);
+   b(i*w/4,eave+l*.5,(d+.203)*q,w*.255,l,.132,oak,WOOD|1)
   }
+  b(0,eave+.729,face,.173,1.482,.159,timber,WOOD|1);
+  for(const sign of [-1,1])timberJoint(b,sign*(w+.453),eave,0,eave+1.477,face,.148,.165,darkOak,WOOD|1);
   if(gate){
    b(0,h+1.924,(d+.16)*q,w*2.19,1.258,.131,darkOak,WOOD|1);
    for(const i of [-1,0,1]){
@@ -5802,6 +5858,7 @@ function redbank(){
  sentry('looter',89,51.39,[[87,45.71],[91,49]],{title:'Forest reeve'})
 }
 function burntChapel(){
+ footing(102,87.5,4.37,6.34);
  // The roof has gone. A deeply splayed east window, patches of lime on the
  // standing walls and a charred pair of trusses still outline the nave.
  const wall=(x,z,n,vertical=false,high=0)=>{
@@ -6452,15 +6509,17 @@ function hartStory(){
  })
 }
 function lightBeacon(){
- for(let i=0;i<9;i++)effects.push({t:'forge',x:58+.34*(i%3-1),y:6.64,z:24.5+.34*((i/3|0)-1)});
- braziers.push({x:58,z:24.5,y:7.28,k:2.86,light:[2.48,1.215,.318],r:17.84});
+ braziers.push({x:58,z:24.5,y:8.35,k:2.86,light:[2.48,1.215,.318],r:17.84,
+  bed:{x:58,y:7.638,z:24.5,w:2.116,d:2.116,h:2.519,wind:.32}});
  for(const x of [56.31,59.69])brazier(x,26.31,2.15,1.26)
 }
 function gullStory(){
  const x=58,z=24.5;
  roundTower(x,z,2.3,5.61,false,false);
- for(const [h,d] of [[5.91,1.97],[6.18,1.39],[6.355,1.63],[6.621,1.81]])sRound.add(box(x,h,z,d,.185,d),iron,3);
- for(let i=0;i<10;i++)sRound.add(box(x+.84*Math.sin(i*.628),6.578,z+.84*Math.cos(i*.628),.094,1.031,.094),iron,3);
+ // The signal basket needs a clear line of sight above the stone merlons.
+ sRound.add(box(x,6.488,z,1.026,1.265,1.026),rock,STONE|1);
+ for(const [h,d] of [[5.91,1.97],[6.32,1.19],[6.966,1.29],[7.14,1.39],[7.315,1.63],[7.581,1.81]])sRound.add(box(x,h,z,d,.185,d),iron,3);
+ for(let i=0;i<10;i++)sRound.add(box(x+.84*Math.sin(i*.628),7.538,z+.84*Math.cos(i*.628),.094,1.031,.094),iron,3);
  for(let i=0;i<17;i++)sRound.add(box(x-.26,1.288+.289*i,z+2.28,.106,.311,.104),i%2?iron:oak,3);
  for(let i=0;i<8;i++)sRound.add(box(x-.866+i*.235,1.17,z+2.82,.365,.126,.356),i%3?iron:oak,2);
  if(G.beacon>=3)lightBeacon();
@@ -6694,7 +6753,7 @@ function releaseLandscape(tile){
 function captureLandscape(visited){
  const old=landscapes.get(area);
  if(old?.visited){
-  if(draft)old.image=landImage;
+  if(draft){old.image=landImage;sculptPlan(old)}
   old.effects=effects;old.doors=doors;old.braziers=braziers;old.grid=grid;return old
  }
  releaseLandscape(old);
@@ -6704,8 +6763,10 @@ function captureLandscape(visited){
   solids.get(b.m).push(b.a.slice(0,b.k))
  }
  const [x,z,d]=mapRect(area);
- const tile={key:area,x,z,d,k:d/W,W,grid,visited,image:landImage,solids,lod:new Map(),effects,doors,braziers};
+ const tile={key:area,x,z,d,k:d/W,W,grid,visited,image:landImage,solids,lod:new Map(),effects,doors,braziers,
+  terrain:old?.terrain||districtTerrain()};
  landscapes.set(area,tile);
+ if(draft)sculptPlan(tile);
  if(relief)relief.repaint=true;
  return tile
 }
@@ -6908,6 +6969,14 @@ function topoMesh(){
   const dy=mapStep*3.49,r=1/Math.sqrt(dx*dx+dy*dy+dz*dz);
   normals[p*3]=dx*r;normals[p*3+1]=dy*r;normals[p*3+2]=dz*r
  }
+ function level(x,z){
+  const u=clamp(x/mapStep+mapPad,0,mapCols-1.01),v=clamp(z/mapStep+mapPad,0,mapRows-1.01);
+  const a=Math.floor(u),b=Math.floor(v),k=(a+mapCols*b)*4+1,s=4*mapCols;
+  return lerp(lerp(points[k],points[k+4],u-a),lerp(points[k+s],points[k+s+4],u-a),v-b)
+ }
+ return terrainMesh={level,points,coast,normals,idx}
+}
+function contourBuffer(points,normals,idx){
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
  const buffers=[gl.createBuffer(),gl.createBuffer(),gl.createBuffer()];
  gl.bindBuffer(gl.ARRAY_BUFFER,buffers[0]);gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW);
@@ -6916,13 +6985,76 @@ function topoMesh(){
  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,12,0);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffers[2]);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
  const dispose=()=>{gl.deleteVertexArray(vao);for(const b of buffers)gl.deleteBuffer(b)};
- const draw=()=>{gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,0)};
+ const draw=()=>{gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_INT,0)};
+ return {draw,dispose}
+}
+// The campaign survey spans thousands of metres. Replace its coarse
+// triangles at each town with the actual one-metre ground grid. Join the
+// two meshes along complete survey cells, keeping the coastline intact.
+function reliefTerrain(){
+ const base=topoMesh(),cut=base.idx.slice(),tiles=[...landscapes.values()];
+ const meshes=[],apron=11;
+ const height=(t,x,z)=>{
+  const u=(x-t.x)/t.k,v=(z-t.z)/t.k,d=borderDistance(u,v,t.W);
+  if(d>=apron)return base.level(x,z);
+  const y=(t.key==='tor'?31:0)+t.k*terrainSample(t.graded||t.terrain,u,v);
+  return d<=0?y:lerp(y,base.level(x,z),ease(d/apron))
+ };
  function level(x,z){
-  const u=clamp(x/mapStep+mapPad,0,mapCols-1.01),v=clamp(z/mapStep+mapPad,0,mapRows-1.01);
-  const a=Math.floor(u),b=Math.floor(v),k=(a+mapCols*b)*4+1,s=4*mapCols;
-  return lerp(lerp(points[k],points[k+4],u-a),lerp(points[k+s],points[k+s+4],u-a),v-b)
+  for(const t of tiles){
+   const pad=apron*t.k;
+   if(x>=t.x-pad&&z>=t.z-pad&&x<=t.x+t.d+pad&&z<=t.z+t.d+pad)return height(t,x,z)
+  }
+  return base.level(x,z)
  }
- return terrainMesh={draw,level,points,coast,dispose}
+ for(const t of tiles){
+  function axis(start){
+   const lo=Math.floor((start-apron*t.k)/mapStep),hi=Math.ceil((start+t.d+apron*t.k)/mapStep);
+   const coords=[lo*mapStep];
+   for(let i=1-apron;i<t.W+apron;i++)coords.push(start+i*t.k);
+   coords.push(hi*mapStep);
+   return {lo:lo+mapPad,hi:hi+mapPad,coords}
+  }
+  const X=axis(t.x),Z=axis(t.z),xs=X.coords,zs=Z.coords,n=xs.length;
+  for(let j=Z.lo;j<Z.hi;j++){
+   const row=(mapCols-1)*j;
+   cut.fill(0,6*(row+X.lo),6*(row+X.hi))
+  }
+  const points=new Float32Array(n*n*4),normals=new Float32Array(n*n*3),idx=new Uint32Array(6*(n-1)**2);
+  let cursor=0;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const k=i+j*n,x=xs[i],z=zs[j];
+   const y=height(t,x,z);
+   points.set([x,y,z,-.001],4*k);
+   if(i&&j){
+    const a=k-n-1,b=k-1,c=k-n;
+    if(Math.abs(points[4*a+1]-y)<Math.abs(points[4*b+1]-points[4*c+1]))idx.set([a,b,k,a,k,c],cursor);
+    else idx.set([a,b,c,c,b,k],cursor);
+    cursor+=6
+   }
+  }
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const k=i+j*n,p=4*k+1;
+   const a=i?i-1:i,b=i<n-1?i+1:i,c=j?j-1:j,d=j<n-1?j+1:j;
+   const dx=(points[p+4*(a-i)]-points[p+4*(b-i)])/(xs[b]-xs[a]);
+   const dz=(points[p+4*n*(c-j)]-points[p+4*n*(d-j)])/(zs[d]-zs[c]);
+   const inv=1/Math.sqrt(dx*dx+dz*dz+1);
+   normals.set([dx*inv,inv,dz*inv],k*3)
+  }
+  meshes.push(contourBuffer(points,normals,idx))
+ }
+ meshes.push(contourBuffer(base.points,base.normals,cut));
+ return {level,draw(){for(const m of meshes)m.draw()},dispose(){for(const m of meshes)m.dispose()}}
+}
+// Use the same root as the main vertex shader. A tree or an actor takes
+// one height for the entire model, right down to the smallest leaf.
+function liftMapModel(tile,data,i){
+ const rooted=data[i+15]>1.5||Math.abs(data[i+11])>.001;
+ const x=data[i+(rooted?3:12)],z=data[i+(rooted?7:14)];
+ if(x<0||z<0||x>tile.W||z>tile.W){
+  const h=relief.terrain.level(tile.x+x*tile.k,tile.z+z*tile.k);
+  data[i+13]+=(h-(tile.key==='tor'?31:0))/tile.k
+ }else data[i+13]+=terrainSample(tile.graded||tile.terrain,x,z)
 }
 const minorRivers=[
  'M1109 230 Q1054 249 1046 299 T983 337 Q932 372 928 407',
@@ -6975,20 +7107,168 @@ function landType(x,z){
  if(rim<23&&rim<3+18*mapNoise(x*.027,z*.027))return SCARP;
  return q
 }
+// One-metre terrain samples are shared by the eye camera, footsteps,
+// editor and local map. Only the actual structures need level ground.
+// Values are relative to the district's datum, in metres.
+function districtTerrain(){
+ const size=W,lip=26,n=size+1+2*lip,count=n*n;
+ const gridAt=(x,z)=>x+lip+(z+lip)*n;
+ const height=new Float32Array(count),lower=new Float32Array(count),upper=new Float32Array(count);
+ const fixed=new Uint8Array(count),lane=new Float32Array(count);
+ lower.fill(-48);upper.fill(48);
+ const key=area,seed=regions.indexOf(key)*43+29;
+ // A few long spurs and hollows give the winding tracks distinct vistas.
+ // Both axes of each ridge bend with the underlying ground.
+ const forms={
+  vale:[[14,6,26,14,-.51,5.1],[48,4,24,15,.28,5.7],[54,51,14,21,-.43,5.9],
+   [19,58,15,23,.33,4.6],[33,61,10,23,.06,-2.4],[84,74,13,11,-.85,3.4],
+   [60,102,16,28,.37,5.9],[26,125,32,14,-.46,4.1],[110,102,36,14,-.73,6.2]],
+  wood:[[21,28,17,31,.41,5.8],[79,27,15,21,-.43,6.3],[87,66,12,18,.33,5.6],
+   [110,40,24,26,-.44,3.9],[65,87,13,36,.497,-2.4],[40,104,19,23,.37,6]],
+  tor:[[15,29,19,33,-.22,10.3],[80,16,27,18,-.53,12.1],[67,43,26,16,-.42,6.7],
+   [42,49,35,33,.1,3.56],[83,83,22,30,.42,8.7],[27,84,35,16,.55,8.1]],
+  hart:[[52,42,23,25,.42,4.7],[24,48,9,22,-.56,4.6],[72,63,13,26,.34,3.1]],
+  salt:[[17,23,14,24,-.575,4.62],[78,29,26,13,-.88,5.75],[103,70,14,23,-.51,3.82]],
+  tarn:[[45,38,18,22,-.4,3.66],[82,29,19,22,.47,4.92]],
+  gull:[[41,34,18,12,-.63,4.76],[26,53,14,14,.91,1.79]]
+ }[key].map(([x,z,w,d,angle,rise])=>({x,z,w,d,c:Math.cos(angle),s:Math.sin(angle),rise}));
+ const rough=key==='tor'?1.62:key==='wood'?1.23:key==='vale'?1:.84;
+ for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){
+  const x=i-lip,z=j-lip;
+  const a=x+8*(mapNoise(x*.032+seed,z*.032)-.5);
+  const b=z+8*(mapNoise(x*.033,z*.033-seed)-.5);
+  let h=.56+rough*(5.62*(mapNoise((a+.38*b)*.024+seed,(b-.38*a)*.024)-.43)+
+   1.816*(mapNoise(.056*a,.056*b+seed)-.5)+.442*(mapNoise(.127*x-seed,.127*z)-.5));
+  for(const f of forms){
+   const u=a-f.x,v=b-f.z;
+   const d=((u*f.c+v*f.s)/f.w)**2+((v*f.c-u*f.s)/f.d)**2;
+   if(d<5)h+=f.rise*Math.exp(-d)
+  }
+  height[k]=Math.max(-3.8,h)
+ }
+ function level(x0,z0,x1,z1,y){
+  const x=Math.max(-lip,Math.floor(x0)),z=Math.max(-lip,Math.floor(z0));
+  for(let j=z;j<=Math.min(size+lip,Math.ceil(z1));j++){
+   for(let i=x;i<=Math.min(size+lip,Math.ceil(x1));i++){
+    const p=gridAt(i,j);
+    height[p]=lower[p]=upper[p]=y;fixed[p]=1
+   }
+  }
+ }
+ // The actual water meshes include the surface underneath a bridge.
+ // Reading them here keeps both abutments and the river at one level.
+ for(let i=0;i<sB.k;i+=20){
+  const a=sB.a;
+  if(a[i+19]>>4!==13||a[i+13]>.12)continue;
+  const x=a[i+12],z=a[i+14],w=Math.abs(a[i])*.5+.19,d=Math.abs(a[i+10])*.5+.19;
+  level(x-w,z-d,x+w,z+d,0)
+ }
+ const terraces={
+  vale:[[25,6,46,17,.84],[17,27,45,37,0],[17,37,43,47,0],[40,56,58,71,0],[91,6,135,53,0],
+   [102,50,124,71,0],[64,31,89,37,0],[64,87,89,93,0],[82,93,94,105,0]],
+  wood:[[91,22,133,59,2.94],[56,48,71,67,0]],
+  tor:[[32,23,62,52,3.46],[73,16,84,28,4.433]],
+  salt:[[18,30,75,69,0],[20,68,79,91,0],[75,36,83,81,0],[77,14,92,28,.79]],
+  hart:[[36,31,65,58,0],[65,80,76,91,0]],
+  tarn:[[28,45,78,68,0],[22,66,81,86,0],[33,39,65,45,0]],
+  gull:[]
+ }[key];
+ for(const pad of terraces)level(...pad);
+ // Grade one pad under the four walls, projecting upper floors included.
+ // The fixed grade also covers the threshold and window collision tests.
+ for(const h of houses){
+  if(h.graded)continue; // the editor fits a pad at the selected height
+  const {x,z,w,d}=h;
+  let y=0;
+  if(key==='vale'&&z<18&&x<60)y=.84;
+  if(key==='wood'&&x>90)y=2.94;
+  if(key==='tor')y=z<35&&x>62?4.433:3.46;
+  level(x-.964,z-.964,x+w+.964,z+d+.964,y)
+ }
+ // Limit slopes along routes without flattening the whole road. The
+ // centre line can crest a pass while the verges climb away from it.
+ const routes=regionRoads.slice();
+ for(const points of Object.values(approaches[key]||{})){
+  for(let i=1;i<points.length;i++)routes.push([...points[i-1],...points[i]])
+ }
+ if(key==='vale')routes.push([32,6,33,79],[31,35,106,34],[14,91,104,90],[32,76,42,126]);
+ for(const [a,b,c,d] of routes){
+  const dx=c-a,dz=d-b,inv=1/(dx*dx+dz*dz||1);
+  for(let j=Math.max(-lip,Math.floor(Math.min(b,d))-6);j<=Math.min(size+lip,Math.max(b,d)+6);j++)
+   for(let i=Math.max(-lip,Math.floor(Math.min(a,c))-6);i<=Math.min(size+lip,Math.max(a,c)+6);i++){
+    const u=i-a,v=j-b,t=clamp((u*dx+v*dz)*inv,0,1),p=gridAt(i,j);
+    lane[p]=Math.max(lane[p],1-ease((hyp(u-dx*t,v-dz*t)-1.17)/4.83))
+   }
+ }
+ // Propagate grade limits out from foundations and water in both
+ // directions. Diagonal neighbours keep the shoulders of hills rounded.
+ const slope=i=>lerp(key==='tor'?.384:.324,.16,lane[i]);
+ function visit(i,a,b){
+  if(fixed[i])return;
+  const x=i+a,z=i+b,r=slope(i);
+  upper[i]=Math.min(upper[i],Math.min(upper[x],upper[z])+r,Math.min(upper[z-a],upper[z+a])+1.414*r);
+  lower[i]=Math.max(lower[i],Math.max(lower[x],lower[z])-r,Math.max(lower[z-a],lower[z+a])-1.414*r)
+ }
+ function constrain(){
+  for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++)visit(i+j*n,-1,-n);
+  for(let j=n-2;j>0;j--)for(let i=n-2;i>0;i--)visit(i+j*n,1,n);
+  for(let i=0;i<count;i++)height[i]=clamp(height[i],lower[i],upper[i])
+ }
+ constrain();
+ // Keep freestanding structures at their local elevation. Fit the mean
+ // grade inside the limits set by neighbours, bridges and river banks.
+ for(const [x0,z0,x1,z1] of siteFootings.get(grid)||[]){
+  let sum=0,lo=-48,hi=48,free=0;
+  for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
+   const p=gridAt(i,j);
+   sum+=height[p];lo=Math.max(lo,lower[p]);hi=Math.min(hi,upper[p]);
+   if(!fixed[p])free++
+  }
+  if(!free||lo>hi)continue;
+  level(x0,z0,x1,z1,clamp(sum/((x1-x0+1)*(z1-z0+1)),lo,hi))
+ }
+ constrain();
+ const scratch=height.slice();
+ for(let pass=0;pass<14;pass++){
+  for(let j=1;j<n-1;j++)for(let i=j*n+1;i<j*n+n-1;i++){
+   if(fixed[i])continue;
+   const avg=(height[i-1]+height[i+1]+height[i-n]+height[i+n])*.25;
+   const edge=slope(i);
+   const lo=Math.max(height[i-1],height[i+1],height[i-n],height[i+n])-edge;
+   const hi=Math.min(height[i-1],height[i+1],height[i-n],height[i+n])+edge;
+   const blur=lerp(height[i],avg,.663+.198*lane[i]);
+   scratch[i]=lo<=hi?clamp(blur,lo,hi):avg
+  }
+  height.set(scratch)
+ }
+ return {n,lip,height}
+}
+function terrainSample(field,x,z){
+ const {n,lip,height}=field;
+ const u=clamp(x+lip,0,n-1.001),v=clamp(z+lip,0,n-1.001);
+ const i=Math.floor(u),j=Math.floor(v),p=i+j*n;
+ return lerp(lerp(height[p],height[p+1],u-i),lerp(height[p+n],height[p+n+1],u-i),v-j)
+}
 function landHeight(x,z){
  const s=getSurvey();
- let d=1e4,base=0;
+ let d=1e4,nearest;
  for(const t of s.rects){
   const r=districtDistance(x,z,t);
-  if(r<d){d=r;base=t.height}
+  if(r<d){d=r;nearest=t}
  }
- if(d<=0)return base*.176;
- const type=landType(x,z);
- const broad=s.mesh.level(x*s.k,z*s.k)*.176;
- const rolls=3.98*(mapNoise(x*.019,z*.019)-.5)+1.38*(mapNoise(x*.043,z*.043)-.5)+.41*(mapNoise(x*.116,z*.116)-.5);
- const climb=type===SCARP?3+mapNoise(x*.19,z*.19)*5:0;
- const tidal=ease(s.mesh.level(x*s.k,z*s.k)/12);
- return lerp(base*.176,broad+rolls*tidal+climb,ease(d/32))
+ const {key,ox,oz}=nearest;
+ const field=d<25&&landscapes.get(key)?.terrain;
+ const base=nearest.height*.176+(field?terrainSample(field,x-ox,z-oz):0);
+ if(d<=0)return base;
+ const type=landType(x,z),level=s.mesh.level(x*s.k,z*s.k);
+ if(type===DEEP||type===FORD)return lerp(base,0,ease(d/24));
+ const u=x+12*(mapNoise(x*.012,z*.012)-.5),v=z+12*(mapNoise(x*.013+7,z*.013)-.5);
+ const rolls=9.67*(mapNoise(u*.016+v*.006,v*.016-u*.006)-.5)+
+  3.739*(mapNoise(u*.031,v*.031)-.5)+.78*(mapNoise(x*.089,z*.089)-.5);
+ const climb=type===SCARP?3+mapNoise(x*.097,z*.097)*5:0;
+ const tidal=ease(level/9);
+ const upland=level*.176+rolls*(.23+.77*tidal)+climb;
+ return lerp(base,upland,ease(d/24))
 }
 function trailAt(x,z){
  const s=getSurvey();let out,dist=Infinity;
@@ -7119,7 +7399,8 @@ function tileBatches(tile,quality){
     if(footprint<(quality?1.01:5.57))continue;
     if(!quality&&mat===6&&h<1.15)continue
    }
-   for(let j=0;j<20;j++)data[n++]=a[i+j]
+   for(let j=0;j<20;j++)data[n++]=a[i+j];
+   liftMapModel(tile,data,n-20)
   }
   b.a=data.slice(0,n);b.k=n;b.up();out.push(b)
  }
@@ -7274,10 +7555,12 @@ function prepareRelief(){
  gl.activeTexture(gl.TEXTURE0);
  if(!relief){
   for(const k of regions)landscapeOf(k);
-  const terrain=topoMesh();
+  const terrain=reliefTerrain();
   relief={...reliefPrograms(),terrain,fields:landscapeFloor(),woods:moorland(terrain),cloud:cloudField()}
  }
  if(relief.repaint){
+  for(const k of regions)landscapeOf(k);
+  relief.terrain.dispose();relief.terrain=reliefTerrain();
   gl.deleteTexture(relief.fields);relief.fields=landscapeFloor();relief.repaint=false
  }
  return relief
@@ -7310,8 +7593,10 @@ function movingLandscape(tile,v,range,clock){
    if(close(trainer))drawTrainer()
   }
  }finally{G.time=t;lampPos=lp}
- for(const b of actors)b.up();
- dB.up();pB.up()
+ for(const b of [...actors,dB,pB]){
+  for(let i=0;i<b.k;i+=20)liftMapModel(tile,b.a,i);
+  b.up()
+ }
 }
 function reliefView(v,w,h){
  const a=Math.sin(v.yaw),b=Math.cos(v.yaw),s=Math.sin(v.pitch),c=Math.cos(v.pitch);
@@ -7381,7 +7666,7 @@ function reliefFrame(v,width,height,clock){
   bind(land,depth);m.terrain.draw();bind(p,depth);
   const set=x=>gl.uniform4fv(p.u('tile'),x);
   for(const [offset,batches] of list){set(offset);for(const b of batches)b.draw()}
-  if(motion){const o=shift(motion);if(wild)o[1]=m.terrain.level(motion.x+P.x*motion.k,motion.z+P.z*motion.k);set(o);dB.draw();drawActors();pB.draw()}
+  if(motion){set(shift(motion));dB.draw();drawActors();pB.draw()}
  };
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
  const shadowKey=[v.x,v.z,v.s,v.pitch,v.yaw,asp,G.h].join('/');
@@ -10011,12 +10296,18 @@ function projectileWall(q,x,y,z,tile){
  return solid
 }
 function openSight(x,z,y=0){
- if(P.y<.28&&y<.28)return los(P.x,P.z,x,z);
- const n=Math.ceil(hyp(x-P.x,z-P.z)/.154);
+ const ground=P.y<.28&&y<.28;
+ if(ground&&!los(P.x,P.z,x,z))return false;
+ if(ground&&(below||!surfacePatch))return true;
+ // Keep solid wall tests at their original spacing. On an otherwise
+ // clear path, a crest above the line of eye contact still hides a foe.
+ const n=Math.ceil(hyp(x-P.x,z-P.z)/(ground?.49:.154));
+ if(n<2)return true;
+ const start=P.y+1.365+terrainOffset(P.x,P.z),end=y+1.287+terrainOffset(x,z);
  let last=P.y+1.365;
  for(let i=1;i<n;i++){
-  const k=i/n,u=lerp(P.x,x,k),v=lerp(P.z,z,k),h=lerp(P.y+1.365,y+1.287,k);
-  if(castleBlock(u,h,v,last,cell(u,v)))return false;
+  const k=i/n,u=lerp(P.x,x,k),v=lerp(P.z,z,k),h=lerp(start,end,k)-terrainOffset(u,v);
+  if(h<=.035||!ground&&castleBlock(u,h,v,last,cell(u,v)))return false;
   last=h
  }
  return true
@@ -10061,23 +10352,29 @@ function releaseKnife(a){
   q.y=eyeHeight()-.092;
   q.vy=e?4.905*time+(1.16+(e.y||0)-q.y)/time:knifeSpeed*clamp(Math.tan(a.pitch),-3,3)
  }
+ if(e)q.vy+=(terrainOffset(e.x,e.z)-terrainOffset(P.x,P.z))/time;
  if(a.pane)aimThrough(q,a.pane,knifeSpeed,a.pitch!=null);
  a.pouch.count--;G.knives.push(q);snd(1650,.14,.28);
  // Include the hand-to-body offset in collision checks at point blank.
  flyKnife(q,.5/knifeSpeed+a.t-releaseAt);
  return q
 }
+// Entity heights are relative to their footing. Integrate a world-space
+// arc, so a ridge can catch a low shot and a valley opens beneath it.
+function flightHeight(q,x,z,h){
+ return q.y+terrainOffset(q.x,q.z)-terrainOffset(x,z)+q.vy*h-4.905*h*h
+}
 function flyKnife(q,dt){
  const n=Math.ceil(dt*knifeSpeed/.105),h=dt/n;
  for(let i=0;i<n&&!q.grounded;i++){
-  const x=q.x+h*q.vx,z=q.z+h*q.vz;
+  const x=q.x+h*q.vx,z=q.z+h*q.vz,y=flightHeight(q,x,z,h);
   q.age+=h;
   const wall=cell(x,z);
-  if(projectileWall(q,x,q.y+q.vy*h-4.905*h*h,z,wall)||below&&(x<.6||x>W-.6||z<.6||z>W-.6)||wall===2&&q.y<.85){
+  if(projectileWall(q,x,y,z,wall)||below&&(x<.6||x>W-.6||z<.6||z>W-.6)||wall===2&&y<.85){
    q.grounded=true;snd(712,.12,.24,x,z,4);break
   }
   if(free(x,z)){q.safeX=x;q.safeZ=z}
-  q.x=x;q.z=z;q.y+=q.vy*h-4.905*h*h;q.vy-=9.81*h;
+  q.x=x;q.z=z;q.y=y;q.vy-=9.81*h;
   if(q.y<.1||q.age>.87){q.grounded=true;break}
   if(q.y<.44||q.y>deckH+1.97)continue;
   const e=!trainer.drill&&E.find(e=>e.st!=='dead'&&strikesHeight(e,q.y)&&hyp(x-e.x,z-e.z)<.385);
@@ -10144,7 +10441,7 @@ function aimWindow(yaw,range){
  let best=null;
  for(const h of houses){
   if(!inH(h,P.x,P.z,range+1))continue;
-  const inside=inH(h,P.x,P.z),rise=terrainOffset(h.x,h.z);
+  const inside=inH(h,P.x,P.z),rise=terrainOffset(h.x,h.z),dy=terrainOffset(P.x,P.z)-rise;
   for(const g of h.windows){
    const m=g.m,nx=m[8],nz=m[10],dx=P.x-m[12],dz=P.z-m[14];
    const depth=dx*nx+dz*nz;
@@ -10154,14 +10451,14 @@ function aimWindow(yaw,range){
    const distance=-depth/den;
    if(distance>range+.3)continue;
    const u=(dx+c*distance)*nz-(dz+s*distance)*nx;
-   const v=eye[1]+(distance-lead)*Math.tan(fp.pitch)-m[13]-rise;
+   const v=eye[1]+(distance-lead)*Math.tan(fp.pitch)-m[13]+dy;
    if(Math.abs(u)>g.w/2||Math.abs(v)>g.h/2)continue;
    const x=m[12]+u*nz,z=m[14]-u*nx,d=hyp(P.x-x,P.z-z);
    if(d>range+.3||best&&best.d<=d)continue;
    const edge=inside?Math.max(.63*g.depth,g.wall+.5):Math.min(-.37*g.depth,g.wall);
    if(!los(P.x,P.z,x,z,d*edge/depth+.02))continue;
    const a=edge/depth,side=dx*nz-dz*nx;
-   const y=m[13]+v,from=eyeHeight();
+   const y=m[13]+v,from=eyeHeight()+dy;
    const bit=inReveal(g,lerp(u,side,a),lerp(v,from-m[13],a))?
     glassSection(g,u,v,(side-u)/Math.abs(depth),(from-y)/Math.abs(depth)):0;
    best={g,u,v,x,y,z,d,bit,rise}
@@ -10176,7 +10473,7 @@ function aimThrough(q,pane,speed,first){
  const dx=pane.x-q.x,dz=pane.z-q.z,t=Math.max(.003,hyp(dx,dz)/speed);
  q.yaw=Math.atan2(dz,dx);
  q.vx=Math.cos(q.yaw)*speed;q.vz=Math.sin(q.yaw)*speed;
- q.vy=4.905*t+(pane.y-q.y)/t
+ q.vy=4.905*t+(pane.y+(pane.rise||0)-terrainOffset(q.x,q.z)-q.y)/t
 }
 // Test the crosshair's ray against the actual height of a person or
 // archery butt. Keep a small allowance for the width of a moving target.
@@ -10189,7 +10486,7 @@ function gazeShot(range,knife=false){
   if(e!==trainer&&(e.vis<.32||e.st==='dead'))continue;
   const x=e.x-P.x,z=e.z-P.z,forward=dx*x+dz*z;
   if(forward<.18||forward>range+.3||!openSight(e.x,e.z,e.y))continue;
-  const y=eye+forward*rise-terrainOffset(e.x,e.z)-(e.y||0);
+  const y=eye+forward*rise+terrainOffset(P.x,P.z)-terrainOffset(e.x,e.z)-(e.y||0);
   const side=Math.abs(dz*x-dx*z),height=e.targetBoard?1.16:1.137;
   const radius=e.targetBoard?.618:e===trainer?.389:.334;
   const error=hyp(side,Math.max(0,Math.abs(y-height)-(e.targetBoard?0:.543)));
@@ -10243,6 +10540,7 @@ function looseArrow(power){
   q.y=eyeHeight()-.061;
   q.vy=target?4.905*t+(1.16+(target.y||0)-q.y)/t:speed*clamp(Math.tan(P.bowAim.pitch),-3,3)
  }
+ if(target)q.vy+=(terrainOffset(target.x,target.z)-terrainOffset(P.x,P.z))/t;
  if(P.bowAim.pane)aimThrough(q,P.bowAim.pane,speed,P.bowAim.pitch!=null);
  G.flights.push(q);
  if(butts?.round){
@@ -10265,7 +10563,7 @@ function groundArrow(q,wall=false){
 function advanceArrow(q,dt){
  const samples=Math.max(1,Math.ceil(q.speed*dt/.12)),h=dt/samples;
  for(let n=0;n<samples&&!q.still&&!q.spent;n++){
-  const x=q.x+h*q.vx,z=q.z+h*q.vz,y=q.y+q.vy*h-4.905*h*h;
+  const x=q.x+h*q.vx,z=q.z+h*q.vz,y=flightHeight(q,x,z,h);
   const tile=cell(x,z);
   if(projectileWall(q,x,y,z,tile)||tile===2&&y<.84){groundArrow(q,true);break}
   q.age+=h;q.vy-=9.81*h;q.x=x;q.y=y;q.z=z;
@@ -10364,7 +10662,7 @@ function archerTurn(e,dt,d,toP,clear,sees){
  const a=e.nock;
  a.t+=hands*dt;a.pull=ease((a.t-.157)/.989);
  if(a.t>=.91&&!a.fixed){
-  a.fixed=true;a.angle=e.yaw;a.distance=d;a.height=P.y+saddleLift()*.745
+  a.fixed=true;a.angle=e.yaw;a.distance=d;a.height=P.y+saddleLift()*.745+terrainOffset(P.x,P.z)-terrainOffset(e.x,e.z)
  }
  if(a.t<1.26)return true;
  if(!clearShot(e,a.angle,a.distance)){e.nock=null;e.cd=.34;return true}
@@ -11088,7 +11386,8 @@ function weapon(b,i,lit){if(!i)return;const m=(t,s,c,f=0)=>dB.add(mul(mul(b,T(..
   joint.add(model(b,[.606,0,0],[.076,.077,.077]),gilt,2)
  }
  else if(k=='cudgel'){shaft(-.09,.635,.065,timber);ring(.485,.131,.281,oak);ring(.381,.14,.045,steel);ring(.588,.142,.05,steel);joint.add(model(b,[.63,0,0],[.128,.139,.136]),timber,WOOD|2)}else if(k=='torch'){shaft(-.09,.503,.055,wd);ring(.435,.091,.125,iron);if(lit){
-  m([.483,0,0],[.125,.106,.105],iron);
+  for(const [v,r,h,c] of [[.439,.101,.057,iron],[.494,.117,.071,[.193,.084,.032]],
+    [.461,.108,.014,steel],[.487,.121,.013,iron],[.517,.109,.019,[.509,.156,.032]]])ring(v,r,h,c);
   const tip=mul(b,T(.52,0,0));
   torchFire(tip[12],tip[13],tip[14]);
  }else{
@@ -11931,7 +12230,12 @@ function hilt(b,k){
  const {guard,grip,handle,long,short,thorn}=bladeSets[k];
  const metal=thorn?gilt:long?[.481,.522,.566]:[.701,.421,.172];
  guard.add(b,metal,STEEL|2);
- grip.add(b,thorn?wine:[.205,.094,.049],TANNED|2);
+ grip.add(b,thorn?wine:[.114,.052,.031],TANNED|2);
+ if(k==='sword'){
+  const neck=mul(b,RZ(-Math.PI/2));
+  for(const [x,r,w] of [[.073,.052,.006],[.084,.057,.009],[-.098,.047,.008]])
+   band.add(model(neck,[0,x,0],[r,w,r]),x===.084?metal:[.42,.278,.131],STEEL|2)
+ }
  const end=.089-handle;
  const pommel=mul(mul(b,T(end,0,0)),RX(1.571));
  const r=short?.049:.071;
@@ -12956,11 +13260,125 @@ function beltTools(t,walk,lean,find=worn){
   }
  }
 }
-// The hearth, candles and torch share one instanced flame mesh.
-const fire=new Batch(lathe(Array.from({length:15},(_,i)=>{
- const y=i/14,r=.006+.53*Math.pow(1-y,.88)*(.64+.53*Math.sin(Math.min(y*6.1,1.57)));
- return [y-.5,r,r]
-}),7));
+// Back-to-front sections of a single three-dimensional fire per source.
+// Depth testing each section against the grate, logs, pot and torch handle
+// lets solid objects interrupt the flame at their actual position.
+const fireSlices=20;
+const fire=new Batch(mesh(Array.from({length:fireSlices},(_,i)=>{
+ const d=.634*(1-(2*i+1)/fireSlices);
+ return quad([-.64,-.64,d],[.64,-.64,d],[.64,.64,d],[-.64,.64,d])
+}).flat()));
+const fireGrain=gl.createTexture();
+{
+ // A small periodic field. The hardware interpolates between its cells.
+ // Keep the animation deterministic without consuming gameplay randomness.
+ const values=new Uint8Array(32**3);
+ let seed=43771;
+ for(let i=0;i<values.length;i++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  values[i]=seed>>>24
+ }
+ gl.bindTexture(gl.TEXTURE_3D,fireGrain);
+ gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,32,32,32,0,gl.RED,gl.UNSIGNED_BYTE,values);
+ gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.bindTexture(gl.TEXTURE_3D,null)
+}
+const combustion=prog(`#version 300 es
+layout(location=0) in vec3 p;
+layout(location=2) in mat4 m;
+layout(location=6) in vec4 c;
+uniform mat4 view;
+uniform vec3 eye;
+uniform bool held;
+out vec3 local;
+flat out vec4 fuel;
+${gradeShader}
+void main(){
+ if(!held&&m[3].w==3.){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vec3 origin=m[3].xyz;
+ if(patchInfo.z>0.)origin.y+=riseAt(foot(m));
+ vec3 size=vec3(m[0].x,m[1].y,m[2].z);
+ // Slice perpendicular to the eye in the fire's scaled coordinates.
+ // The noise stays pinned to the fuel when the viewer moves around it.
+ vec3 axis=normalize((origin-eye)/size+vec3(.00001,0.,0.));
+ vec3 right=normalize(cross(axis,abs(axis.y)>.989?vec3(0.,0.,1.):vec3(0.,1.,0.)));
+ vec3 up=cross(right,axis);
+ local=mat3(right,up,axis)*p;
+ fuel=c;
+ gl_Position=view*vec4(origin+local*size,1.);
+}`,`#version 300 es
+precision highp float;
+uniform highp sampler3D eddies;
+uniform float clock;
+in vec3 local;
+flat in vec4 fuel;
+out vec4 o;
+float swirl(vec3 q){return textureLod(eddies,q*(1./32.),0.).r-.5;}
+void main(){
+ float y=local.y+.5;
+ if(y<0.||y>1.)discard;
+ vec2 p=local.xz;
+ float seed=fuel.x;
+ if(fuel.w==2.){
+  // The wick has a quiet blue foot, a bright belly and one fine point.
+  p+=vec2(.108*sin(7.*clock+seed),.074*cos(9.*clock-seed))*y*y;
+  float core=(.259+.202*smoothstep(.0,.23,y))*(1.-pow(y,1.57))-length(p);
+  if(core<=0.)discard;
+  float a=.54*smoothstep(.0,.119,core)*smoothstep(.0,.099,y);
+  vec3 colour=mix(vec3(.211,.145,.672),vec3(1.16,.849,.351),smoothstep(.013,.27,y));
+  o=vec4(colour*a,a*.832);return;
+ }
+ bool logs=fuel.w==0.||fuel.w==4., torch=fuel.w==3., roundBed=fuel.w==5.;
+ p-=fuel.yz*y*y;
+ if(fuel.w==4.)p=p.yx;
+ float r2=dot(p,p);
+ if(r2>.295)discard;
+ float t=clock*(logs?1.:roundBed?.934:torch?1.81:1.45);
+ // Air speeds up above the coals. Advect the broad billows, smaller
+ // folds and fraying edges at different speeds to make tips detach.
+ float rise=y*(1.352-.461*y);
+ vec3 q=vec3(p.x,rise,p.y)*vec3(logs?3.39:roundBed?6.33:4.85,3.34,logs?9.22:roundBed?6.56:5.41);
+ q+=vec3(.43*seed,seed-t*3.73,seed*.213);
+ vec3 curl=vec3(swirl(q*.599+vec3(.29*t,0.,0.)),
+                swirl(q*.686+vec3(6.,.216*t,4.)),swirl(q*.751+vec3(3.,1.,-.318*t)));
+ vec3 f=q+curl*(.775+1.537*y);
+ float roll=swirl(f);
+ if(logs)roll=mix(roll,swirl(vec3(f.z*.863+2.1,f.y*.877,3.+t*.412+f.x*.455)),.44);
+ float fold=swirl(f*1.948+vec3(-.323*t,.715*t,seed));
+ float fray=swirl(f*3.841+vec3(17.,-t*.887,t*.34));
+ vec2 offset=p+curl.xz*(.106+.211*y);
+ float radial=length(offset*(roundBed?vec2(2.276):vec2(logs?2.984:2.89,logs?2.03:2.412)));
+ float turbulence=(roll+.655*fold+.312*fray);
+ float intensity=.852-.831*radial-1.133*y+turbulence*(.994+1.312*y);
+ intensity-=.238*smoothstep(.101,.212,r2);
+ intensity-=.281*(1.-smoothstep(.0,.13,y));
+ intensity*=1.-smoothstep(.717,.979,y);
+ if(intensity<.018)discard;
+ float heat=clamp(1.446*intensity+.121*(1.-y)-.094,0.,1.);
+ vec3 light=mix(vec3(.746,.059,.006),vec3(1.21,.329,.016),smoothstep(.046,.377,heat));
+ light=mix(light,vec3(1.31,.863,.189),smoothstep(.276,.673,heat));
+ light=mix(light,vec3(1.37,1.18,.76),smoothstep(.622,1.,heat));
+ float opacity=smoothstep(.121,.266,intensity)*(.211+.389*heat);
+ opacity*=smoothstep(.0,.068,y)*(1.-smoothstep(.148,.286,r2));
+ o=vec4(light*opacity,.868*opacity);
+}`);
+function drawFire(batch,view,held=false){
+ if(!batch?.n)return;
+ const {p,u}=combustion;
+ gl.useProgram(p);
+ gl.uniformMatrix4fv(u('view'),false,view);
+ gl.uniform3fv(u('eye'),fp.view.eye);
+ gl.uniform1i(u('held'),+held);
+ gl.uniform1f(u('clock'),G.time);
+ bindSlope(u);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_3D,fireGrain);
+ gl.uniform1i(u('eddies'),0);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+ batch.draw();
+ gl.depthMask(true);gl.disable(gl.BLEND);
+ gl.useProgram(PM.p)
+}
 const halos=new Batch(mesh(quad([-.5,-.5,0],[.5,-.5,0],[.5,.5,0],[-.5,.5,0])));
 const vapour=new Batch(halos.m);
 const shards=new Batch(mesh([[[-.389,-.333,0],[.611,-.333,0],[-.222,.667,0]]]));
@@ -13004,8 +13422,8 @@ let hearthLight,torchLight;
 function halo(x,y,z,w,h,k){
  halos.add(box(x,y,z,w,h,1),[k,k*.34,k*.046],12*16+8)
 }
-function tongue(x,y,z,w,len,phase,dx=0,dz=0){
- fire.add(box(x,y+len*.5,z,w,len,w*.83,phase),[phase,dx,dz],11*16+8)
+function flameBed(x,y,z,w,height,d,seed,kind,dx=0,dz=0){
+ fire.add(box(x,y+height*.5,z,w,height,d),[seed,dx/w,dz/d],kind)
 }
 function flare(t){
  return .51*Math.sin(5.7*t)+.28*Math.sin(9.31*t+1.4)+.21*Math.sin(16.3*t+2.3)
@@ -13013,15 +13431,19 @@ function flare(t){
 // Deterministic spark lifetimes also work on the title screen and pause with play.
 function sparks(x,y,z,scale,count,dx=0,dz=0){
  for(let i=0;i<count;i++){
-  const t=G.time*(.76+.053*i)/Math.sqrt(scale)+.618*i,birth=Math.floor(t),age=t-birth;
-  const a=i*2.4+birth*1.73;
-  if(Math.sin(a*4.2)<-.38)continue;
-  const s=scale*(.015+.014*Math.cos(a)**2)*Math.min(1,(1-age)*3);
-  const px=x+scale*(.17*Math.cos(a)+.082*Math.sin(6*age+a))+dx*age*2;
-  const pz=z+scale*(.235*Math.sin(a)+.074*Math.cos(8*age+a))+dz*age*2;
-  const py=y+scale*age*(.71+.18*Math.cos(a*2));
-  pB.add(box(px,py,pz,s,1.65*s,s,a),[1,.85-.64*age,.16*(1-age)],8);
-  halo(px,py,pz,6*s,7*s,.27);
+  const t=G.time*(1.16+.069*i)/Math.sqrt(scale)+.618*i,birth=Math.floor(t),age=t-birth;
+  const a=i*2.4+birth*1.73+.83*x+1.27*z;
+  if(Math.sin(a*4.2)<-.291)continue;
+  const life=ease(age*7)*ease((1-age)*3.5);
+  const s=scale*(.006+.008*Math.cos(a)**2)*life;
+  if(s<.001)continue;
+  const bend=age*(1.71-age);
+  const px=x+scale*(.15*Math.cos(a)+.094*bend*Math.sin(6*age+a))+dx*age;
+  const pz=z+scale*(.227*Math.sin(a)+.071*bend*Math.cos(8*age+a))+dz*age;
+  const py=y+scale*age*(1.131-.451*age+.191*Math.cos(a*2));
+  const trail=mul(mul(T(px,py,pz),RZ(.278*Math.sin(a+age*6))),RX(.341*Math.cos(a+age*8)));
+  pB.add(mul(trail,S(s,s*(3.16-1.91*age),s)),[.995,.745-.61*age,.126*(1-age)],8);
+  halo(px,py,pz,8*s,9*s,.21*life);
  }
 }
 function torchFire(x,y,z){
@@ -13029,12 +13451,9 @@ function torchFire(x,y,z){
  // Bend away from the actual direction of travel, including strafes.
  const drag=-Math.min(.23,(m?.speed||0)*.055);
  const dx=drag*(c*(m?.forward||0)-s*(m?.lateral||0)),dz=drag*(s*(m?.forward||0)+c*(m?.lateral||0));
- for(let i=0;i<5;i++){
-  const a=i*2.4,r=i?.043:0,len=(i?.24:.39)*(1+.19*k+.27*flare(t*1.49+i*8));
-  tongue(x+r*Math.cos(a),y,z+r*Math.sin(a),i?.075:.134,len,5+a,dx*len*2.7,dz*len*2.7)
- }
- sparks(x,y+.21,z,.55,5,dx,dz);
- halo(x,y+.16,z,1.27,1.37,.36+.06*k);
+ flameBed(x,y-.024,z,.261,.388*(1+.091*k),.261,5,3,dx*.771,dz*.771);
+ sparks(x,y+.149,z,.438,4,dx,dz);
+ halo(x,y+.131,z,1.112,1.215,.259+.052*k);
  const f=1+.105*k;
  torchLight=[x+.33*dx+.024*Math.sin(t*7),y+.19+.042*k,z+.33*dz+.029*Math.sin(t*5.1),8.35,1.5*f,.85*f,.38*f]
 }
@@ -13057,21 +13476,15 @@ function firelight(){
   pB.add(mul(front,box(-.368+.048*i,.041*Math.sin(i*9),.055,.029+.04*Math.cos(i)**2,.014,.01,.04)),[hot,.36*hot**3,.023],8)
  }
  const draft=.077*Math.sin(t*3.1)+.043*Math.cos(t*5.3);
- for(let i=0;i<14;i++){
-  const a=i*2.4,r=i<4?.073:i<9?.153:.237;
-  const dx=Math.max(-.124,r*Math.cos(a)),dz=1.32*r*Math.sin(a);
-  const pulse=flare(t*(1.1+.17*Math.cos(a))+a*2);
-  const len=(.787-1.65*r)*(1+.18*k+.38*pulse);
-  tongue(x+dx,.39,z+dz,.204-.39*r,len,a,-dx*.36,draft*len-dz*.27)
- }
- sparks(x,.53,z,1,14);
+ flameBed(x-.016,.371,z,.628,.867*(1+.097*k),1.053,2.78,0,-.022,draft*.513);
+ sparks(x,.481,z,.936,10);
  halo(x-.14,.66,z,2.35,2.05,.33+.06*k);
  halo(x-.16,.51,z,1.35,.91,.24+.05*k);
  const f=1+.14*k;
  hearthLight=[x-.21+.054*Math.cos(t*4.6),1.02+.098*k,z+draft,7.35,1.83*f,.81*f,.28*f];
  for(let i=0;i<3;i++){
   const y=1.982+i*.084,cz=hearth.z-.61+.17*i,pulse=flare(.63*t+i);
-  tongue(hearth.x+candleLine,y,cz,.059,.129+.024*pulse,i*2.1,0,draft*.12);
+  flameBed(hearth.x+candleLine,y,cz,.048,.103+.014*pulse,.048,i*2.1,2);
   halo(hearth.x+candleLine,y+.05,cz,.49,.54,.26+.05*pulse);
  }
 }
@@ -14133,7 +14546,7 @@ function drawWindows(vp,eye,sun,day,survey=null){
  const perspective=map?0:1;
  for(const h of houses){
   if(!map&&!onScene(h))continue;
-  const rise=map&&survey!==studio?0:terrainOffset(h.x,h.z);
+  const rise=terrainOffset(h.x,h.z);
   for(const g of h.windows){
    if(map&&g.loft&&survey===studio&&!survey.roofs)continue;
    const m=g.m,x=m[12],y=m[13]+rise,z=m[14],r=.539*(g.w+g.h);
@@ -14145,7 +14558,9 @@ function drawWindows(vp,eye,sun,day,survey=null){
    const matrix=m.slice();matrix[13]=y;
    // The unused row of this affine instance carries per-light damage.
    matrix[3]=g.broken;matrix[7]=g.bar;matrix[11]=g.split?g.tip:-1;
-   glassBatch.add(matrix,tint,1)
+   // Fade the glass with its wall, including the unlit leadwork.
+   const alpha=map?1:1-ease((hyp(x-eye[0],y-eye[1],z-eye[2])-9)/22);
+   if(alpha>.002)glassBatch.add(matrix,tint,alpha)
   }
  }
  glassBatch.up();if(!glassBatch.n)return;
@@ -14229,16 +14644,15 @@ function surveyFrame(v){
  const eye=[v.x-f[0]*96,(working?0:2.18)-f[1]*96,v.z-f[2]*96];
  const vp=viewM(eye,f,[vs*aspect,vs],194);
  const radius=5+hyp(vs*aspect,vs/sp);
- if(working)sampleGround(radius,v);
+ sampleGround(radius,v);
  scenery(radius,v);
  dB.k=pB.k=0;
  for(const b of actors)b.k=0;
- if(working&&surfacePatch)studioActors(v,radius);
- else{
- dB.add(box(W/2,-.05,W/2,W,.1,W),[.4,.4,.25],4);
- dB.add(box(W/2,-.182,W/2,W+370,.287,W+370),[.4,.4,.25],MOOR);
-  if(working)studioActors(v,radius)
+ if(!surfacePatch){
+  dB.add(box(W/2,-.05,W/2,W,.1,W),[.4,.4,.25],4);
+  dB.add(box(W/2,-.182,W/2,W+370,.287,W+370),[.4,.4,.25],MOOR)
  }
+ if(working)studioActors(v,radius);
  districtDoors(v,radius+8);
  for(const e of effects){
   if(hyp(e.x-v.x,e.z-v.z)>radius+9)continue;
@@ -14256,20 +14670,20 @@ function surveyFrame(v){
  const lp=viewM([v.x+sd[0]*96,96*sd[1],v.z+sd[2]*96],lf,[half,half],194);
  const buildings=houses.filter(o=>hyp(o.x+o.w/2-v.x,o.z+o.d/2-v.z)<radius+15);
  const draw=()=>{
-  if(working&&surfacePatch)surfacePatch.draw();
+  if(surfacePatch)surfacePatch.draw();
   sB.draw();sC.draw();sRound.draw();sGem.draw();sCrag.draw();sLeaf.draw();dB.draw();drawActors();
   if(!working||studio.roofs)for(const o of buildings){o.roof.draw();o.gable.draw()}
  };
  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,smF);
  gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(PS.p);
- bindSlope(PS.u,working);
+ bindSlope(PS.u);
  gl.uniformMatrix4fv(PS.u('vp'),false,lp);gl.uniformMatrix4fv(PS.u('lp'),false,lp);
  draw();
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);
  gl.clearColor(.097,.077,.058,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(PM.p);
  const U=n=>PM.u(n);
- bindSlope(U,working);if(working)gl.uniform4f(U('weather'),0,0,0,0);
+ bindSlope(U);gl.uniform4f(U('weather'),0,0,0,0);
  gl.uniformMatrix4fv(U('vp'),false,vp);gl.uniformMatrix4fv(U('lp'),false,lp);
  gl.uniform3fv(U('sd'),sd);gl.uniform3f(U('sc'),1.106,.955,.809);gl.uniform3f(U('ac'),.393,.431,.488);
  gl.uniform1f(U('time'),G.time);gl.uniform2f(U('focus'),-800,-800);
@@ -14288,9 +14702,10 @@ function surveyFrame(v){
  g.drawImage(cv,0,0,w,h);
  const point=(x,y,z)=>[w*(1+vp[0]*x+vp[4]*y+vp[8]*z+vp[12])*.5,
                         h*(1-vp[1]*x-vp[5]*y-vp[9]*z-vp[13])*.5];
- const [x,y]=point(P.x,P.y+1.163,P.z);
+ const marker=P.y+1.163+terrainOffset(P.x,P.z);
+ const [x,y]=point(P.x,marker,P.z);
  if(x>0&&x<w&&y>0&&y<h){
-  const [X,Y]=point(P.x+Math.cos(P.yaw),P.y+1.163,P.z+Math.sin(P.yaw));
+  const [X,Y]=point(P.x+Math.cos(P.yaw),marker,P.z+Math.sin(P.yaw));
   g.save();g.translate(x,y);g.rotate(Math.atan2(Y-y,X-x));
   g.beginPath();g.moveTo(13,0);g.lineTo(-8,8);g.lineTo(-5,0);g.lineTo(-8,-8);g.closePath();
   g.fillStyle='#a52b1b';g.fill();g.lineWidth=4;g.strokeStyle='#220f06';g.stroke();
@@ -14314,7 +14729,7 @@ function surveyFrame(v){
 function districtDoors(eye,range,source=doors){
  for(const o of source){
   if(hyp(o.x-eye.x,o.z-eye.z)>range)continue;
-  treeRoot=o.h.i==null?null:[0,0,-1-o.h.i];
+  treeRoot=o.h.i==null?null:[o.h.x,o.h.z,-1-o.h.i];
   const hi=o.h.clear??(o.h.H-.4),dir=(o.hor?o.z<o.h.z+o.h.d/2:o.x<o.h.x+o.h.w/2)?-1:1;
   const a=o.hor?0:Math.PI/2,angle=o.open?dir*(o.hor?1:-1)*Math.PI/2:0;
   const hinge=mul(mul(T(o.x,0,o.z),RY(a)),T(-.75,0,0));
@@ -14437,12 +14852,35 @@ const rimTexture=gl.createTexture();
 let rimCell='',rimSurvey=null;
 function ridgeLine(){
  const survey=getSurvey(),{ox,oz}=sceneRegion;
- const x=Math.round((ox+P.x)/12)*12,z=Math.round((oz+P.z)/12)*12;
- const key=x+'/'+z;
+ const x=Math.round((ox+P.x)/8)*8,z=Math.round((oz+P.z)/8)*8;
+ const key=area+'/'+x+'/'+z;
  if(rimCell===key&&rimSurvey===survey)return;
  rimCell=key;rimSurvey=survey;
- const n=1024,data=new Uint8Array(n*4),{level}=survey.mesh,k=survey.k;
- const base=level(x*k,z*k);
+ const n=1024,data=new Uint8Array(n*8),{level}=survey.mesh,k=survey.k;
+ const base=level(x*k,z*k),eye=landHeight(x,z)+1.64;
+ // A second strip records the first ridges beyond the drawn terrain.
+ // Keep an angular mask of the sea so it only appears beyond a coast.
+ const samples=[44,58,77,102,137,186];
+ for(let i=0;i<n;i+=4){
+  const a=TAU*(i+.5)/n,c=Math.cos(a),s=Math.sin(a);
+  let bank=-.38,back=-.38,wet=0;
+  for(const r of samples){
+   const X=x+c*r,Z=z+s*r,u=X-ox,v=Z-oz;
+   const sea=borderDistance(u,v)<0?cell(u,v)===4:landType(X,Z)===DEEP;
+   if(sea){wet+=r<80?.242:.091;continue}
+   const rise=(landHeight(X,Z)-eye)/r;
+   if(r<90)bank=Math.max(bank,rise);
+   else back=Math.max(back,rise)
+  }
+  const p=4*(n+i);
+  data[p]=clamp(Math.round(128+bank*328),0,255);
+  data[p+1]=clamp(Math.round(128+back*328),0,255);
+  data[p+2]=Math.round(255*wet)
+ }
+ for(let i=0;i<n;i+=4){
+  const p=4*(n+i),q=4*(n+(i+4)%n);
+  for(let j=1;j<4;j++)for(let c=0;c<3;c++)data[p+j*4+c]=Math.round(lerp(data[p+c],data[q+c],j/4))
+ }
  for(let i=0;i<n;i++){
   const a=TAU*(i+.5)/n,c=Math.cos(a)*k,s=Math.sin(a)*k;
   let far=0,mid=0,near=0;
@@ -14460,7 +14898,7 @@ function ridgeLine(){
   data[4*i+2]=Math.min(255,near*277);
   data[4*i+3]=255
  }
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,1,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,2,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
  for(const p of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR)
 }
 // Wind-driven rain occupies a repeating patch of world space. The streaks
@@ -14608,18 +15046,32 @@ void main(){
  mist=mist*relief+tint*silver*(.126+.396*(1.-cloudEdge));
  sky=mix(sky,mist,clouds);
  sky=mix(sky,haze,front.z*(1.-smoothstep(-.05,.36,height))*.663);
- vec3 high=texture(hills,vec2(spin,.5)).rgb*.472;
+ vec3 high=texture(hills,vec2(spin,.25)).rgb*.472;
  float jag=(n(r.xz*2.8)-.5)*.018+(n(r.xz*7.16)-.5)*.007;
+ vec3 valley=texture(hills,vec2(spin,.75)).rgb;
+ vec2 bank=(valley.rg*255.-128.)/328.;
+ float folded=n(r.xz*3.18+r.y*vec2(1.,3.17));
+ float wet=smoothstep(.247,.771,valley.b);
+ float base=mix(-.068+.049*(folded-.5)+.344*min(0.,bank.y),.019,wet);
  vec3 stone=mix(vec3(.05,.067,.127),vec3(.237,.318,.36),light);
  for(int i=0;i<3;i++){
   float edge=high[i]+jag*(.41+float(i)*.34);
   float band=1.-smoothstep(edge-.0016,edge+.0009,r.y);
-  float margin=smoothstep(.006,.043,r.y);
+  float margin=smoothstep(base-.048,base+.038,r.y);
   float fold=n(r.xz*1.89+r.y*vec2(.51,.96));
   sky=mix(sky,mix(haze,stone,.216+float(i)*.093+.19*fold),band*margin*(1.-.769*front.z-.172*shower));
  }
- sky=mix(haze,sky,smoothstep(-.012,.018,r.y));
- sky=mix(sky,water,smoothstep(.024,.204,-r.y));
+ sky=mix(haze,sky,smoothstep(base-.073,base+.009,r.y));
+ // A downhill road can reveal a valley below eye level.
+ vec3 earth=mix(vec3(.042,.061,.092),vec3(.221,.283,.225),light);
+ for(int i=1;i>=0;i--){
+  float brow=bank[i]+jag*.72;
+  float face=1.-smoothstep(brow-.027,brow+.003,r.y);
+  float depth=.167+.081*folded+.124*float(1-i)+.51*clamp(brow-r.y,.0,.33);
+  vec3 ridge=mix(haze,mix(earth,stone,.289+folded*.319),depth*(1.-.416*front.z));
+  sky=mix(sky,ridge,face*(1.-.631*wet));
+ }
+ sky=mix(sky,water,wet*smoothstep(.019,.237,-r.y));
  o=vec4(floor(sky*160.+seed(gl_FragCoord.xy))/160.,1.);
 }`);
 const airSampler=gl.createSampler();
@@ -14702,7 +15154,7 @@ const gloveCuff=tailor(patch=>contour(patch,[
 ],18,2));
 function handRig(view){
  const kind=P.R?.k,shirt=P.armor[1],arms=P.armor[2],m=P.motion;
- const t=G.time,guard=m?.guard??+P.guard;
+ const t=G.time,guard=m?.guard??Number(!!P.guard);
  const guardSide=m?.side||0,pose=attackPose(P,{sw:P.sw,side:P.side});
  const hit=Math.sin(Math.PI*(P.blockTime||0)/.2);
  const parry=P.deflection>0?Math.sin(Math.PI*(1-P.deflection/.315)):0;
@@ -14720,16 +15172,17 @@ function handRig(view){
  const sway=.023*walk*Math.cos(P.walk)*settings.bob*.01-.006*fp.turn;
  const down=-.531*(1-ease(draw))-.086*P.hurt;
  const base=mul(mul(T(...view.eye),RY(fp.yaw)),RZ(fp.pitch));
- function hand(side,pos,axis,closed=true,bending=.317,elbow=null){
-  // Establish a bend plane from the wrist and a pole below and outside
-  // each shoulder. The grip can travel across the centre on a backhand.
-  const pole=[.086,-.506,side*(.271+bending*.41)];
-  const preference=elbow?vSub(elbow,pos):
-   axis[1]>.346?[-1,-.058,.26*side]:[-.642,-.73,.323*side];
+ function hand(side,pos,axis,closed=true,bending=.317,elbow=null,bladeUp=null){
+  // Keep the wrist near the heel of the palm. A sword's crossguard sets
+  // the roll of the fist continuously through the wind-up and recovery.
+  const pole=bladeUp?[.083,-.347,.528]:[.086,-.506,side*(.271+bending*.41)];
+  const preference=bladeUp||(elbow?vSub(elbow,pos):
+   axis[1]>.346?[-1,-.058,.26*side]:[-.642,-.73,.323*side]);
   const palmSide=vNorm(vCross(axis,preference));
   const up=vNorm(vCross(palmSide,axis));
   const wrist=mul(base,[...axis,0,...up,0,...palmSide,0,...pos,1]);
-  const attach=vAlong(vAlong(pos,up,.047),palmSide,.015*side);
+  const heel=bladeUp?vAlong(pos,axis,-.029):pos;
+  const attach=vAlong(vAlong(heel,up,bladeUp?.051:.047),palmSide,.015*side);
   const y=vNorm(vSub(elbow||pole,attach));
   const forearm=vAlong(attach,y,.293);
   const z=vNorm(vCross(Math.abs(y[1])<.966?[0,1,0]:[1,0,0],y)),x=vNorm(vCross(y,z));
@@ -14773,14 +15226,32 @@ function handRig(view){
  }
  const holding=!!P.R&&draw>.013;
  const fist=!P.R;
+ const arming=kind==='sword'||kind==='falchion'||kind==='thorn';
+ // Let the point settle below the line of sight. The elbow rests outside
+ // the body and the sword follows a step slightly later than the shoulder.
  const ready=staff?kind==='bill'?[.317,-.182,.245,-.492,.374,.063]:[.389,-.175,.234,-.128,.162,.021]:
   kind==='longsword'?[.55,-.164,.106,.154,.676,.32]:
   kind==='mace'||kind==='axe'||kind==='cudgel'?[.481,-.196,.265,.027,.878,.601]:
   fist?[.389,-.145,.246,0,1,0]:kind==='knife'?[.452,-.142,.232,-.22,.425,.581]:
-  [.464,-.186,.297,.142,.783,.607];
+  [.466,-.209,.336,.085,.516,.785];
+ if(arming){
+  const weight=settings.bob*.01,step=P.walk-.631;
+  const stride=weight*walk,breath=weight*Math.sin(t*2.43-.625);
+  ready[0]+=.011*stride*Math.cos(step*2);
+  ready[1]-=.022*stride;
+  ready[3]+=.043*stride*Math.cos(step)-.008*weight*fp.turn;
+  ready[4]+=.012*breath+stride*(.033*Math.sin(2*step)-.082)-.008*weight*fp.nod;
+  ready[5]+=.038*stride*Math.cos(step+.36);
+ }
  let sword=mix(ready,staff?[.381,-.174,.232,-.88,.372,.46]:
-  shield?[.452,-.164,.31,.118,.919,.398]:[.402,-.104,.267,-.933,.475,.33],guard);
- if(parry)sword=mix(sword,[.523,-.113,.226,-.74+.633*P.deflectSide,.378,.83],parry);
+  shield?(arming?[.437,-.177,.336,.164,.842,.638]:[.452,-.164,.31,.118,.919,.398]):
+  [.402,-.104,.267,-.933,.475,.33],guard);
+ if(parry){
+  // Put the forte in front of the upper rim on a cross-body parry.
+  const catchPose=shield&&arming?[.559,-.081,.231,-.623+.486*P.deflectSide,.468,.86]:
+   [.523,-.113,.226,-.74+.633*P.deflectSide,.378,.83];
+  sword=mix(sword,catchPose,parry)
+ }
  if(pose.power){
   const cut=P.cut;
   // The same contact phase and edge direction as the world blade, with
@@ -14805,12 +15276,24 @@ function handRig(view){
   const throwHand=mix([.312,-.21,.284,.327,.46,0],[.365,.103,.348,.089,1.247,0],wind);
   sword=mix(sword,mix(throwHand,[.773,-.063,.046,-.016,.052,.086],send),1-ease((t-.341)/.202))
  }
+ const bareBlade=arming&&!P.throwing;
+ if(bareBlade&&draw<1){
+  // The whole point clears the bottom edge before stowing the mesh.
+  // Keep the combat timing and contact traces independent of this arc.
+  const stowed=1-ease(draw);
+  sword[2]+=.079*stowed;
+  sword[3]-=.399*stowed;
+  sword[4]-=1.485*stowed;
+  sword[5]+=.471*stowed
+ }
  sword[1]+=bob+down-.016*hit;sword[2]+=sway;
  const rot=mul(mul(RY(sword[3]),RZ(sword[4])),RX(sword[5])),axis=rot.slice(0,3);
  const grip=mul(base,mul(T(...sword.slice(0,3)),rot));
  if(draw>.013||P.throwing){
   const tossing=P.throwing&&P.throwing.t<.489;
-  hand(1,sword.slice(0,3),axis,!tossing||P.throwing.t<releaseAt);
+  const palm=bareBlade?vAlong(sword.slice(0,3),axis,.018):sword.slice(0,3);
+  const palmUp=bareBlade?mul(rot,RX(.287)).slice(4,7):null;
+  hand(1,palm,axis,!tossing||P.throwing.t<releaseAt,.317,null,palmUp);
   if(tossing){
    if(P.throwing.t<releaseAt)knifeModel(mul(grip,T(.061,0,0)))
   }else if(holding)weapon(grip,P.R,false)
@@ -14819,7 +15302,8 @@ function handRig(view){
   hand(-1,vAlong(sword.slice(0,3),axis,kind==='bill'?.373:-.178),axis);return
  }
  if(torch||P.L&&draw>.013){
-  const point=[.598,.007+bob-(torch?.218:.26),-.381+sway],r=mul(RY(-.145),RZ(torch?1.129:.63));
+  const point=torch?[.583,-.251+bob,-.406+sway]:[.598,-.253+bob,-.381+sway];
+  const r=mul(RY(torch?-.238:-.145),RZ(torch?.872:.63));
   hand(-1,point,r.slice(0,3));
   weapon(mul(base,mul(T(...point),r)),P.L,torch);return
  }
@@ -14878,17 +15362,20 @@ function heldGear(view){
 function drawHeldGear(U){
  // Match the world centre while keeping weapon framing independent of
  // the field of view. Drawing a bow still narrows both views together.
+ let frame=VP;
  if(settings.fov!==defaults.fov){
   const aspect=CW/CH,ratio=lensScale(aspect)/lensScale(aspect,defaults.fov);
-  const frame=VP.map((x,i)=>i%4<2?x*ratio:x);
+  frame=VP.map((x,i)=>i%4<2?x*ratio:x);
   gl.uniformMatrix4fv(U('vp'),false,frame)
  }
  gl.uniform1i(U('sight'),2);
  gl.depthRange(0,.412);
  for(const [source,b] of handModels){
-  if(source===halos)continue;
+  if(source===halos||source===fire)continue;
   b.up();b.draw()
  }
+ const flame=handModels.get(fire);
+ if(flame?.k){flame.up();drawFire(flame,frame,true)}
  const glow=handModels.get(halos);
  if(glow?.k){
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
@@ -14966,7 +15453,10 @@ void main(){
   ao+=smoothstep(.017,.116,s)*(1.-smoothstep(.21,.612,s))*.125;
  }
  c=mix(c,blur,.057+.414*smoothstep(.051,.23,luma));
- c*=1.-.532*ao;
+ // The depth buffer contains the logs behind the translucent flame.
+ // Keep those contact shadows out of its bright, emissive centre.
+ ao*=1.-smoothstep(.754,.96,c.r)*smoothstep(.044,.299,c.r-c.b);
+ c*=1.-.532*ao*(nearPlane>0.?1.-smoothstep(6.,24.,metres(focus)):1.);
  c=mix(vec3(lum(c)),c,.87);
  c=c*(1.019-.206*dot(co-.5,co-.5))+.007*(noise(gl_FragCoord.xy)-.5);
  o=vec4(clamp(c,0.,1.),1.);
@@ -15075,6 +15565,11 @@ function render(){
   L.push([...lampPos,(H?7:9.4)*(.985+.015*Math.sin(G.time*7)),intensity,intensity*.72,intensity*.38]);
  }
  if(H)L.push([H.x+H.w/2,2.4,H.z+H.d/2,9,.38*dl+.05,.4*dl+.06,.48*dl+.09]);for(const l of siteLights){if(L.length>=8)break;if(l!==hearthLight)L.push(l)}
+ // Sample point lights at the same grade as their flame meshes.
+ for(const light of L){
+  if(light[3]<=.01||light===torchLight)continue;
+  light[1]+=terrainOffset(light[0],light[2])
+ }
  const nl=L.length;while(L.length<8)L.push([0,-99,0,.01,0,0,0]);
  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(PS.p);gl.uniformMatrix4fv(PS.u('vp'),false,LP);gl.uniformMatrix4fv(PS.u('lp'),false,LP);
  bindSlope(PS.u);
@@ -15111,7 +15606,7 @@ function render(){
  eyeActors();
  if(surfacePatch)surfacePatch.draw();
  sGrass.draw(0,sGrass.front);sLeaf.draw(0,sLeaf.front);
- fire.draw();pB.draw();
+ pB.draw();drawFire(fire,VP);
  gl.enable(gl.BLEND);gl.depthMask(false);
  if(vapour.n||shards.n){
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -15187,10 +15682,9 @@ function groundPatch(size){
  const q=new Batch({b,n:d.length/6});hillMeshes.set(size,q);return q
 }
 function sampleGround(radius,subject=P){
- const focus=borderDistance(subject.x,subject.z);
  const graded=draft&&(brushHeight.size||groundPaint.size);
- if(below||!graded&&focus<-radius-6){surfacePatch=null;return}
- const size=radius<20?64:radius<44?112:192,dim=size+1;
+ if(below){surfacePatch=null;return}
+ const size=radius<20?64:radius<44?112:radius<89?192:256,dim=size+1;
  const ax=Math.round(subject.x/8)*8-size/2,az=Math.round(subject.z/8)*8-size/2;
  const key=area+' '+size+' '+ax+' '+az;
  surfacePatch=groundPatch(size);
@@ -16435,7 +16929,10 @@ function loadDraft(){
  draft=found||freshDraft();worldScale=draft.scale
 }
 const partsHere=()=>draft.parts.filter(o=>o.a===area&&!o.removed);
-function paintStroke(s){
+function paintStroke(s,heightAt){
+ const shape=s.k==='raise'||s.k==='lower'||s.k==='level';
+ if(s.k!=='restore'&&shape!==!!heightAt)return;
+ const target=s.k==='level'?s.y+heightAt(...s.path[0].map(Math.round)):0;
  const r=s.r,delta=s.power*(s.k==='lower'?-1:1),top=Math.ceil(r);
  const applied=new Map();
  for(const [x,z] of s.path){
@@ -16443,11 +16940,14 @@ function paintStroke(s){
    const X=Math.round(x)+i,Z=Math.round(z)+j,d=hyp(X-x,Z-z)/r;
    if(d>1)continue;
    const key=offsetKey(X,Z),weight=ease(1-d),old=brushHeight.get(key)||0;
-   if(s.k==='restore'){brushHeight.delete(key);groundPaint.delete(key);clearedTrees.delete(key);continue}
-   if(s.k==='raise'||s.k==='lower'||s.k==='level'){
+   if(s.k==='restore'){
+    if(heightAt)brushHeight.delete(key);else{groundPaint.delete(key);clearedTrees.delete(key)}
+    continue
+   }
+   if(shape){
     const before=applied.get(key);if(before&&before.weight>=weight)continue;
     const start=before?.start??old;
-    const change=s.k==='level'?lerp(start,s.y,ease(1.4*(1-d))):start+delta*weight;
+    const change=s.k==='level'?lerp(start,target-heightAt(X,Z),ease(1.4*(1-d))):start+delta*weight;
     if(Math.abs(change)>.001)brushHeight.set(key,clamp(change,-6,19));else brushHeight.delete(key);
     applied.set(key,{start,weight})
    }else if(s.k!=='clear')groundPaint.set(key,s.k);
@@ -16474,13 +16974,33 @@ function stampSolid(x,z,w,d,v){
   for(let j=Math.round(z*2);j<Math.round((z+d)*2);j++)
    if(!insideDraft(i/2,j/2))draftCells.set(offsetKey(i,j),v)
 }
-function gradeFootprint(h){
- // The foundation is a level pad with a short embankment at each side.
+// Apply sculpting after the natural district exists. Raise and lower are
+// relative, while Level cuts or fills to the altitude of the first click.
+function sculptPlan(tile){
+ const {k,x,z,terrain}=tile;
+ const ox=Math.round(x/k),oz=Math.round(z/k);
+ const heightAt=(i,j)=>landHeight(ox+i,oz+j);
+ brushHeight.clear();
+ for(const s of draft.strokes)if(s.a===area)paintStroke(s,heightAt);
+ for(const h of houses)if(h.graded||brushHeight.size)gradeFootprint(h,heightAt);
+ tile.graded=null;
  if(!brushHeight.size)return;
- const y=brushHeight.get(offsetKey(Math.round(h.x+h.w/2),Math.round(h.z+h.d/2)))||0;
+ const {lip,n,height}=terrain,field=height.slice();
+ for(const [key,delta] of brushHeight){
+  const i=Math.floor(key/32768)-16384+lip,j=key%32768-16384+lip;
+  if(i>=0&&i<n&&j>=0&&j<n)field[i+j*n]+=delta
+ }
+ tile.graded={lip,n,height:field}
+}
+function gradeFootprint(h,heightAt){
+ // Set the foundation at the centre height even when the new walls
+ // straddle a hillside. Ease the banks back to untouched ground.
+ const x=Math.round(h.x+h.w/2),z=Math.round(h.z+h.d/2);
+ const y=heightAt(x,z)+(brushHeight.get(offsetKey(x,z))||0);
  for(let i=Math.floor(h.x)-3;i<=h.x+h.w+3;i++)for(let j=Math.floor(h.z)-3;j<=h.z+h.d+3;j++){
   const d=Math.max(h.x-i,i-h.x-h.w,h.z-j,j-h.z-h.d);
-  const key=offsetKey(i,j),raised=lerp(y,brushHeight.get(key)||0,ease((d-1)/2));
+  if(d>=3)continue;
+  const key=offsetKey(i,j),raised=lerp(y-heightAt(i,j),brushHeight.get(key)||0,ease((d-1)/2));
   if(Math.abs(raised)>.0001)brushHeight.set(key,raised);else brushHeight.delete(key)
  }
 }
@@ -16534,7 +17054,6 @@ function stampPart(p){
  if(constructed(k)){
   if(houses.length>=64)return;
   buildings([[k,x-w/2,z-d/2,w,d,'senw'[p.rot],null,p.id]]);
-  gradeFootprint(houses.at(-1));
   return
  }
  if(treeTypes.includes(k)||k==='grove'){
@@ -16611,7 +17130,6 @@ function stampPart(p){
 function raiseDraft(){
  if(!draft||below)return;
  const parts=partsHere();
- for(const h of houses)gradeFootprint(h);
  if(groundPaint.size)paintPlan();
  for(const p of parts)if(p.base==null)stampPart(p);
  if(!parts.length&&!clearedTrees.size)return;
@@ -16947,13 +17465,13 @@ function purgeLandscapes(resetWorld=false){
  for(const t of landscapes.values())releaseLandscape(t);
  landscapes.clear();
  if(relief){
+  relief.terrain.dispose();
   for(const b of relief.woods){gl.deleteVertexArray(b.vao);gl.deleteBuffer(b.buf)}
   for(const tex of [relief.cloud,relief.fields])gl.deleteTexture(tex);
   for(const k of ['props','land','shadowProps','shadowLand'])gl.deleteProgram(relief[k].p);
   relief=null
  }
  if(resetWorld){
-  if(terrainMesh)terrainMesh.dispose();
   walkSurvey=terrainMesh=null;worldScale=draft.scale
  }else if(walkSurvey)walkSurvey.tiles.clear();
  hillKey=sceneryKey=casterKey=''
@@ -17429,7 +17947,7 @@ function sketchStudio(){
  }
  if(!v.cursor)return;
  const [x,z]=v.cursor;
- $('cursorRead').textContent='X '+x.toFixed(1)+' · Z '+z.toFixed(1)+' · '+view.level(x,z).toFixed(1)+' m';
+ $('cursorRead').textContent='X '+x.toFixed(1)+' · Z '+z.toFixed(1)+' · '+(view.level(x,z)+hillInfo[3]).toFixed(1)+' m';
  if(v.mode==='brush'){
   const shape=Array.from({length:52},(_,i)=>point(x+v.r*Math.cos(i*TAU/52),z+v.r*Math.sin(i*TAU/52),.073));
   ring(shape,'#25231e9e','#ffda6428',4);ring(shape,'#ffe1a2','#0000',1.55)
