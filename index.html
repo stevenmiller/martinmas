@@ -601,7 +601,7 @@ body.options #vig{background:#08050636!important}
  #preferences p{margin:4px 0 8px}
 }
 /* Mapmaking table */
-#studio[hidden],#studio [hidden],#backToStudio[hidden],body.designing>:not(#studio):not(#c):not(#comments){display:none!important}
+#studio[hidden],#studio [hidden],#backToStudio[hidden],body.designing>:not(#studio):not(#c){display:none!important}
 #studioFrame{position:fixed;inset:0;border:0;width:100%;height:100%;background:#171714;z-index:1100}
 #backToStudio{position:fixed;z-index:402;left:50%;top:6px;translate:-50% 0;font:14px Georgia;padding:6px 12px;background:#171c1eee;color:#f2d79e;border:1px solid #c29f63;cursor:pointer}
 body.designing{--panel:269px;--tools:62px;--notes:37px;background:#11171a}
@@ -679,60 +679,6 @@ body.designing #c{position:fixed;inset:var(--tools) 0 var(--notes) var(--panel);
 #gaze .lookHint{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);color:#ffedc6;white-space:nowrap;font:15px Georgia;border:1px solid #a3895f;background:#181511dd;padding:6px 12px;box-shadow:0 0 0 2px #171413ba}
 #gaze .lookHint b{color:#ecbf75;font-size:.9em}
 body:is(.options,.inspecting,.designing,.noHud) #gaze{display:none}
-/* The comment book sits above play, maps, menus and the editor. */
-#comments{margin:auto;width:min(1090px,95vw);max-width:none;max-height:94vh;padding:0;color:#f5e7ce;
- background:radial-gradient(ellipse at top left,#392c21,transparent 61%),#191716;border:1px solid #ba975f;
- box-shadow:inset 0 0 0 4px #1b1614,inset 0 0 0 5px #88684188,0 18px 80px #000b;
- --brass:#e4bb76;--muted:#c8b89d;color-scheme:dark;overscroll-behavior:contain}
-#comments::backdrop{background:#0c0d12ac;backdrop-filter:blur(4px)}
-#comments [hidden]{display:none!important}
-#comments header,#comments .noteActions,#comments .noteInfo,#comments footer{display:flex;align-items:center;gap:10px}
-#comments header{border-bottom:1px solid #90704380;padding:18px 25px}
-#comments h2{flex:1;font:normal 29px Georgia;color:#ffe1a8}
-#comments button{cursor:pointer;color:#efdcb9;background:#302920;border:1px solid #806745;
- font:15px Georgia;padding:9px 14px}
-#comments button:hover:enabled{background:#4a3b2b;border-color:var(--brass);color:white}
-#comments button:disabled{opacity:.5;cursor:default}
-#comments :focus-visible{outline:2px solid #f6cb85;outline-offset:2px}
-#comments #noteExit{font:26px/1 Georgia;padding:4px 8px;border:0;background:none}
-#comments #noteEdit{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,32%);gap:24px;padding:22px 26px 16px}
-#comments .noteScene{min-width:0}
-#comments #noteFrame{display:block;max-width:100%;width:fit-content;position:relative;overflow:hidden;
- padding:0;margin:auto;cursor:crosshair;background:#0c0d0c;border:1px solid #a0875b}
-#noteImage{display:block;width:auto;height:auto;max-width:100%;max-height:59vh;user-select:none}
-#notePin{position:absolute;pointer-events:none;translate:-50% -50%;width:7%;min-width:22px;aspect-ratio:1;
- border-radius:50%;border:3px solid #ffcb49;box-shadow:0 0 0 2px #3d1e08,inset 0 0 0 2px #3d1e08}
-#comments .noteInfo,#comments footer,#comments small{font:13px/1.5 system-ui,sans-serif;color:var(--muted)}
-#comments .noteInfo{justify-content:center;margin-top:9px}
-#comments .noteLink{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;font:inherit}
-#noteContext{font:20px/1.3 Georgia;color:var(--brass);margin-bottom:3px}
-#comments .noteEditor{display:flex;flex-direction:column;align-items:stretch}
-#comments label{display:block;margin:18px 0 6px;font:18px Georgia}
-#noteText{width:100%;min-height:114px;flex:1;font:16px/1.5 system-ui,sans-serif;padding:11px 13px;
- background:#100f0e;color:#fff5de;border:1px solid #806745;border-radius:0;resize:none}
-#noteText::placeholder{color:#a69b8b}
-#comments .noteActions{margin-top:10px}
-#comments .noteActions button{flex:1}
-#comments #noteSave{width:100%;margin-top:14px;font:bold 17px Georgia;background:#dfb774;border-color:#f7d89c;color:#26190d;padding:11px}
-#comments #noteSave:hover:enabled{background:#f7d89c}
-#noteBook{padding:12px 25px;max-height:65vh;overflow:auto}
-#noteBook p{text-align:center;padding:55px 16px;color:var(--muted)}
-#comments .noteRow{display:flex;align-items:center;width:100%;text-align:left;padding:12px 0;gap:17px;background:none;border:0;border-bottom:1px solid #856b4d66}
-#noteBook img{width:21%;max-width:157px;height:85px;object-fit:cover;border:1px solid #846a49}
-#noteBook span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:17px/1.4 Georgia;margin-top:4px}
-#comments footer{justify-content:space-between;margin:0 25px;padding:13px 0 20px;border-top:1px solid #90704380}
-#comments #noteDelete{color:#ecad8c}
-#noteStatus{color:#ffe1a8}
-@media(max-width:800px){
- #comments #noteEdit{display:flex;flex-direction:column;gap:12px;padding:14px 18px}
- #noteImage{max-height:34vh}
- #comments label{margin-top:8px}
- #comments header{padding:13px 15px}
- #comments h2{font-size:21px}
- #comments button{padding:8px}
- #comments footer{margin:0 18px;flex-wrap:wrap}
- #comments .noteInfo{font-size:12px}
-}
 </style>
 </head>
 <body>
@@ -851,39 +797,6 @@ body:is(.options,.inspecting,.designing,.noHud) #gaze{display:none}
  <footer><span id="studioHint"></span><span class="flexGap"></span><span>WASD move · Right drag orbit · Wheel zoom</span></footer>
 </section>
 <button id="backToStudio" hidden>F2 &nbsp; Back to editor</button>
-<dialog id="comments" aria-labelledby="noteTitle">
- <header>
-  <h2 id="noteTitle">New comment</h2>
-  <button id="noteBrowse">Saved comments</button>
-  <button id="noteNew" hidden>New comment</button>
-  <button id="noteExit" title="Close (Esc)" aria-label="Close comments">×</button>
- </header>
- <section id="noteEdit">
-  <div class="noteScene">
-   <button id="noteFrame" aria-label="Mark a spot on the screenshot" disabled>
-    <img id="noteImage" alt="Game screenshot" draggable="false">
-    <span id="notePin" hidden></span>
-   </button>
-   <div class="noteInfo"><span id="noteTip">Click the image to mark a spot.</span><button id="noteClear" class="noteLink" hidden>Clear mark</button></div>
-  </div>
-  <div class="noteEditor">
-   <h3 id="noteContext"></h3>
-   <small id="noteDetails"></small>
-   <label for="noteText">Your comment</label>
-   <textarea id="noteText" placeholder="What did you notice?" rows="4" maxlength="1200" autofocus></textarea>
-   <button id="noteSave" disabled>Save comment</button>
-   <div class="noteActions">
-    <button id="noteCopy">Copy image</button>
-    <button id="noteDownload">Download PNG</button>
-   </div>
-  </div>
- </section>
- <section id="noteBook" aria-label="Saved comments" hidden></section>
- <footer>
-  <span id="noteStatus" role="status"></span>
-  <button id="noteDelete" class="noteLink" hidden>Delete comment</button>
- </footer>
-</dialog>
 <script>
 'use strict';
 /* ---------- helpers ---------- */
@@ -8635,10 +8548,10 @@ function passage(link,to,x,z,ax,az,label,shape='stairs'){
  if(shape!=='road'&&shape!=='ship')portalModel(f);
  return f
 }
-function storeArea(){
+function areaSnapshot(){
  // Store gameplay state only. Geometry and collision are rebuilt from
  // the same site plan and the saved doors are applied to the new grid.
- const entry=levels[area]={
+ return {
   roster,doors:doors.map(({x,z,open,lock,bar,hp})=>({x,z,open,lock,bar,hp})),
   glass:Object.fromEntries(houses.flatMap(h=>h.windows.filter(g=>g.broken).map(g=>[g.key,g.broken]))),
   cont:cont.map(({h,...c})=>({...c,home:h?.i})),ground,decals,
@@ -8646,8 +8559,8 @@ function storeArea(){
   knives:G.knives,flights:G.flights.some(q=>q.loan)?G.flights.filter(q=>!q.loan):G.flights,
   drill:[trainer.hits,trainer.parries]
  };
- return entry
 }
+function storeArea(){return levels[area]=areaSnapshot()}
 // A changed wall, ditch or building can cover an old save. Keep each
 // object in its neighbourhood and choose a clear cell with room to stand.
 function clearLanding(o){
@@ -8927,7 +8840,7 @@ function hearCountry(){
  const t=AC.currentTime;nextAir=t+.161;
  const a=ambienceState=soundAt(P.x,P.z);
  const open=a.below?0:a.inside?.151:1;
- const calm=commentBox.open||chart||shop||P.inspect||mode!=='play'?.39:1;
+ const calm=chart||shop||P.inspect||mode!=='play'?.39:1;
  const gust=clamp(.281+.448*skyNow().wind+.258*Math.sin(t*.317)+.224*Math.cos(t*.789)+.073*Math.sin(t*1.724),.083,1);
  const surf=.453+.314*Math.sin(t*1.337+.37*Math.sin(t))+.218*Math.sin(t*.743);
  const mist=morningHaze(),nightAir=a.night?open:0;
@@ -9001,13 +8914,12 @@ function clearKeys(){
  pendingKeys.clear();
  for(const code in K)K[code]=0
 }
-const commentBox=$('comments');
 // The world is always seen from the player's eyes. Maps, the editing
 // table and the fitting room have their own projections and inputs.
 const fp={yaw:0,pitch:-.09,dx:0,dy:0,mx:0,my:0,captured:false,request:false,
  fallback:false,release:false,resume:false,turn:0,nod:0,view:null};
 const firstPerson=()=>!studio&&!studioFrame&&!chart&&!P.inspect?.preview;
-const fieldInput=()=>!commentBox.open&&mode==='play'&&!choosing&&!studio&&!studioFrame&&!P.inspect&&!shop&&!chart&&!G.sleep&&
+const fieldInput=()=>mode==='play'&&!choosing&&!studio&&!studioFrame&&!P.inspect&&!shop&&!chart&&!G.sleep&&
  !P.row&&(!meet||meet.phase==='ready'||meet.phase==='live'||meet.phase==='point');
 const fieldAngle=()=>fp.yaw+Math.PI;
 function resetGaze(){
@@ -9653,7 +9565,6 @@ function listsLead(){
   'Find Edmund at the pennants south of the cottage. Win three touches against '+rivals[wins].name+'. '+wins+' of '+rivals.length+' beaten.'
 }
 function interruptPlay(){
- if(commentBox.open)return;
  if(!meet){setMode('pause');return}
  if(['live','ready','point'].includes(meet.phase))pauseBout()
 }
@@ -15075,9 +14986,7 @@ function beginFinish(){
  }
  gl.bindTexture(gl.TEXTURE_2D,null)
 }
-let lastImageSpan=0;
 function finishImage(span){
- lastImageSpan=span;
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
  const {p,u}=finishProgram;gl.useProgram(p);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,finishColor);gl.uniform1i(u('frame'),0);
@@ -15089,7 +14998,6 @@ function finishImage(span){
  gl.enable(gl.DEPTH_TEST)
 }
 function render(){
- if(commentBox.open)return;
  syncPointer();
  if(!fieldInput())html('gaze','');
  if(studioFrame)return;
@@ -16744,23 +16652,29 @@ function readSlots(){
  manualSave=getSave('manual');
  newest=!manualSave||auto&&auto.stamp>manualSave.stamp?auto:manualSave
 }
+function campaignData(slot,stamp,areas){
+ const hero={};
+ for(const k of ['x','y','z','yaw','hp','st','armor','shield','R','L','B','belt','sel','sack','cloak','lit','crouch','drawn','archery','arrows','arms','look','riding'])hero[k]=P[k];
+ const {result,flights,knives,stop,cause,over,...state}=G;
+ const data={v:1,stamp,slot,area,hero,state,levels:areas,angle:fieldAngle(),zoom:1,gaze:{yaw:fp.yaw,pitch:fp.pitch}};
+ if(draft)data.revision=draft.revision;
+ return data
+}
+function encodeSave(data){
+ const ids=new Map();
+ return JSON.stringify(data,(k,v)=>{
+  if(v?.k!=='throwers')return v;
+  if(!ids.has(v))ids.set(v,ids.size+1);
+  return {...v,ref:ids.get(v)}
+ })
+}
 function saveGame(manual=false){
  if(studio)return false;
  if(meet||P.climb||!['play','pause'].includes(mode)||P.hp<=0||G.sleep)return false;
  if(!manual&&(P.chan||P.hp<32||P.dodge||P.throwing||P.sw||P.stag>0||E.some(e=>hyp(e.x-P.x,e.z-P.z)<6.4&&e.st==='fight')))return false;
- const hero={};
- for(const k of ['x','y','z','yaw','hp','st','armor','shield','R','L','B','belt','sel','sack','cloak','lit','crouch','drawn','archery','arrows','arms','look','riding'])hero[k]=P[k];
- const {result,flights,knives,stop,cause,over,...state}=G;
  storeArea();
  try{
-  const slot=manual?'manual':'auto',data={v:1,stamp:Date.now(),slot,area,hero,state,levels,angle:fieldAngle(),zoom:1,gaze:{yaw:fp.yaw,pitch:fp.pitch}};
-  if(draft)data.revision=draft.revision;
-  const ids=new Map();
-  const out=JSON.stringify(data,(k,v)=>{
-   if(v?.k!=='throwers')return v;
-   if(!ids.has(v))ids.set(v,ids.size+1);
-   return {...v,ref:ids.get(v)}
-  });
+  const slot=manual?'manual':'auto',out=encodeSave(campaignData(slot,Date.now(),levels));
   localStorage.setItem(SAVE_ID+slot,out);
   lastSave=G.time;
   if(manual){readSlots();saveNotice='Saved in this browser.'}
@@ -16873,7 +16787,7 @@ function controls(){
    ...pad?[]:[['P','Free or recapture the mouse']],
    [pad?k.right:'Middle click / 4','Level your gaze'],
    ...pad?[[k.start,'Pause the game'],['LB + Start','Choose map or journal']]:
-     [['1','Health and current lead'],['F8','Hide or show the interface'],['Ctrl+1 / F9','Comment with a screenshot']]
+     [['1','Health and current lead'],['F8','Hide or show the interface']]
   ]]
  ];
  const block=pages.map(([title,pairs])=>'<section><h2>'+title+'</h2><dl>'+pairs.map(([a,b])=>
@@ -16890,7 +16804,6 @@ let menuKey='',helpOpen=false;
 $('menu').addEventListener('click',e=>{
  const btn=e.target.closest('button');
  if(!btn)return;
- if(btn.hasAttribute('data-comments'))return openComments(true);
  if(btn.dataset.prefs)return togglePrefs(true);
  if(btn.dataset.save)return menuAction(btn.dataset.save);
  if(btn.classList.contains('guide')){helpOpen=!helpOpen;drawMenu()}
@@ -16911,8 +16824,7 @@ function moreMenus(paused=false){
  const shortcut=k=>paused?'<span class="key">'+k+'</span>':'';
  return '<nav class="extras"><button class="guide">'+shortcut(pad?'D-pad →':'F1')+'Controls</button>'+
   '<button data-prefs="1">'+shortcut(pad?'R3':'O')+'Display &amp; sound</button>'+
-  '<button data-editor title="F2">'+shortcut('F2')+'World editor</button>'+
-  '<button data-comments title="Capture a comment with Ctrl+1 or F9">'+shortcut('F9')+'Comments</button></nav>'
+  '<button data-editor title="F2">'+shortcut('F2')+'World editor</button></nav>'
 }
 function drawMenu(){
  const el=$('menu');
@@ -16939,7 +16851,6 @@ function drawMenu(){
 }
 function end(){if(mode!=='play')return;setMode('dead');G.over=.8}
 function tick(dt){
- if(commentBox.open)return;
  if(studioFrame)return;
  if(studio)return editorTick(dt);
  readInput(dt);
@@ -17641,328 +17552,6 @@ inkLayer.onpointerleave=()=>{
  if(studio&&!studio.drag){studio.cursor=studio.hover=null;studio.overlay=true;$('cursorRead').textContent=''}
 };
 inkLayer.onpointercancel=()=>{if(studio){studio.drag=null;studio.overlay=true}};
-
-/* ---------- playtest comments ---------- */
-// WebGL discards its default buffer after presenting. Replay the final pass
-// from its textures while the simulation, camera and particle time stay put.
-function imageBlob(canvas,type='image/png'){
- return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Image unavailable')),type,.94))
-}
-async function captureGame(fromMenu){
- const w=innerWidth,h=innerHeight,ratio=Math.min(devicePixelRatio||1,2,2048/w,1600/h);
- const frame=chartCanvas(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)));
- const g=frame.getContext('2d',{alpha:false});
- g.scale(frame.width/w,frame.height/h);
- g.fillStyle='#181711';g.fillRect(0,0,w,h);
- if(studio){studio.dirty=true;sketchStudio()}
- else if(!chart&&lastImageSpan)finishImage(lastImageSpan);
- else if(!chart)render();
- const blit=source=>{
-  const b=source.getBoundingClientRect();
-  if(b.width&&b.height)g.drawImage(source,b.x,b.y,b.width,b.height)
- };
- if(!chart)blit(cv);
- // Snapshot just the game's own UI. SVG foreignObject keeps the same fonts,
- // layout and data-URI artwork without screen sharing or a network service.
- try{
-  const layer=document.createElement('body'),style=document.createElement('style');
-  layer.className=document.body.className;
-  style.textContent=document.querySelector('head style').textContent+
-   'html,body{background:transparent!important}*{transition:none!important;animation:none!important}';
-  layer.append(style);
-  const included=new Set([...document.querySelectorAll('.itemRender')].map(el=>el.dataset.item));
-  for(const k of included)style.textContent+=stockPaint.get(k)||'';
-  layer.insertAdjacentHTML('beforeend',ornamentDefs());
-  for(const el of document.body.children){
-   if(!el.id||el===cv||el===commentBox||el.hidden||el.tagName==='IFRAME'||fromMenu&&el.id==='menu')continue;
-   const cs=getComputedStyle(el);
-   if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)===0)continue;
-   const copy=el.cloneNode(true);
-   for(const child of copy.querySelectorAll('canvas')){
-    const image=new Image();image.id=child.id;image.src=$(child.id).toDataURL();
-    image.style.cssText=child.style.cssText;child.replaceWith(image)
-   }
-   for(const child of copy.querySelectorAll('input,select,textarea')){
-    if(child.type==='file'){child.removeAttribute('value');continue}
-    const live=$(child.id);if(!live)continue;
-    if(child.tagName==='SELECT')child.options[live.selectedIndex]?.setAttribute('selected','');
-    else child.setAttribute('value',live.value)
-   }
-   layer.append(copy)
-  }
-  const body=new XMLSerializer().serializeToString(layer);
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject width="100%" height="100%">'+body+'</foreignObject></svg>';
-  const image=new Image();
-  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-  await image.decode();
-  // Some engines restrict foreignObject readback. Keep the game image
-  // usable even there, and include the map or editing canvas separately.
-  const test=chartCanvas(1).getContext('2d');
-  test.drawImage(image,0,0,1,1);test.getImageData(0,0,1,1);
-  g.drawImage(image,0,0,w,h)
- }catch{
-  if(chart)blit(mapCanvas);
-  if(studio)blit(inkLayer)
- }
- return imageBlob(frame,'image/jpeg')
-}
-function commentContext(){
- const view=studio?'World editor':chart?$('chartTitle').textContent:P.inspect?'Inventory':shop?'Trade':
-  choosing?'Settings':mode==='title'?'Title screen':mode==='dead'?'Journey ended':'First person';
- const x=studio?.x??P.x,z=studio?.z??P.z;
- return {at:Date.now(),place:district[area]||area,view:view+(P.riding?' · Mounted':''),
-  day:G.day,time:hourName(),sky:below?'Underground':skyNow().name,x:+x.toFixed(1),z:+z.toFixed(1),text:'',pin:null}
-}
-function commentDetails(c){
- return c.view+'  ·  Day '+c.day+', '+c.time.toLowerCase()+(c.sky?'  ·  '+c.sky:'')+'  ·  '+c.x+', '+c.z
-}
-// Keep image blobs separate from campaign slots and localStorage quotas.
-// Wait for transaction commit before showing success or closing the editor.
-function commentStore(action,record){
- return new Promise((resolve,reject)=>{
-  const open=indexedDB.open('martinmas-comments',1);
-  open.onupgradeneeded=()=>open.result.createObjectStore('comments',{keyPath:'id',autoIncrement:true});
-  open.onerror=()=>reject(open.error);
-  open.onsuccess=()=>{
-   const db=open.result;
-   try{
-    const tx=db.transaction('comments',action==='getAll'?'readonly':'readwrite');
-    const request=tx.objectStore('comments')[action](record);
-    tx.oncomplete=()=>resolve(request.result);
-    tx.onabort=()=>reject(tx.error)
-   }catch(e){reject(e)}
-   finally{db.close()}
-  }
- })
-}
-// Bake the mark and the text into one shareable PNG, leaving the original
-// screenshot untouched so a saved comment can be revised later.
-async function commentPNG(item){
- const c={...item,text:item.text.trim()};
- const photo=await createImageBitmap(c.image);
- const w=Math.max(880,photo.width),h=Math.round(photo.height*w/photo.width);
- const font=Math.round(Math.max(18,w/66)),pad=Math.round(w*.027),small=Math.round(font*.76);
- const body=font+'px system-ui, sans-serif',meta='bold '+small+'px system-ui, sans-serif';
- const canvas=chartCanvas(w,1),g=canvas.getContext('2d'),lines=[];
- function wrap(text,font){
-  g.font=font;
-  const out=[];
-  for(const para of text.split(/\n+/)){
-   let line='';
-   for(const word of para.trim().split(/\s+/)){
-    const next=line?line+' '+word:word;
-    if(g.measureText(next).width<=w-2*pad){line=next;continue}
-    if(line)out.push(line);line='';
-    for(const char of word){
-     if(g.measureText(line+char).width>w-2*pad){out.push(line);line=''}
-     line+=char
-    }
-   }
-   if(line)out.push(line)
-  }
-  return out
- }
- if(c.text)lines.push(...wrap(c.text,body));
- const info=wrap('MARTINMAS   /   '+c.place+'   ·   '+commentDetails(c),meta);
- const step=Math.ceil(font*1.42),row=Math.ceil(small*1.45);
- canvas.height=h+pad*2+row*info.length+(lines.length?step*lines.length+font*.5:0);
- g.fillStyle='#1a1715';g.fillRect(0,0,w,canvas.height);g.drawImage(photo,0,0,w,h);photo.close();
- if(c.pin){
-  g.beginPath();g.arc(c.pin.x*w,c.pin.y*h,.035*w,0,TAU);
-  g.lineWidth=.009*w;g.strokeStyle='#331a0a';g.stroke();
-  g.lineWidth=.005*w;g.strokeStyle='#ffcb49';g.stroke()
- }
- g.fillStyle='#dfb774';g.fillRect(0,h,w,3);g.textBaseline='top';g.font=meta;
- let y=h+pad;
- for(const line of info){g.fillText(line,pad,y);y+=row}
- y+=font*.5;g.font=body;g.fillStyle='#fff1db';
- for(const line of lines){g.fillText(line,pad,y);y+=step}
- return imageBlob(canvas)
-}
-let notes=null;
-const noteText=$('noteText'),noteStatus=s=>{$('noteStatus').textContent=s};
-function markNote(pin){
- notes.current.pin=pin;
- $('notePin').hidden=$('noteClear').hidden=!pin;
- if(pin){
-  $('notePin').style.left=100*pin.x+'%';$('notePin').style.top=100*pin.y+'%'
- }
- $('noteTip').textContent=pin?'Click again to move the mark.':'Click the image to mark a spot.'
-}
-function updateNoteButtons(){
- const ready=!!notes.current?.image&&!notes.busy;
- $('noteSave').disabled=!ready||!noteText.value.trim();
- $('noteFrame').disabled=$('noteDownload').disabled=!ready;
- $('noteCopy').hidden=!navigator.clipboard?.write||!window.ClipboardItem;
- $('noteCopy').disabled=!ready;
- $('noteBrowse').disabled=$('noteDelete').disabled=notes.busy;
- noteText.readOnly=notes.busy;
- $('noteDelete').textContent=notes.removing?'Confirm deletion':'Delete comment'
-}
-function showComment(item){
- $('noteBook').hidden=$('noteNew').hidden=true;
- $('noteBrowse').hidden=$('noteEdit').hidden=false;
- $('noteTitle').textContent=item.id?'Saved comment':'New comment';
- $('noteSave').textContent=item.id?'Save changes':'Save comment';
- $('noteDelete').hidden=!item.id;
- $('noteContext').textContent=item.place;
- $('noteDetails').textContent=commentDetails(item);
- notes.current=item;notes.removing=false;
- noteText.value=item.text;markNote(item.pin);
- showNotePicture(item);
- noteText.focus({preventScroll:true})
-}
-function showNotePicture(item){
- $('noteImage').hidden=!item.image;
- if(item.image)$('noteImage').src=noteURL(item);
- updateNoteButtons();
- noteStatus(item.image?'Ctrl+Enter saves in this browser. Copy or download to share your note and screenshot.':'Capturing screenshot…')
-}
-function noteURL(item){
- if(!notes.urls.has(item))notes.urls.set(item,URL.createObjectURL(item.image));
- return notes.urls.get(item)
-}
-async function newComment(){
- const s=notes;
- if(s.draft)return showComment(s.draft);
- const draft=s.draft=commentContext();
- const picture=captureGame(s.fromMenu);
- showComment(draft);
- try{
-  draft.image=await picture;
-  if(notes===s&&s.current===draft)showNotePicture(draft)
- }catch{
-  if(notes===s&&s.current===draft)noteStatus('The screenshot could not be captured. Close and try again.')
- }
-}
-async function browseComments(){
- const s=notes,book=$('noteBook');
- const page=++s.page;
- s.current=null;
- for(const url of s.urls.values())URL.revokeObjectURL(url);
- s.urls.clear();$('noteImage').removeAttribute('src');
- $('noteEdit').hidden=$('noteBrowse').hidden=$('noteDelete').hidden=true;
- book.hidden=$('noteNew').hidden=false;
- $('noteNew').textContent=s.draft?'Back to draft':'New comment';
- $('noteTitle').textContent='Saved comments';
- $('noteNew').focus();book.replaceChildren();noteStatus('Reading comments…');
- try{
-  const records=await commentStore('getAll');
-  if(notes!==s||s.current||page!==s.page)return;
-  if(!records.length){
-   const tip=document.createElement('p');tip.textContent='Press Ctrl+1 or F9 in the game to take a screenshot and add a comment.';
-   book.append(tip)
-  }
-  for(const item of records.reverse()){
-   const row=document.createElement('button'),thumb=new Image(),label=document.createElement('div');
-   const info=document.createElement('small'),text=document.createElement('span');
-   row.className='noteRow';thumb.src=noteURL(item);thumb.alt='';thumb.loading='lazy';
-   info.textContent=item.place+' · '+item.view+' · '+new Date(item.at).toLocaleString();
-   text.textContent=item.text;
-   label.append(info,text);row.append(thumb,label);book.append(row);
-   row.onclick=()=>showComment(item)
-  }
-  noteStatus('Comments stay in this browser. Open one to edit it or share an image.')
- }catch{
-  if(notes===s&&!s.current&&page===s.page)noteStatus('Local storage is unavailable. You can still copy or download a new comment.')
- }
-}
-async function saveComment(remove=false){
- const s=notes,c=s?.current;
- if(!c||s.busy||!c.image||(!remove&&!c.text.trim()))return;
- if(remove&&!s.removing){
-  s.removing=true;updateNoteButtons();noteStatus('Delete this comment and its screenshot? Click Confirm deletion to continue.');return
- }
- s.busy=true;updateNoteButtons();
- noteStatus(remove?'Deleting…':'Saving…');
- try{
-  await commentStore(remove?'delete':'put',remove?c.id:{...c,text:c.text.trim()});
-  s.busy=false;updateNoteButtons();
-  if(c.id||s.fromMenu){if(!c.id)s.draft=null;browseComments()}
-  else{closeComments();toast('Comment saved in this browser.',2.2)}
- }catch{
-  s.busy=false;updateNoteButtons();
-  noteStatus(remove?'Could not delete this comment.':'Could not save in this browser. Copy or download the image to keep your comment.')
- }
-}
-async function shareComment(copy){
- const s=notes,c=s.current;
- if(!c?.image||s.busy)return;
- s.removing=false;updateNoteButtons();
- try{
-  if(copy){
-   await navigator.clipboard.write([new ClipboardItem({'image/png':commentPNG(c)})])
-  }else{
-   const png=await commentPNG(c),link=document.createElement('a');
-   link.href=URL.createObjectURL(png);
-   link.download='martinmas-'+new Date(c.at).toISOString().replace(/[:.]/g,'-')+'.png';
-   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
-  }
-  if(notes===s&&s.current===c)noteStatus(copy?'Copied. Paste the image into your message.':'PNG ready. It includes your mark and comment.')
- }catch{
-  if(notes===s&&s.current===c)noteStatus(copy?'Could not copy to the clipboard. Try Download PNG.':'Could not prepare the PNG. Please try again.')
- }
-}
-function openComments(fromMenu=false){
- if(notes||studioFrame)return;
- notes={fromMenu,restore:fp.captured||fp.request,urls:new Map(),page:0,busy:false};
- if(!fromMenu)newComment();
- freePointer();
- clearKeys();
- I.pre=I.now={};I.t={};Mo.b={};Mo.attack=Mo.raise=Mo.moved=false;
- if(studio){studio.keys={};studio.drag=null;studio.overlay=true}
- if(P.inspect?.drag){
-  P.inspect.drag=P.inspect.target=null;P.inspect.signature='';
-  const ghost=$('outfit').querySelector('.ghost');if(ghost)ghost.hidden=true
- }
- atlasDrag=null;
- commentBox.showModal();
- if(fromMenu)browseComments();else noteText.focus()
-}
-function closeComments(){
- if(!notes||notes.busy)return;
- const {restore,urls}=notes;
- notes=null;commentBox.close();
- $('noteBook').replaceChildren();$('noteImage').removeAttribute('src');noteText.value='';
- for(const url of urls.values())URL.revokeObjectURL(url);
- // Do not interpret releasing the mouse in the dialog as loosing an arrow.
- if(P.nock&&!P.nock.release)P.nock=null;
- P.queueShot=false;aUsed=1;
- if(restore)takePointer()
-}
-$('noteExit').onclick=closeComments;
-$('noteBrowse').onclick=browseComments;
-$('noteNew').onclick=newComment;
-$('noteSave').onclick=()=>saveComment();
-$('noteDelete').onclick=()=>saveComment(true);
-$('noteCopy').onclick=()=>shareComment(true);
-$('noteDownload').onclick=()=>shareComment(false);
-$('noteClear').onclick=()=>{markNote(null);noteText.focus()};
-$('noteFrame').onclick=e=>{
- const b=$('noteImage').getBoundingClientRect();
- markNote(e.detail?{x:clamp((e.clientX-b.x)/b.width,0,1),y:clamp((e.clientY-b.y)/b.height,0,1)}:{x:.5,y:.5});
- noteText.focus()
-};
-noteText.oninput=()=>{
- notes.current.text=noteText.value;notes.removing=false;updateNoteButtons()
-};
-commentBox.oncancel=e=>{e.preventDefault();closeComments()};
-for(const type of ['mousedown','mouseup','mousemove','wheel','contextmenu','keyup'])
- commentBox.addEventListener(type,e=>e.stopPropagation());
-addEventListener('keydown',e=>{
- const ctrl=e.ctrlKey||e.metaKey;
- const capture=!e.altKey&&!e.shiftKey&&(e.code==='F9'||ctrl&&(e.code==='Digit1'||e.code==='Numpad1'||e.key==='1'));
- if(capture){
-  e.stopImmediatePropagation();e.preventDefault();
-  if(!e.repeat)openComments();
-  return
- }
- if(!commentBox.open)return;
- e.stopImmediatePropagation();
- if(e.isComposing)return;
- if(e.key==='Escape'){e.preventDefault();if(!e.repeat)closeComments()}
- else if(ctrl&&e.key==='Enter'){e.preventDefault();if(!e.repeat)saveComment()}
-},true);
 
 function editKey(e){
  if(e.code==='F2'){
