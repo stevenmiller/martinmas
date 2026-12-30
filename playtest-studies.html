@@ -882,7 +882,7 @@ body.study-frame>:not(#studies):not(#c){display:none!important}
 // the game's own frozen canvases and overlay, then download a local archive.
 (() => {
   'use strict';
-  const build = window.martinmasBrowserTest = {"buildId":"cf4d74879782","version":"0.1.0"};
+  const build = window.martinmasBrowserTest = {"buildId":"0225b9f88e8e","version":"0.1.0"};
   const encode = new TextEncoder();
 
   // Use the browser's layout engine for text, masks and inventory images.
@@ -16380,13 +16380,13 @@ function handRig(view){
  const holding=!!P.R&&draw>.013;
  const fist=!P.R;
  const arming=kind==='sword'||kind==='falchion'||kind==='thorn';
- // Let the point settle below the line of sight. The elbow rests outside
- // the body and the sword follows a step slightly later than the shoulder.
+ // Keep the elbow tucked and the grip low beside the ribs. The point
+ // rides upright at the edge of the view until the arm extends to strike.
  const ready=staff?kind==='bill'?[.317,-.182,.245,-.492,.374,.063]:[.389,-.175,.234,-.128,.162,.021]:
   kind==='longsword'?[.55,-.164,.106,.154,.676,.32]:
   kind==='mace'||kind==='axe'||kind==='cudgel'?[.481,-.196,.265,.027,.878,.601]:
   fist?[.389,-.145,.246,0,1,0]:kind==='knife'?[.452,-.142,.232,-.22,.425,.581]:
-  [.466,-.209,.336,.085,.516,.785];
+  [.389,-.203,.303,.485,.818,.714];
  if(arming){
   const weight=settings.bob*.01,step=P.walk-.631;
   const stride=weight*walk,breath=weight*Math.sin(t*2.43-.625);
@@ -16397,7 +16397,7 @@ function handRig(view){
   ready[5]+=.038*stride*Math.cos(step+.36);
  }
  let sword=mix(ready,staff?[.381,-.174,.232,-.88,.372,.46]:
-  shield?(arming?[.437,-.177,.336,.164,.842,.638]:[.452,-.164,.31,.118,.919,.398]):
+  shield?(arming?[.437,-.165,.315,.172,.868,.638]:[.452,-.164,.31,.118,.919,.398]):
   [.402,-.104,.267,-.933,.475,.33],guard);
  if(parry){
   // Put the forte in front of the upper rim on a cross-body parry.

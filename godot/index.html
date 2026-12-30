@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111d20">
+<meta name="description" content="Enter Briar Vale in first person. Practice parries, defend the bridge or arrange your own cottage. A standalone Godot playtest of Martinmas.">
+<title>Martinmas · River Mist</title>
+<link rel="license" href="notices.txt">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23132325' stroke='%23daba7a' stroke-width='2' d='M5 4h38v23q-2 12-19 18Q7 39 5 27Z'/%3E%3Cpath stroke='%23e7cd92' stroke-width='3' fill='none' d='M12 29V14l12 15 12-15v15M9 33h30'/%3E%3C/svg%3E">
+
+<style>
+*{box-sizing:border-box}html,body,#canvas{width:100%;height:100%;margin:0;padding:0;display:block;overflow:hidden}
+body{background:#101c1e;color:#f2e8cf;font-family:Georgia,serif}#canvas{outline:none;touch-action:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 41%,#304744 0%,#18292a 49%,#101a1c 85%);transition:opacity .34s;user-select:none}
+#loading::after{content:"";position:absolute;inset:17px;border:1px solid #c5a46739;pointer-events:none}
+#loading.hide{opacity:0;pointer-events:none}.gate{text-align:center;width:min(490px,82vw);padding:24px 0}
+.mark{color:#e1c184;width:88px;margin:0 auto 18px;display:block}
+small{display:block;font:500 12px/1.4 system-ui,sans-serif;color:#e2cb9d;letter-spacing:.32em}
+h1{font-size:clamp(50px,8vw,85px);font-weight:400;line-height:1.1;margin:14px 0 8px;letter-spacing:-.045em}
+h2{color:#d2b477;font-weight:400;margin:0 0 45px;font-size:26px}
+.bar{position:relative;margin:0 auto 20px;width:75%;height:3px;background:#091112;outline:1px solid #d2b47745;outline-offset:3px}
+#gold{height:100%;width:2%;background:#dfbb7e;transition:width .24s}.bar::after{content:"";position:absolute;inset:-4px 0;background:linear-gradient(110deg,transparent 34%,#f2e0b074 48%,transparent 63%);background-size:200% 100%;animation:travel 2.8s linear infinite}
+@keyframes travel{from{background-position:180% 0}to{background-position:-80% 0}}
+#status{font:15px/1.5 system-ui,sans-serif;margin:0 0 12px;color:#dfd9c5}
+#tip{margin:0;min-height:36px;color:#b7c1b4;font-size:16px}
+#retry{font:16px Georgia,serif;background:#28362d;border:1px solid #c1a370;color:#f9eacc;padding:10px 26px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.bar::after{animation:none}#loading{transition:none}}
+@media(max-height:490px){.mark,#tip{display:none}h2{margin-bottom:28px}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Martinmas first-person playtest">This game requires WebGL 2.</canvas>
+<div id="loading">
+<div class="gate">
+<svg class="mark" viewBox="0 0 96 102" aria-hidden="true" fill="none" stroke="currentColor">
+<path stroke-width="1.5" d="M11 13Q30 14 48 5q18 9 37 8v39Q84 78 48 96 12 78 11 52Z"/>
+<path d="M16 18q18 0 32-8 14 8 32 8v34Q77 76 48 90 19 76 16 52Z" opacity=".6"/>
+<path stroke-width="3" d="M29 58V30l19 27 19-27v28"/>
+<path d="m48 20 4 5-4 15-4-15Z" fill="currentColor"/>
+<path stroke-width="1.7" d="M23 63q7 4 13 0t12 0 12 0 13 0M27 69q5 3 10 0t11 0 11 0 10 0M33 76q3-3 9-1t12 0 9 1"/>
+</svg>
+<small>BRIAR VALE &nbsp; / &nbsp; 1348</small>
+<h1>Martinmas</h1><h2>River Mist</h2>
+<div class="bar"><div id="gold"></div></div>
+<p id="status" role="status">Loading the valley…</p><p id="tip">The first visit takes a little longer.</p>
+<button id="retry" hidden type="button">Reload</button>
+</div>
+</div>
+<script src="index.js"></script>
+<script>
+'use strict';
+const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":12351636,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const byId=id=>document.getElementById(id);
+const statusLine=byId('status'),bar=byId('gold'),canvas=byId('canvas');
+let complete=false;
+const fail=err=>{
+ if (complete) return;
+ statusLine.textContent='Could not open Briar Vale';
+ byId('tip').textContent=String(err?.message||err||'Try reloading the page.');
+ byId('retry').hidden=false;
+};
+byId('retry').onclick=()=>location.reload();
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{
+ if(e.key==='F1'||e.key==='F5'&&!e.ctrlKey||e.key==='F9'||e.key==='Tab')e.preventDefault();
+},true);
+window.martinmasReady=()=>{
+ if(complete)return;
+ complete=true;
+ bar.style.width='100%';
+ statusLine.textContent='Entering Briar Vale…';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const curtain=byId('loading');
+  curtain.classList.add('hide');
+  canvas.focus({preventScroll:true});
+  setTimeout(()=>curtain.remove(),410);
+ }));
+};
+try{
+ const missing=Engine.getMissingFeatures({threads:false});
+ if(missing.length)throw new Error('This browser needs '+missing.join(', ')+'. Try a desktop browser with graphics acceleration.');
+ const engine=new Engine(config);
+ engine.startGame({canvas, onProgress(current,total){
+  if(complete||!total)return;
+  const n=Math.min(100,Math.floor(current*100/total));
+  bar.style.width=(2+.86*n)+'%';
+  statusLine.textContent=n<100?'Loading the valley    '+n+'%':'Preparing the village and its lighting…';
+  if(n===100)byId('tip').textContent='Choose Practice yard for a safe parry drill.';
+ }}).catch(fail);
+}catch(error){fail(error)}
+</script>
+</body>
+</html>
+
