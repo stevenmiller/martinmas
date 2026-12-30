@@ -230,9 +230,13 @@ body.inspecting #outfit{display:flex;position:fixed;inset:0;user-select:none;tou
  #outfit.design .wardrobe{display:none}
 }
 #menu .saves{display:flex;align-items:stretch;gap:8px;flex-direction:column;max-width:500px}
-#menu .saves button{display:block;max-width:60ch;text-align:left;border-left:2px solid #aa874b;padding:6px 14px;background:linear-gradient(90deg,#402c1c80,transparent);color:#f6dca8}
-#menu .saves button:hover,#menu .saves button:focus-visible{color:white;background-color:#7e61374d}
-#menu .saves small{display:block;margin:3px 0 0 2.7em;color:#d8c4a6}
+#menu .saves button{display:block;max-width:60ch;text-align:left;padding:6px 0}
+#menu .saves button:is(:hover,:focus-visible){color:white;background:linear-gradient(90deg,#d180353a,transparent)}
+#menu .saves small{display:block;margin:3px 0 0 32px;color:#d8c4a6}
+#menu:not(.reading) button .key{font-size:14px;box-shadow:none;border:0;background:none;color:#c9a370}
+#menu:not(.reading) .seal{vertical-align:middle;--emblem:22px;margin-right:7px}
+#menu.paused .extras .seal{margin-right:0}
+#menu :is(.extras,.saves) button:is(:hover,:focus-visible) .seal{filter:brightness(1.3)}
 #menu .saveStatus,#menu .latest{color:#d7c8b2;font:normal 15px/1.35 Georgia;margin-bottom:8px}
 #menu .latest{margin:-9px 0 16px 29px;color:#f8dda9}
 #autosaved{position:fixed;bottom:18px;right:22px;pointer-events:none;opacity:0;background:#150e0dc9;border-bottom:1px solid #ca9d4d;padding:4px 10px;color:#e7cd9f;font:small-caps 16px/1.5 Georgia}
@@ -690,6 +694,33 @@ body.inspecting #outfit.folio,#outfit.folio.stuck{
  display:block;position:fixed;inset:0;user-select:none;touch-action:none;background:#0f0b081f;z-index:6}
 #outfit.folio.stuck{pointer-events:none;background:none;z-index:1}
 #outfit.folio.stuck *{pointer-events:none!important}
+/* Brass emblems */
+.seal{display:inline-block;pointer-events:none;width:var(--emblem,24px);aspect-ratio:1;flex:none;background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTUyIiBoZWlnaHQ9IjQ4IiB2aWV3Qm94PSIwIDAgNTc2IDI0Ij4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJicmFzcyIgeDE9IjAiIHkxPSIwIiB4Mj0iLjMiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjZmZmMWJlIi8+PHN0b3Agb2Zmc2V0PSIuNDgiIHN0b3AtY29sb3I9IiNlMGI4NzYiLz48c3RvcCBvZmZzZXQ9Ii44NSIgc3RvcC1jb2xvcj0iI2I5ODQ0MiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Y2ZDQ5MyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTIgMTJMNCAxMFE0IDMgMTEgMkwxMiAxTDEzIDJRMjAgMyAyMCAxMEwyMiAxMkwxOSAxNEwxOSAyMEwxNCAyM1YxNUgxMFYyM0w1IDIwVjE0WiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQ0MjQwZiIgc3Ryb2tlLXdpZHRoPSIxLjMiIGQ9Ik00IDExUTEyIDkgMjAgMTFNMTIgMlYxME01IDEzTDEwIDE0TTE5IDEzTDE0IDE0TTcgMTZWMTlNMTcgMTZWMTkiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYwYWQiIHN0cm9rZS13aWR0aD0iMS4xIiBkPSJNNiA5UTcgNSAxMCA0Ii8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNCAwKSI+PHBhdGggZmlsbD0idXJsKCNicmFzcykiIHN0cm9rZT0iIzI0MTIwOCIgc3Ryb2tlLXdpZHRoPSIuNjUiIGQ9Ik05IDVWMkgxNVY1UTIwIDUgMjAgOVYxMkwyMiAxM1YyMEwxOSAyMUg1TDIgMjBWMTNMNCAxMlY4UTQgNSA5IDVaIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDQyNDBmIiBzdHJva2Utd2lkdGg9IjEuMyIgZD0iTTkgNUgxNU00IDEwTDkgMTNIMTVMMjAgMTBNNSAxMlYyME0xOSAxMlYyME04IDE2SDE2VjIwTTExIDEyVjE0SDEzVjEyIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGFkIiBzdHJva2Utd2lkdGg9IjEuMSIgZD0iTTYgOVY3SDE3TTkgMThIMTQiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ4IDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTEyIDFMMTUgNUwxMyA2VjE4TDE5IDIxVjIySDVWMjFMMTEgMThWNkw5IDVaTTEgNkwxMiA0TDIzIDZWOEwxMiA3TDEgOFpNMCAxNEgxMFE1IDIyIDAgMTRNMTQgMTRIMjRRMTkgMjIgMTQgMTQiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYwYWQiIHN0cm9rZS13aWR0aD0iMS4xIiBkPSJNMSAxNEw1IDdMOSAxNE0xNSAxNEwxOSA3TDIzIDE0TTEyIDRWMTgiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDcyIDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTIgNUw4IDJMMTYgNUwyMiAyVjE5TDE2IDIyTDggMTlMMiAyMloiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNOCAyVjE5TTE2IDVWMjJNNCAxNkw2IDEzTDEwIDE0TDEzIDlMMTggMTFNMTggNkwyMSAxME0yMSA2TDE4IDEwIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGFkIiBzdHJva2Utd2lkdGg9IjEuMSIgZD0iTTQgN0w2IDZNMTAgNUwxNCA3Ii8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NiAwKSI+PHBhdGggZmlsbD0idXJsKCNicmFzcykiIHN0cm9rZT0iIzI0MTIwOCIgc3Ryb2tlLXdpZHRoPSIuNjUiIGQ9Ik0xIDVMMyAzUTggMiAxMiA1UTE2IDIgMjEgM0wyMyA1VjIwUTE4IDE4IDEyIDIyUTcgMTggMSAyMFoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNMTIgNVYyMU0zIDRWMTdRNyAxNiAxMSAxOU0yMSA0VjE3UTE3IDE2IDEzIDE5TTUgN0w5IDhNNSAxMEw5IDExTTUgMTNMOSAxNE0xNSA4TDE5IDdNMTUgMTFMMTkgMTBNMTUgMTRMMTkgMTMiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYwYWQiIHN0cm9rZS13aWR0aD0iMS4xIiBkPSJNNCA0TDEwIDZNMTQgNkwyMCA0Ii8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjAgMCkiPjxwYXRoIGZpbGw9InVybCgjYnJhc3MpIiBzdHJva2U9IiMyNDEyMDgiIHN0cm9rZS13aWR0aD0iLjY1IiBkPSJNMTIgMUwxNyA2TDEyIDExTDcgNlpNNiA3TDExIDEyTDYgMTdMMSAxMlpNMTggN0wyMyAxMkwxOCAxN0wxMyAxMlpNMTIgMTNMMTcgMThMMTIgMjNMNyAxOFoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNMTIgNVY3TTYgMTFWMTNNMTggMTFWMTNNMTIgMTdWMTkiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYwYWQiIHN0cm9rZS13aWR0aD0iMS4xIiBkPSJNOSA2TDEyIDNNMyAxMkw2IDlNMTUgMTJMMTggOU05IDE4TDEyIDE1Ii8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNDQgMCkiPjxwYXRoIGZpbGw9InVybCgjYnJhc3MpIiBzdHJva2U9IiMyNDEyMDgiIHN0cm9rZS13aWR0aD0iLjY1IiBkPSJNMiAxTDcgM0wxOCAxNUwyMSAxM0wyMiAxNUwxOSAxOEwyMyAyMUwyMSAyM0wxNyAxOUwxNCAyMkwxMiAyMEwxNSAxN0wzIDZaTTIyIDFMMjEgNkw5IDE3TDEyIDIwTDEwIDIyTDcgMTlMMyAyM0wxIDIxTDUgMTdMMiAxNEw0IDEyTDcgMTVMMTcgM1oiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNMyAyTDEyIDExTDIwIDNNOSAxMkwxNSAxOE0xNSAxN0wxOSAxNE01IDE1TDkgMTkiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYwYWQiIHN0cm9rZS13aWR0aD0iMS4xIiBkPSJNMTkgM0w4IDE1TTQgNUw5IDEwIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNjggMCkiPjxwYXRoIGZpbGw9InVybCgjYnJhc3MpIiBzdHJva2U9IiMyNDEyMDgiIHN0cm9rZS13aWR0aD0iLjY1IiBkPSJNOCAyUTEyIDYgMTYgMkwyMSA0TDIzIDExTDE5IDEzTDE3IDlMMTggMjFRMTIgMjMgNiAyMUw3IDlMNSAxM0wxIDExTDMgNFoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNOCAzTDEyIDhMMTYgM00xMiA4VjIxTTcgMTRIMTdNNyAxNkgxN003IDZMNCAxMU0xNyA2TDIwIDExIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGFkIiBzdHJva2Utd2lkdGg9IjEuMSIgZD0iTTQgNUw3IDRNOSA5VjEzTTE0IDlWMTMiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE5MiAwKSI+PHBhdGggZmlsbD0idXJsKCNicmFzcykiIHN0cm9rZT0iIzI0MTIwOCIgc3Ryb2tlLXdpZHRoPSIuNjUiIGQ9Ik04IDJIMTZWNUwxNCA2VjEwUTIzIDE1IDE4IDIxUTEyIDI0IDYgMjFRMSAxNSAxMCAxMFY2TDggNVoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNOSA1SDE1TTkgOEgxNU01IDE1UTEwIDEyIDE0IDE1TDE5IDE1TTEyIDE2VjIwTTEwIDE4SDE0Ii8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGFkIiBzdHJva2Utd2lkdGg9IjEuMSIgZD0iTTcgMThRNiAxNSAxMCAxMyIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjE2IDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTIgMThMMTMgOFExMiAzIDE3IDJRMjIgMSAyMyA3UTIyIDEzIDE2IDEyTDExIDE2TDEzIDE4TDExIDIwTDkgMThMNyAyMEw5IDIyTDYgMjNMMiAyMFoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNMTYgN0wxOCA1TDIwIDdMMTggOVoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYwYWQiIHN0cm9rZS13aWR0aD0iMS4xIiBkPSJNNCAxOEwxNCA5TTE1IDVMMTggMyIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjQwIDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTQgMkg3VjE2TDExIDEzTDYgMjJMMCAxM0w0IDE2Wk0xMCAzSDIzVjZIMTBaTTExIDlIMjFWMTJIMTFaTTEzIDE1SDE5VjE4SDEzWiIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjY0IDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTMgM0w2IDZBMTAgMTAgMCAxIDEgMyAxNUw2IDE0QTcgNyAwIDEgMCA5IDhMMTIgMTFIMloiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYwYWQiIHN0cm9rZS13aWR0aD0iMS4xIiBkPSJNOCA1UTE3IDAgMjEgMTAiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4OCAwKSI+PHBhdGggZmlsbD0idXJsKCNicmFzcykiIHN0cm9rZT0iIzI0MTIwOCIgc3Ryb2tlLXdpZHRoPSIuNjUiIGQ9Ik0zIDIyVjNMMTMgMUwxNyA0VjhIMTRWNUwxMCA0VjIzWk0xMiAxMUgxOFY3TDI0IDEyTDE4IDE3VjE0SDEyWiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQ0MjQwZiIgc3Ryb2tlLXdpZHRoPSIxLjMiIGQ9Ik03IDExVjEzIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGFkIiBzdHJva2Utd2lkdGg9IjEuMSIgZD0iTTQgNVYyMCIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEyIDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTEgMTJRMTIgLTQgMjMgMTJRMTIgMjggMSAxMloiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNMyAxMlExMiAxIDIxIDEyUTEyIDIzIDMgMTJaTTggMTJBNCA0IDAgMSAxIDE2IDEyQTQgNCAwIDEgMSA4IDEyIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGFkIiBzdHJva2Utd2lkdGg9IjEuMSIgZD0iTTEwIDExTDExIDEwIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMzYgMCkiPjxwYXRoIGZpbGw9InVybCgjYnJhc3MpIiBzdHJva2U9IiMyNDEyMDgiIHN0cm9rZS13aWR0aD0iLjY1IiBkPSJNMTAgMTVDMSAxMiA0IDEgMTIgMUMyMCAxIDIzIDEyIDE0IDE1TDEzIDE3TDE0IDIxTDEyIDIzTDEwIDIxTDExIDE3WiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQ0MjQwZiIgc3Ryb2tlLXdpZHRoPSIxLjMiIGQ9Ik03IDhBNSA1IDAgMSAxIDE3IDhBNSA1IDAgMSAxIDcgOE0xMCAxN0gxNCIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZjBhZCIgc3Ryb2tlLXdpZHRoPSIxLjEiIGQ9Ik05IDhMMTIgNU0xMSAxMEwxNSA2Ii8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNjAgMCkiPjxwYXRoIGZpbGw9InVybCgjYnJhc3MpIiBzdHJva2U9IiMyNDEyMDgiIHN0cm9rZS13aWR0aD0iLjY1IiBkPSJNMiAxMEw1IDlMOCAxM0w2IDVMOCA0TDExIDEwTDEwIDJMMTMgMUwxNCAxMEwxNSAzTDE4IDRMMTcgMTFMMjAgNkwyMiA4TDE5IDE2TDE2IDE5TDE3IDIyTDkgMjNMOCAxOVoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNOCAxOEwxNyAxN00xMCAxM1ExMyAxMSAxNyAxMiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZjBhZCIgc3Ryb2tlLXdpZHRoPSIxLjEiIGQ9Ik05IDIwTDE1IDE5Ii8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzODQgMCkiPjxwYXRoIGZpbGw9InVybCgjYnJhc3MpIiBzdHJva2U9IiMyNDEyMDgiIHN0cm9rZS13aWR0aD0iLjY1IiBkPSJNNiA1TDEyIDJMMTggNVYxMkwxMiAxNUw2IDEyWk0xIDE2TDUgMTRWMTdMMTIgMjBMMTkgMTdWMTRMMjMgMTZWMThMMTIgMjNMMSAxOFoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNNiA1TDEyIDhMMTggNU0xMiA4VjE1Ii8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGFkIiBzdHJva2Utd2lkdGg9IjEuMSIgZD0iTTggNUwxMiAzIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MDggMCkiPjxwYXRoIGZpbGw9InVybCgjYnJhc3MpIiBzdHJva2U9IiMyNDEyMDgiIHN0cm9rZS13aWR0aD0iLjY1IiBkPSJNMTAgMUgxNFYxMUwyMCA5TDEyIDE5TDQgOUwxMCAxMVpNMiAyMEwxMiAyMUwyMiAyMFYyM0gyWiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZjBhZCIgc3Ryb2tlLXdpZHRoPSIxLjEiIGQ9Ik0xMSAzVjEzIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MzIgMCkiPjxwYXRoIGZpbGw9InVybCgjYnJhc3MpIiBzdHJva2U9IiMyNDEyMDgiIHN0cm9rZS13aWR0aD0iLjY1IiBkPSJNMSAxMUwxMiAxTDE2IDVWM0gxOVY4TDIzIDExTDIxIDEzTDE5IDExVjIySDVWMTFMMyAxM1oiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNNSAxMUwxMiA1TDE5IDExTTEwIDIyVjE0SDE0VjIyIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGFkIiBzdHJva2Utd2lkdGg9IjEuMSIgZD0iTTcgMTdWMTMiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ1NiAwKSI+PHBhdGggZmlsbD0idXJsKCNicmFzcykiIHN0cm9rZT0iIzI0MTIwOCIgc3Ryb2tlLXdpZHRoPSIuNjUiIGQ9Ik0yIDRINVY3SDdWNEgxMFYxMUgxNFY0SDE3VjdIMTlWNEgyMlYyMkgyWiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQ0MjQwZiIgc3Ryb2tlLXdpZHRoPSIxLjMiIGQ9Ik0yIDEwSDEwVjIyTTIyIDEwSDE0VjIyTTUgMTNWMTdNMTkgMTNWMTdNMTIgMThWMjIiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYwYWQiIHN0cm9rZS13aWR0aD0iMS4xIiBkPSJNMyA5SDlNMTUgOUgyMSIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDgwIDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTEgN0g0VjRIN1Y3SDE3VjRIMjBWN0gyM1YyMEgxOFExMiA0IDYgMjBIMVoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNMiAxMEgyMk00IDE0VjE4TTIwIDE0VjE4Ii8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGFkIiBzdHJva2Utd2lkdGg9IjEuMSIgZD0iTTcgOEgxNyIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTA0IDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTEyIDBMMTUgNkwyMSAzTDE4IDlMMjQgMTJMMTggMTVMMjEgMjFMMTUgMThMMTIgMjRMOSAxOEwzIDIxTDYgMTVMMCAxMkw2IDlMMyAzTDkgNloiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNNiAxMkE2IDYgMCAxIDEgMTggMTJBNiA2IDAgMSAxIDYgMTIiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYwYWQiIHN0cm9rZS13aWR0aD0iMS4xIiBkPSJNOSAxMVE5IDkgMTIgOSIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTI4IDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTEgNkg3UTcgMTggMTggMTNMMjIgOUwyMyAxMVExOSAyMiAxMCAyMFEyIDE4IDEgNloiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0NDI0MGYiIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNMiA5SDdNMTYgMTRMMTggMTdNNiAxNUwxMCAxNyIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZjBhZCIgc3Ryb2tlLXdpZHRoPSIxLjEiIGQ9Ik00IDExUTUgMTUgOCAxNiIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTUyIDApIj48cGF0aCBmaWxsPSJ1cmwoI2JyYXNzKSIgc3Ryb2tlPSIjMjQxMjA4IiBzdHJva2Utd2lkdGg9Ii42NSIgZD0iTTEgMjNMNyAxNEw3IDEwTDE0IDRMMjIgMUwyMCA5TDE1IDEzSDEyTDE0IDE1TDggMTdaIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDQyNDBmIiBzdHJva2Utd2lkdGg9IjEuMyIgZD0iTTYgMTdMMTkgNSIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZjBhZCIgc3Ryb2tlLXdpZHRoPSIxLjEiIGQ9Ik0xMCAxMEwxNSA1Ii8+PC9nPgo8L3N2Zz4=") 0 center/2400% 100% no-repeat;filter:drop-shadow(0 1px 1px black)}
+.seal.s-helm{background-position:0.000000% center}
+.seal.s-pack{background-position:4.347826% center}
+.seal.s-scales{background-position:8.695652% center}
+.seal.s-map{background-position:13.043478% center}
+.seal.s-book{background-position:17.391304% center}
+.seal.s-all{background-position:21.739130% center}
+.seal.s-swords{background-position:26.086957% center}
+.seal.s-coat{background-position:30.434783% center}
+.seal.s-flask{background-position:34.782609% center}
+.seal.s-key{background-position:39.130435% center}
+.seal.s-sort{background-position:43.478261% center}
+.seal.s-reset{background-position:47.826087% center}
+.seal.s-exit{background-position:52.173913% center}
+.seal.s-eye{background-position:56.521739% center}
+.seal.s-mirror{background-position:60.869565% center}
+.seal.s-hand{background-position:65.217391% center}
+.seal.s-place{background-position:69.565217% center}
+.seal.s-drop{background-position:73.913043% center}
+.seal.s-home{background-position:78.260870% center}
+.seal.s-keep{background-position:82.608696% center}
+.seal.s-bridge{background-position:86.956522% center}
+.seal.s-sun{background-position:91.304348% center}
+.seal.s-horn{background-position:95.652174% center}
+.seal.s-quill{background-position:100.000000% center}
+/* End emblems */
 #outfit.folio .windowPanel{
  position:absolute;display:grid;grid-template-rows:clamp(24px,3.4vmin,34px) minmax(0,1fr);container-type:size;isolation:isolate;
  background:var(--paper);border:2px ridge #c7a879;box-shadow:0 0 0 1px #140d06,1px 2px 10px #0009,inset 0 0 0 2px #37291b,inset 0 0 0 3px #af9061}
@@ -728,15 +759,23 @@ body.inspecting #outfit.folio,#outfit.folio.stuck{
  scrollbar-color:#ad8b58 #160f08;scrollbar-width:thin}
 #outfit.folio .linedButtons,#outfit.folio .catalogue{display:flex;align-items:stretch;gap:4px;font-size:clamp(13px,1.7vmin,19px)}
 #outfit.folio .linedButtons>button{flex:1;padding-inline:.1em}
-#outfit.folio .ledger{flex:1;display:grid;grid-template-columns:32% 1fr;gap:7px;min-height:0}
-#outfit.folio .figure{position:relative;cursor:grab;border:1px solid #796342;background:#0c0906;overflow:hidden}
-#outfit.folio .figure canvas{position:absolute;width:100%;height:100%;object-fit:contain}
-#outfit.folio .facts{overflow:auto;min-height:0;min-width:0;padding:0 .25em 0 0;display:flex;flex-direction:column;justify-content:space-evenly;gap:3px;
- font-size:clamp(13px,min(4.06cqw,5.11cqh),23px)}
-#outfit.folio .facts>div{display:flex;justify-content:space-between;gap:6px}
-#outfit.folio .facts span{color:var(--cream);text-align:right}
-#outfit.folio .facts hr{width:100%;background:#86653f;border:0;height:1px;min-height:1px;margin:1px 0}
-#outfit.folio .facts div:has(i) span{flex:1;max-width:64%}
+#outfit.folio [data-leaf="0"]{background:linear-gradient(#100b08f5,#130d09ee),var(--stone) center/cover}
+#outfit.folio [data-leaf="0"] .inner{margin:1.8cqh 3.5cqw 2.2cqh;gap:1.5cqh;font-size:clamp(12px,min(3.05cqw,2.65cqh),25px)}
+#outfit.folio .vitals{display:flex;gap:4%;align-items:center}
+#outfit.folio .rating{width:20%;border-left:1px solid #785c3a;text-align:center;font-size:.91em}
+#outfit.folio .rating b{display:block;font-size:1.31em;font-weight:normal;color:#f6db9f}
+#outfit.folio .facts{flex:1;display:flex;flex-direction:column;gap:1cqh}
+#outfit.folio .facts>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#outfit.folio .facts span{width:76%;color:var(--cream)}
+#outfit.folio .figure{position:relative;cursor:grab;grid-area:1/2/5/3;overflow:hidden;isolation:isolate;
+ border:3px double #806440;border-radius:50% 50% 0 0 / min(24cqw,22cqh) min(24cqw,22cqh) 0 0;
+ box-shadow:0 0 0 2px #100c06,0 0 0 3px #594127,inset 0 0 0 5px #0e0a07,inset 0 0 0 6px #594329;
+ background:radial-gradient(ellipse,#32261b,#1b1613 52%,#080605 77%)}
+#outfit.folio .figure canvas{position:absolute;inset:3% 0 auto;width:100%;height:89%;object-fit:contain;mix-blend-mode:lighten}
+#outfit.folio .figure span{position:absolute;bottom:2%;left:3%;width:94%;text-align:center;font-variant:small-caps;letter-spacing:.1em;color:#d6bd91;background:#0c0906}
+#outfit.folio .gear .vine{position:absolute;left:23%;top:-1%;width:54%;height:auto;z-index:1;pointer-events:none}
+#outfit.folio .burden{display:flex;gap:5%;padding:1cqh 0;border-block:1px solid #685135;font-size:.95em}
+#outfit.folio .burden b{margin-right:auto;font-variant:small-caps;font-weight:normal;color:#ffe4aa}
 #outfit.folio .facts i{display:block;text-align:center;font:normal .85em/1.32 Georgia;border:1px solid #aa8d59;
  background:linear-gradient(#0001,#0005),linear-gradient(to right,var(--tone) var(--level),#15120f var(--level));box-shadow:0 0 0 1px #000,inset 0 0 0 1px #190f06}
 #outfit.folio [data-leaf="1"] .inner{margin:1px 3px 3px}
@@ -752,19 +791,41 @@ body.inspecting #outfit.folio,#outfit.folio.stuck{
 #outfit.folio .journalText p{padding:.44em .48em;line-height:1.39}
 #outfit.folio .tips strong{display:block;margin:.48em .48em 0;color:#e9c686;font-weight:normal}
 #outfit.folio .catalogue input{flex:1}
-#outfit.folio .packCount{display:grid;place-items:center;border:var(--line);min-width:6.4em;color:#ead19d;background:#130e08}
-#outfit.folio .kit{display:grid;grid-template-columns:24fr 49fr 27fr;min-height:0;flex:1;gap:6px}
-#outfit.folio .worn{display:grid;grid-template-rows:minmax(0,2fr) minmax(0,.92fr);gap:5px;min-width:0}
-#outfit.folio .gear,#outfit.folio .tools,#outfit.folio .bag{
- position:relative;inset:auto;display:grid;width:100%;height:100%;gap:3px;grid-template-columns:repeat(4,minmax(0,1fr));min-height:0}
-#outfit.folio .gear{grid-template-rows:repeat(2,minmax(0,1fr))}
+#outfit.folio .catalogue{align-items:center;gap:2.4%;font-size:clamp(12px,3cqw,21px)}
+#outfit.folio .catalogue input::placeholder{font-style:italic}
+#outfit.folio .catalogue .funds{display:flex;align-items:center;gap:.25em}
+#outfit.folio .catalogue .funds .art{width:1.36em;height:1.36em}
+#outfit.folio .packCount{font-size:1.1em;color:#f8d699}
+#outfit.folio .filters{display:flex;gap:4px;font-size:clamp(11px,2.83cqw,20px)}
+#outfit.folio .filters button{flex:1;padding-inline:.08em}
+#outfit.folio [data-leaf="3"] .inner{margin:3.6cqh 2.4cqw;gap:clamp(4px,calc(16cqh - 37px),34px)}
+#outfit.folio .gear,#outfit.folio .bag{position:relative;inset:auto;display:grid;width:100%;height:auto;min-height:0;flex:1}
+#outfit.folio .gear{grid-template-columns:20% 1fr 20%;grid-template-rows:21fr 21fr 29fr 23fr;gap:1.1cqh 4.5%;padding:.3cqh 1%;
+ background:linear-gradient(#977447,#977447) center 10.8%/95% 1px,linear-gradient(#977447,#977447) center 33.8%/95% 1px,
+ linear-gradient(#977447,#977447) center 60.6%/95% 1px,linear-gradient(#977447,#977447) center 87.5%/95% 1px;
+ background-repeat:no-repeat;box-shadow:none}
+#outfit.folio .gear [data-key="a0"]{grid-area:1/1}
+#outfit.folio .gear [data-key="a1"]{grid-area:2/1}
+#outfit.folio .gear [data-key="R"]{grid-area:3/1}
+#outfit.folio .gear [data-key="a3"]{grid-area:4/1}
+#outfit.folio .gear [data-key="C"]{grid-area:1/3}
+#outfit.folio .gear [data-key="a2"]{grid-area:2/3}
+#outfit.folio .gear [data-key="L"]{grid-area:3/3}
+#outfit.folio .gear [data-key="B"]{grid-area:4/3}
+#outfit.folio .tools{display:flex;position:relative;justify-content:center;align-items:center;gap:1.6%;height:min(10cqh,13cqw)}
+#outfit.folio .tools:before{content:"";position:absolute;inset:18% 0;border:3px double #b4824f;box-shadow:inset 0 1px 5px #190e08;
+ background:linear-gradient(#743e20a8,#2e130b9e),repeating-linear-gradient(90deg,#562f1c 0 1px,#6a3c21 1px 2px)}
+#outfit.folio .tools b,#outfit.folio .tools strong{position:absolute;font:small-caps 1em Georgia;left:4%;letter-spacing:.08em}
+#outfit.folio .tools strong{left:auto;right:5%;border:2px ridge #d7a557;line-height:1;width:2.3em;text-align:center;color:#ffe3ab}
 #outfit.folio .well,#outfit.folio .bag button{position:relative;inset:auto!important;width:100%!important;height:100%!important;padding:0;
  border:1px solid #80663e;box-shadow:inset 0 0 0 1px #170e05;overflow:hidden;min-width:0;min-height:0;background:#0e0b08cd}
 #outfit.folio .well:before,#outfit.folio .well:after{display:none}
 #outfit.folio .well.light{background:#402e14;border-color:#dda150}
-#outfit.folio .tools .well{background-color:#2b1d10aa}
-#outfit.folio .well .caption{font:clamp(10px,1.58vmin,16px)/1 Georgia;display:block;bottom:2px;letter-spacing:0;text-overflow:ellipsis;overflow:hidden;max-width:100%}
-#outfit.folio .gear .well .art{inset:5% 7% auto;width:86%;height:calc(92% - 15px)}
+#outfit.folio .tools .well{width:auto!important;aspect-ratio:1}
+#outfit.folio :is(.gear,.tools) .well{background:radial-gradient(ellipse,#31241c,#18100b 65%,#090705);border:2px ridge #b6945d;box-shadow:0 0 0 2px #060403,inset 0 0 6px #000}
+#outfit.folio .gear .well:not(.empty):after{display:block;inset:6% 5% auto auto;width:.54cqw;height:.54cqw;background:#d4ad6b;transform:rotate(45deg)}
+#outfit.folio .gear .well .caption{font:small-caps clamp(10px,min(2.64cqw,2.32cqh),21px)/1 Georgia;display:block;bottom:2px;letter-spacing:0;text-overflow:ellipsis;overflow:hidden;max-width:100%}
+#outfit.folio .gear .well .art{inset:5% 7% auto;width:86%;height:calc(92% - clamp(12px,2.4cqh,22px))}
 #outfit.folio .art{inset:5%;width:90%;height:90%}
 #outfit.folio .qty{font:14px/1 Georgia;bottom:2px;right:2px;padding:2px}
 #outfit.folio .bag{border:1px solid #94744a;background:#0006;box-shadow:inset 0 0 6px #000;min-width:0;
@@ -775,58 +836,87 @@ body.inspecting #outfit.folio,#outfit.folio.stuck{
 #outfit.folio [data-key]:is(.chosen,.valid,.invalid){outline:1px solid #ffe3a3;outline-offset:-2px;background-color:#644a25;z-index:2}
 #outfit.folio [data-key].valid{outline-color:#c1e48d;background:#304622}
 #outfit.folio [data-key].invalid{outline-color:#ea7052;background:#58231b}
-#outfit.folio .selection{display:flex;flex-direction:column;gap:3px;min-width:0;background:#07060487;border:var(--line);padding:6px;overflow:auto}
-#outfit.folio .still{position:relative;flex:1;min-height:0}
-#outfit.folio .info,#outfit.folio .actions{position:relative;inset:auto;width:100%;height:auto;text-align:center;background:none;display:flex;flex:none;flex-direction:column;gap:4px}
-#outfit.folio .info{padding:0 0 .46em;font:clamp(13px,1.83vmin,21px)/1.17 Georgia}
+#outfit.folio [data-leaf="4"] .inner{margin:4cqh 4cqw;gap:3cqh}
+#outfit.folio .selection{display:grid;grid-template-columns:35% 1fr;gap:5%;flex:1;min-height:0}
+#outfit.folio .still{position:relative;border:var(--line);background:radial-gradient(ellipse,#291e14,#0b0806 80%);box-shadow:inset 0 0 9px #000}
+#outfit.folio .info,#outfit.folio .actions{position:relative;inset:auto;width:100%;height:auto;text-align:left;background:none;display:flex;padding:0}
+#outfit.folio .info{flex-direction:column;justify-content:safe center;align-items:stretch;font:clamp(13px,min(3.26cqw,6.44cqh),24px)/1.24 Georgia;gap:.52em;overflow:auto;min-width:0;min-height:0}
 #outfit.folio .info :is(span,span.tight,small,small.tight,strong,strong.long){font:inherit;color:#ecdbbc;white-space:normal;line-height:1.2}
-#outfit.folio .info :is(strong,strong.long){font-size:1.18em;color:#ffdb94}
-#outfit.folio .info :is(small,small.tight){font-size:.9em;color:#ceb587;margin:0}
-#outfit.folio .actions{flex-direction:row;gap:3px;font:clamp(13px,1.7vmin,18px)/1.24 Georgia;flex-wrap:wrap}
-#outfit.folio .actions button{padding:.21em .36em;flex:1;text-decoration:none;pointer-events:auto}
+#outfit.folio .info :is(strong,strong.long){font-size:1.42em;font-variant:small-caps;color:#ffdb94}
+#outfit.folio .info :is(small,small.tight,em){font-size:.9em;color:#ceb587;margin:0}
+#outfit.folio .deltas{margin:4% 3% 0 0;border-top:1px solid #8b7049;padding-top:5%;position:relative}
+#outfit.folio .deltas:before{content:"◆";color:#c9a05f;position:absolute;top:-.65em;left:45%;font-size:.63em;background:#110d09;padding:0 .7em}
+#outfit.folio .deltas>div{display:flex;gap:4%;padding:.2em 0}
+#outfit.folio .deltas span{margin-left:auto;color:#ffe5ac}
+#outfit.folio .actions{flex-direction:row;gap:5px;font:clamp(12px,2.83cqw,20px)/1.24 Georgia}
+#outfit.folio .actions button{padding:.21em .26em;flex:1;text-decoration:none;pointer-events:auto;text-align:center}
 #outfit.folio .ghost{width:74px;height:74px;z-index:2147483647}
-#outfit.folio .ribbon{position:absolute;inset:auto 8px 7px;display:flex;align-items:stretch;gap:4px;
- background:#0a0705eb;border:2px ridge #b3955e;padding:3px 5px;z-index:2147483646;font-size:clamp(13px,1.78vmin,16px)}
-#outfit.folio .ribbon button{padding:.24em .9em}
-#outfit.folio .ribbon span{color:#c5a371}
-#outfit.folio .ribbon small{margin:auto;text-align:center;color:#cbb58c;font-size:1em}
-#outfit.folio.stuck :is(.linedButtons,.actions,.mapKeys,.zoomKeys,.ribbon,.catalogue,.rail button){display:none}
+#outfit.folio .ribbon{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);display:flex;align-items:stretch;gap:3px;
+ background:linear-gradient(90deg,#090604f0,#1d120bf5,#090604f0);border-block:1px solid #b6945d;padding:1px 8px;
+ box-shadow:0 3px 12px #000a;z-index:2147483646;--emblem:clamp(22px,5.5vw,29px)}
+#outfit.folio .ribbon small{position:absolute;left:50%;bottom:105%;transform:translateX(-50%);white-space:nowrap;color:#ead4ad;background:#0a0705e8}
+#outfit.folio .ribbon small:not(:empty){padding:3px 10px}
+#outfit.folio .ribbon:before,#outfit.folio .ribbon:after{content:'';position:absolute;top:calc(50% - 4px);left:-4px;width:8px;height:8px;transform:rotate(45deg);background:#b28a51;box-shadow:0 0 0 2px #291909}
+#outfit.folio .ribbon:after{left:auto;right:-4px}
+#outfit.folio :is(.filters,.ribbon,.actions,.linedButtons,.mapKeys) button{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:.42em;background:none;border:0;box-shadow:none;padding:.16em 0;color:#dec494}
+#outfit.folio :is(.actions,.linedButtons,.mapKeys){--emblem:clamp(16px,3.8cqw,23px)}
+#outfit.folio :is(.mapKeys,.zoomKeys){background:#080604e8;border-block:1px solid #926f42}
+#outfit.folio .mapKeys button{padding:.2em .42em}
+#outfit.folio .zoomKeys button{background:none;border:none}
+#outfit.folio .ribbon button{width:clamp(32px,12.1vw,72px);height:39px}
+#outfit.folio .ribbon [data-panel=reset],#outfit.folio .filters [data-act=sort]{margin-left:min(2.8vw,24px);border-left:1px solid #6b4b2a}
+#outfit.folio kbd{background:none;color:#c29e68;border:0;font:normal .84em Georgia;pointer-events:none}
+#outfit.folio .ribbon kbd{position:absolute;bottom:22%;right:calc(50% + 18px);font-size:12px}
+#outfit.folio .filters{--emblem:clamp(19px,min(5.6cqw,9cqh),32px);border-bottom:1px solid #725333;gap:1px}
+#outfit.folio [data-leaf="3"] .inner{gap:clamp(3px,calc(12cqh - 27px),30px)}
+#outfit.folio :is(.filters,.ribbon) button{padding:2px 0 4px;isolation:isolate}
+#outfit.folio :is(.filters,.ribbon) button:before{content:"";position:absolute;inset:0;margin:auto;width:min(78%,calc(var(--emblem) * 1.63));opacity:0;
+ background:linear-gradient(90deg,#431910,#823720 50%,#431910);clip-path:polygon(0 0,100% 0,92% 84%,50% 100%,8% 84%);z-index:-1}
+#outfit.folio :is(.filters,.ribbon) button:is([aria-pressed=true],:hover,:focus-visible):before{opacity:1}
+#outfit.folio :is(.filters,.ribbon) button[aria-pressed=true]{box-shadow:0 1px #d7b071}
+#outfit.folio :is(.filters,.ribbon) button[aria-pressed=true] .seal{filter:brightness(1.22) drop-shadow(0 1px 1px black)}
+#outfit.folio :is(.filters,.ribbon) button:is(:hover,:focus-visible){background:none;z-index:4}
+#outfit.folio [data-tip]:is(:hover,:focus-visible):after{content:attr(data-tip);position:absolute;bottom:105%;pointer-events:none;
+ color:#f4d59e;font:15px/1.2 Georgia;padding:4px 9px;white-space:nowrap;background:#0d0905;border:1px solid #a98753;box-shadow:1px 2px 4px #000a}
+#outfit.folio [data-tip]:first-child:after{left:0}
+#outfit.folio [data-tip]:last-child:after{right:0}
+#outfit.folio .actions{border-top:1px solid #765634;padding-top:.27em}
+#outfit.folio :is(.linedButtons,.actions,.mapKeys) button:is([aria-pressed=true],:enabled:hover,:focus-visible){
+ color:#ffedb7;background:linear-gradient(90deg,transparent,#5f331990,transparent);box-shadow:0 1px #ab8753}
+#outfit.folio .actions button:disabled{opacity:.45}
+@media(max-width:510px){#outfit.folio .ribbon kbd{display:none}}
+#outfit.folio.stuck :is(.linedButtons,.actions,.mapKeys,.zoomKeys,.ribbon,.catalogue,.filters,.rail button){display:none}
 #outfit.folio.stuck .rail{opacity:.9}
-#outfit.folio.stuck .kit{grid-template-columns:32% 1fr}
-#outfit.folio.stuck .selection{display:none}
 #outfit.folio.narrow .rail{cursor:auto}
 #outfit.folio.narrow .rail button{display:none}
-#outfit.folio.narrow .ribbon{gap:2px;padding:3px}
-#outfit.folio.narrow .ribbon button{flex:1;padding:.32em .1em;font-size:clamp(11px,2.65vw,14px)}
-#outfit.folio.narrow .ribbon span{display:none}
-@media(max-width:935px){
- #outfit.folio .ribbon small{display:none}
- #outfit.folio .ribbon button{flex:1;padding-inline:.18em}
+@container (max-width:420px){
+ #outfit.folio .filters{gap:2px}
+ #outfit.folio .filters button{flex:auto}
+ #outfit.folio .burden{gap:3%}
+ #outfit.folio .info :is(strong,strong.long){font-size:1.2em}
 }
-@container (max-width:830px){
- #outfit.folio .catalogue{gap:2px}
- #outfit.folio .catalogue button{padding-inline:.27em}
- #outfit.folio .well .caption,#outfit.folio .info small{display:none}
- #outfit.folio .gear .well .art{height:89%}
- #outfit.folio .kit{grid-template-columns:22fr 48fr 30fr}
+@container (max-height:480px){
+ #outfit.folio [data-leaf="0"] .inner{margin:5px 10px;gap:4px}
+ #outfit.folio .figure span{display:none}
+ #outfit.folio .figure canvas{height:95%}
 }
-@container (max-width:650px){
- #outfit.folio .catalogue{display:grid;grid-template-columns:repeat(6,1fr);font-size:clamp(11px,2.4cqw,13px)}
- #outfit.folio .catalogue button{padding-inline:.1em;white-space:normal}
- #outfit.folio .catalogue input{grid-column:span 5}
- #outfit.folio [data-leaf="3"] .inner{overflow:auto;touch-action:pan-y}
- #outfit.folio .kit{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(105px,.96fr) minmax(120px,1.34fr) minmax(96px,.89fr);min-height:337px}
- #outfit.folio .worn{grid-template-rows:auto;grid-template-columns:2fr 1fr;gap:6px}
- #outfit.folio .tools{grid-template-columns:repeat(2,1fr)}
- #outfit.folio .selection{display:grid;grid-template-columns:29% 1fr;grid-template-rows:auto auto}
- #outfit.folio .actions{grid-column:1/-1}
- #outfit.folio .info{justify-content:center;padding:0}
+@container (max-height:236px){
+ #outfit.folio .info{gap:2px}
+ #outfit.folio .deltas{margin-top:3px;padding-top:3px}
+ #outfit.folio .deltas>div{padding:0}
+ #outfit.folio [data-leaf="4"] .inner{margin:4px 9px;gap:4px}
 }
-@container (max-height:265px){
- #outfit.folio .info small,#outfit.folio .caption{display:none}
- #outfit.folio .facts{gap:2px;font-size:12px}
- #outfit.folio .ledger .facts>div:nth-last-child(-n+2){display:none}
- #outfit.folio .gear .well .art{height:90%}
+@container (max-aspect-ratio:4/5) and (min-height:460px){
+ #outfit.folio .selection{grid-template-columns:1fr;grid-template-rows:54% 1fr;gap:3%}
+ #outfit.folio .info{font-size:clamp(15px,4.9cqw,22px);padding-inline:4%}
+ #outfit.folio .actions{font-size:clamp(14px,3.86cqw,22px)}
+ #outfit.folio .filters{--emblem:clamp(24px,7.2cqw,34px)}
+ #outfit.folio .catalogue{font-size:clamp(14px,3.6cqw,21px)}
+ #outfit.folio [data-leaf="3"] .inner{gap:1.7cqh}
+}
+@container (max-width:385px){
+ #outfit.folio :is(.actions,.linedButtons) kbd{display:none}
 }
 </style>
 </head>
@@ -951,7 +1041,7 @@ body.inspecting #outfit.folio,#outfit.folio.stuck{
 // the game's own frozen canvases and overlay, then download a local archive.
 (() => {
   'use strict';
-  const build = window.martinmasBrowserTest = {"buildId":"28f2dd83f913","version":"0.1.0"};
+  const build = window.martinmasBrowserTest = {"buildId":"73f324176042","version":"0.1.0"};
   const encode = new TextEncoder();
 
   // Use the browser's layout engine for text, masks and inventory images.
@@ -9940,7 +10030,7 @@ function rumble(a,ms){const p=padNow();if(I.dev=='pad'&&p?.vibrationActuator?.pl
 
 /* ---------- input ---------- */
 const BT=['a','b','x','y','lb','rb','lt','rt','back','start','l3','r3','up','down','left','right'];
-const KB={F1:'guide',KeyH:'whistle',KeyZ:'survey',KeyU:'undo',KeyM:'map',KeyJ:'journal',Minus:'minus',Equal:'plus',ArrowLeft:'west',ArrowRight:'east',ArrowUp:'north',ArrowDown:'south',KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Escape:'start',Enter:'enter'};
+const KB={F1:'guide',KeyH:'whistle',KeyZ:'survey',KeyU:'undo',KeyM:'map',KeyJ:'journal',Minus:'minus',Equal:'plus',ArrowLeft:'west',ArrowRight:'east',ArrowUp:'north',ArrowDown:'south',KeyS:'save',KeyN:'newGame',KeyB:'bow',KeyT:'throw',KeyG:'discard',KeyI:'armor',KeyL:'lamp',KeyX:'back',KeyE:'a',Space:'b',KeyQ:'x',KeyF:'y',Tab:'lb',KeyR:'rb',KeyC:'l3',KeyV:'r3',Digit1:'up',Digit2:'left',Digit3:'down',Digit4:'right',Digit5:'fifth',Escape:'start',Enter:'enter'};
 const GL={pad:{bow:'D-pad ↓',armor:'D-pad ↑',back:'Select',a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',l3:'L3',r3:'R3',up:'D-pad ↑',left:'D-pad ←',down:'D-pad ↓',right:'D-pad →',start:'Start',mv:'Left stick',aim:'Right stick'},
  kb:{bow:'B',armor:'I',back:'X',a:'E',b:'Space',x:'Q',y:'F',lb:'Tab',rb:'R',lt:'Right mouse',rt:'Left mouse',l3:'C',r3:'V',up:'1',left:'2',down:'3',right:'4',start:'Esc',mv:'WASD',aim:'Mouse'}};
 const I={dev:'kb',mx:0,my:0,ax:0,ay:0,aim:0,now:{},pre:{},t:{}};const K={},Mo={x:0,y:0,b:{}};
@@ -15638,21 +15728,21 @@ function bindTextures(U,hearthOn=false,torchOn=false){
 }
 // Render without the village or carried weapons so every slot is visible.
 function renderArmor(picture=null){
- const sh=picture?Math.min(CH,2*CW,360):CH,sw=picture?Math.round(sh/2):CW;
+ const sh=picture?Math.min(CH,2*CW,792):CH,sw=picture?Math.round(sh/2):CW;
  const asp=sw/sh,portrait=innerWidth/innerHeight<=.89;
  const a=P.inspect||{yaw:-.47},edit=a.edit,close=edit?.frame==='Face',hands=!edit&&a.weapons;
  const scale=portrait&&edit?2.19:1;
  const reach=hands?(IT[P.R?.k]?.wep?.r||1.45):1.15;
  const span=hands?reach*.88:1.08;
- const h=picture?1.145*figures[P.look.body][1]:scale*Math.max(close?.315:hands?1.53:1.394,portrait?(close?.29:span)/(scale*asp):
+ const h=picture?1.095*figures[P.look.body][1]:scale*Math.max(close?.315:hands?1.53:1.394,portrait?(close?.29:span)/(scale*asp):
   (close?.29:span)/(asp*(1-panelFraction())));
  const f=close?[-.99902,-.0443,0]:[-.9968,-.0799,0],height=close?1.668*figures[edit.look.body][1]:picture?.99*figures[P.look.body][1]:1.035;
  const view=viewM([-45*f[0],height-45*f[1],0],f,[h*asp,h]);
  view[12]=portrait||picture?0:-panelFraction();view[13]+=portrait&&edit?.51:close||picture?0:.081;
  for(const b of actors)b.k=0;
  dB.k=0;
- if(!picture)for(const [y,w,c] of [[-.105,1.36,timber],[-.059,1.34,brass],[-.037,1.3,oak]])
-  band.add(box(0,y,0,w,.05,w),c,WOOD|2);
+ for(const [y,w,c] of [[-.105,1.36,timber],[-.059,1.34,brass],[-.037,1.3,oak]])
+  band.add(box(0,y,0,picture?w*.75:w,.05,picture?w*.75:w),c,WOOD|2);
  const armor=edit&&edit.frame!=='Outfit'?[null,...P.armor.slice(1)]:P.armor;
  human({look:edit?.look||P.look,armor,x:0,z:0,yaw:a.yaw,spd:0,
   R:hands?P.R:null,L:hands?P.L:null,shield:hands&&P.shield,
@@ -17434,18 +17524,20 @@ function fittingFrame(){
 // each backpack cell so a long blade can start on any legal square.
 function navigateLeaves(x,y){
  const root=$('outfit'),a=P.inspect,bag=root.querySelector('.bag');
- if(!bag||!bag.offsetWidth)return;
+ if(!bag)return;
  const targets=[];
  for(const b of root.querySelectorAll('.well')){
+  if(!b.offsetWidth)continue;
   const r=b.getBoundingClientRect();
   targets.push([b.dataset.key,r.left+r.width/2,r.top+r.height/2])
  }
  const r=bag.getBoundingClientRect();
- for(let j=0;j<packRows;j++)for(let i=0;i<packCols;i++){
+ if(bag.offsetWidth)for(let j=0;j<packRows;j++)for(let i=0;i<packCols;i++){
   const key='p'+(j*packCols+i),item=slotItem(key);
   if(item&&!leafMatches(item))continue;
   targets.push([key,r.left+(i+.5)*r.width/packCols,r.top+(j+.5)*r.height/packRows])
  }
+ if(!targets.length)return;
  const current=targets.find(q=>q[0]===a.id)||targets[0],at=y?2:1,across=3-at;
  let choice=null,distance=Infinity;
  for(const point of targets){
@@ -17487,11 +17579,11 @@ function armorControls(dt){
   if(pad&&editLeavesPad(dt))return;
   if(!pad){
    if(a.adjust){a.adjust=false;positionLeaves()}
-   const number=['up','left','down','right'].findIndex(hit);
-   if(number>=0&&!a.drag)return leafAction('show',number);
+   const number=['up','left','down','right','fifth'].findIndex(hit);
+   if(number>=0&&!a.drag)return leafAction('show',leafOrder[number]);
    if(hit('map')||hit('journal')){closeArmor();return openChart(hit('map')?0:2)}
   }
-  if(panels.items[3].hidden||smallLeaves()&&panels.focus!==3){
+  if(smallLeaves()?![0,3].includes(panels.focus):panels.items[3].hidden&&panels.items[0].hidden){
    if(!hit('b')&&!hit('start')&&!hit('armor')&&!hit('lb')&&!hit('y')){
     if(I.flick||I.my||hit('a')||hit('enter')||hit('east')||hit('west')||hit('north')||hit('south')||pad&&(hit('up')||hit('down'))){
      panels.items[3].hidden=false;leafFocus(3);positionLeaves()
@@ -17796,23 +17888,30 @@ function carving(foot){
   pathArt('M9 7 15 10 25 9 20 17 10 24Z M33 34 40 24 42 32 51 36Z M94 19 107 14 103 21 110 31Z M126 24 135 21 145 24 132 29Z','gold');
  return '<svg class="vine '+(foot?'foot':'')+'" viewBox="0 0 480 58">'+branch+'<g transform="translate(480 0) scale(-1 1)">'+branch+'</g>'+pathArt('M156 5H324M168 10H312','none','gold',1.7)+pathArt('M228 6 240 1 252 6 240 14Z','gold')+'</svg>'
 }
-// The four panels share one layout. Save fractions of the available space
+// The panels share one layout. Save fractions of the available space
 // so changing the window, display scale or monitor cannot strand a title bar.
-const leaves=['Character','Map','Journal','Inventory'];
-const folioKey='martinmas.playtest.panels.1',leafMin=[[248,173],[216,152],[218,165],[342,175]];
+const leaves=['Character','Map','Journal','Backpack','Comparison'];
+const leafOrder=[0,3,4,1,2];
+const folioKey='martinmas.playtest.panels.2',leafMin=[[316,350],[216,152],[218,165],[312,174],[290,154]];
 const panels={items:[],top:5,job:0,section:0,focus:3,category:'All',query:'',pointer:null};
 const smallLeaves=()=>innerWidth<735||innerHeight<421;
 function deskSpace(){
- return [Math.max(1,innerWidth-16),Math.max(1,innerHeight-(innerWidth<680?51:57))]
+ return [Math.max(1,innerWidth-16),Math.max(1,innerHeight-(innerWidth<680?57:63))]
 }
 function resetLeaves(saved=false){
- const [w,h]=deskSpace(),g=6,half=Math.round(h*.497),p=Math.floor(w*.342),q=Math.floor(w*.298);
- const rects=[[0,0,p,half-g],[p+g,0,w-p-q-g*2,half-g],[w-q,0,q,half-g],[0,half,w,h-half]];
- panels.items=rects.map(([x,y,d,e],i)=>({x:x/w,y:y/h,w:d/w,h:e/h,z:i+1}));
+ const [w,h]=deskSpace(),m=Math.round(w*.023),t=Math.round(h*.019),height=h-2*t;
+ const x=Math.round(w*.535),width=w-m-x,gap=Math.round(h*.02),split=Math.round(height*.54);
+ const rects=[[m,t,w*.464,height],[w*.32,h*.09,w*.355,h*.447],[w*.4,h*.24,w*.32,h*.518],
+  [x,t,width,split],[x,t+split+gap,width,height-split-gap]];
+ panels.items=rects.map(([x,y,d,e],i)=>({x:x/w,y:y/h,w:d/w,h:e/h,z:i+1,hidden:i===1||i===2}));
  panels.focus=3;panels.top=5;panels.pointer=null;
  if(saved)try{
   const data=JSON.parse(localStorage.getItem(folioKey));
-  if(Array.isArray(data)&&data.length===4&&data.every(p=>p&&[p.x,p.y,p.w,p.h,p.z].every(Number.isFinite))){
+  if(!data){
+   const old=JSON.parse(localStorage.getItem('martinmas.playtest.panels.1'));
+   for(const i of [1,2])if(old?.[i]?.pin)Object.assign(panels.items[i],{pin:true,hidden:false,z:++panels.top})
+  }
+  if(Array.isArray(data)&&data.length===leaves.length&&data.every(p=>p&&[p.x,p.y,p.w,p.h,p.z].every(Number.isFinite))){
    const order=[...data].sort((a,b)=>a.z-b.z);
    panels.items=data.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,z:order.indexOf(p)+1,hidden:!!p.hidden,pin:!!p.pin}))
   }
@@ -17885,7 +17984,7 @@ function leafAction(action,i=panels.focus){
 }
 const pinShape='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="m9 1 6 6-2 1-2-1-3 4 .4 2-2.1-1.7L1 15l3.7-5.3L3 7.6l2 .4 4-3-1-2z"/></svg>';
 function leaf(i,content){
- const title=i===1?district[area]:leaves[i];
+ const title=i===1?district[area]:i===4?'Item comparison':leaves[i];
  return '<section data-leaf="'+i+'" aria-label="'+leaves[i]+'" class="windowPanel">'+
   '<header class="rail" title="Drag to move · Double-click to expand"><button data-panel="full" aria-label="Expand or restore '+leaves[i]+'">□</button>'+
   '<span>'+title+'</span><button data-panel="pin" aria-label="Pin '+leaves[i]+'">'+pinShape+'</button>'+
@@ -17893,21 +17992,33 @@ function leaf(i,content){
   '<div class="inner">'+content+'</div>'+
   ['t','b','l','r','tl','tr','bl','br'].map(side=>'<i class="grip '+side+'" data-side="'+side+'"></i>').join('')+'</section>'
 }
-function characterLeaf(){
+function seal(name){
+ return '<i aria-hidden="true" class="seal s-'+name+'"></i>'
+}
+function commandLabel(icon,label,key){
+ return seal(icon)+label+'<kbd>'+key+'</kbd>'
+}
+function emblemTab(attrs,icon,label,key=''){
+ const tip=label+(key?' · '+key:'');
+ return '<button '+attrs+' aria-label="'+label+'" data-tip="'+tip+'">'+
+  (key.length===1?'<kbd>'+key+'</kbd>':'')+seal(icon)+'</button>'
+}
+function characterLeaf(wells,belt){
  const m=mobility(),n=Math.round(P.hp),st=Math.ceil(P.st);
  const row=(key,value)=>'<div><label>'+key+'</label><span>'+value+'</span></div>';
  const meter=(name,value,t)=>row(name,'<i style="--tone:'+t+';--level:'+clamp(value,0,100)+'%">'+value+' / 100</i>');
- return leaf(0,'<div class="ledger"><div class="figure" title="Drag to turn · Double-click to inspect"><canvas width="180" height="360"></canvas></div>'+
-  '<div class="facts">'+meter('Health',n,'#8e3928')+meter('Stamina',st,'#44643b')+'<hr>'+
-  row('Protection',protection(P)+'%')+row('Armor',m.kind+' · '+massLabel(m.kg))+row('Movement',speedLabel(m.pace))+
-  row('Attack speed',speedLabel(m.hands))+'<hr>'+row('Weapon',IT[P.R?.k]?.n||'Empty')+
-  row('Arrows',P.arrows)+row('Silver',G.silver)+'</div></div>'+
-  '<div class="linedButtons"><button data-act="view">'+(I.dev==='pad'?'Y':'F')+'　Inspect</button>'+
-  '<button data-act="tailor">'+(I.dev==='pad'?'LB':'Tab')+'　Appearance</button></div>')
+ return leaf(0,'<div class="vitals"><div class="facts">'+meter('Health',n,'#8e3928')+meter('Stamina',st,'#44643b')+'</div>'+
+  '<div class="rating">Protection<b>'+protection(P)+'%</b></div></div>'+
+  '<div class="gear">'+wells+carving(false)+'<div class="figure" title="Drag to turn · Double-click to inspect">'+
+  '<canvas width="396" height="792"></canvas><span>‹　 Turn 　›</span></div></div>'+
+  '<div class="tools"><b>Belt</b>'+belt+'<strong>◈</strong></div>'+
+  '<div class="burden"><b>'+m.kind+' · '+massLabel(m.kg)+'</b><span>Move '+speedLabel(m.pace)+'</span><span>Attack speed '+speedLabel(m.hands)+'</span></div>'+
+  '<div class="linedButtons"><button data-act="view">'+commandLabel('eye','Inspect',I.dev==='pad'?'Y':'F')+'</button>'+
+  '<button data-act="tailor">'+commandLabel('mirror','Appearance',I.dev==='pad'?'LB':'Tab')+'</button></div>')
 }
 function surveyLeaf(){
  return leaf(1,'<canvas class="deskMap" title="Drag to pan · Wheel to zoom · Double-click to center"></canvas>'+
-  '<div class="mapKeys"><button data-panel="atlas">World</button><button data-panel="center">Center</button></div>'+
+  '<div class="mapKeys"><button data-panel="atlas">'+seal('map')+' World</button><button data-panel="center">'+seal('eye')+' Center</button></div>'+
   '<div class="zoomKeys"><button title="Zoom in" data-panel="near">+</button><button title="Zoom out" data-panel="far">−</button></div>')
 }
 function ledgerContent(){
@@ -17920,8 +18031,8 @@ function ledgerContent(){
   '<div class="jobList">'+jobs.map((m,i)=>'<button data-job="'+i+'" aria-pressed="'+(panels.job===i)+'">'+
    (m.done?'✓ ':samePlace(G.pin,m)?'◆ ':'◇ ')+m.name+'</button>').join('')+'</div>'+
   '<p class="excerpt">'+job.info+'</p>';
- return '<div class="linedButtons"><button data-panel="quests" aria-pressed="'+!tab+'">Quests</button>'+
-  '<button data-panel="notes" aria-pressed="'+!!tab+'">Field notes</button></div>'+
+ return '<div class="linedButtons"><button data-panel="quests" aria-pressed="'+!tab+'">'+seal('quill')+' Quests</button>'+
+  '<button data-panel="notes" aria-pressed="'+!!tab+'">'+seal('book')+' Field notes</button></div>'+
   '<div class="journalText">'+body+'</div>'+
   '<div class="linedButtons">'+(!tab&&!job.done?'<button data-panel="track">'+(samePlace(G.pin,job)?'Stop tracking':'Track quest')+'</button>':'')+
   '<button data-panel="journal">Full journal</button></div>'
@@ -17934,26 +18045,28 @@ function refreshLedger(){
  const list=box.querySelector('.jobList');
  if(list)list.scrollTop=scroll
 }
-function inventoryLeaf(wells,pack,belt){
+function inventoryLeaf(pack){
  const pad=I.dev==='pad',types=['All','Weapons','Apparel','Supplies','Tools'];
- const filters=types.map(k=>'<button data-filter="'+k+'" aria-pressed="'+(k===panels.category)+'">'+k+'</button>').join('');
+ const filters=types.map((k,n)=>emblemTab('data-filter="'+k+'" aria-pressed="'+(k===panels.category)+'"',
+  ['all','swords','coat','flask','key'][n],k)).join('');
  return leaf(3,'<div class="catalogue">'+
   '<span class="packCount" title="Occupied backpack cells">'+packCount()+' / 40</span>'+
-  '<input type="search" class="itemFind" aria-label="Search pack" autocomplete="off" placeholder="Search by name…" maxlength="45">'+filters+
-  '<button data-act="sort">'+(pad?'L3 · ':'')+'Sort</button></div>'+
-  '<div class="kit"><div class="worn"><div class="gear">'+wells+'</div><div class="tools">'+belt+'</div></div>'+
-  '<div class="bag">'+pack+'</div>'+
-  '<div class="selection"><div class="still"></div><div class="info" aria-live="polite"></div>'+
-  '<div class="actions"><button data-act="use"></button><button class="placeAction" title="Drag a packed item here to place it" data-act="place">'+(pad?'RT':'Z')+' · Place</button>'+
-  '<button class="discard" data-act="drop">'+(pad?'R3':'G')+' · Drop</button></div></div></div>')
+  '<input type="search" class="itemFind" aria-label="Search pack" autocomplete="off" placeholder="Search by name…" maxlength="45">'+
+  '<span class="funds">'+itemArt('coin')+G.silver+' silver</span></div><div class="filters">'+filters+
+  emblemTab('data-act="sort"','sort','Sort pack',pad?'L3':'')+'</div><div class="bag">'+pack+'</div>')
+}
+function comparisonLeaf(){
+ const pad=I.dev==='pad';
+ return leaf(4,'<div class="selection"><div class="still"></div><div class="info" aria-live="polite"></div></div>'+
+  '<div class="actions"><button data-act="use"></button><button class="placeAction" title="Drag a packed item here to place it" data-act="place">'+commandLabel('place','Place',pad?'RT':'Z')+'</button>'+
+  '<button class="discard" data-act="drop">'+commandLabel('drop','Drop',pad?'R3':'G')+'</button></div>')
 }
 function folioFrame(wells,pack,belt){
  const pad=I.dev==='pad';
- const shortcuts=leaves.map((name,i)=>'<button data-show="'+i+'"><span>'+(i+1)+'　</span>'+name+'</button>').join('');
- return characterLeaf()+surveyLeaf()+leaf(2,ledgerContent())+inventoryLeaf(wells,pack,belt)+
-  '<div class="ribbon">'+shortcuts+'<small>'+(pad?'View　Arrange windows':'Drag titles to move　·　Drag borders to resize')+'</small>'+
-  '<button data-panel="reset" title="Home · Reset window layout">Reset<span> layout</span></button>'+
-  '<button data-act="close"><span>'+(pad?'B':'I')+'　</span>Close</button></div><div class="ghost" hidden></div>'
+ const shortcuts=leafOrder.map((i,n)=>emblemTab('data-show="'+i+'"',['helm','pack','scales','map','book'][n],leaves[i],pad?'':String(n+1))).join('');
+ return characterLeaf(wells,belt)+surveyLeaf()+leaf(2,ledgerContent())+inventoryLeaf(pack)+comparisonLeaf()+
+  '<div class="ribbon">'+shortcuts+'<small>'+(pad?'View　Arrange windows':'')+'</small>'+
+  emblemTab('data-panel="reset"','reset','Reset layout',pad?'L3':'Home')+emblemTab('data-act="close"','exit','Close',pad?'B':'I')+'</div><div class="ghost" hidden></div>'
 }
 function leafMatches(i){
  const d=IT[i.k],type=d.wep||d.bow||i.k==='throwers'?'Weapons':d.def||d.guard||i.k==='cloak'?'Apparel':d.heal?'Supplies':'Tools';
@@ -17985,7 +18098,10 @@ function editLeavesPad(dt){
   a.adjust=false;storeLeaves()
  }else{
   const n=panels.focus,left=hit('left')||hit('up'),right=hit('right')||hit('down');
-  if(left||right)leafFocus((n+(left?3:1))%4);
+  if(left||right){
+   const count=leafOrder.length,i=leafOrder[(leafOrder.indexOf(n)+(left?count-1:1))%count];
+   panels.items[i].hidden=false;leafFocus(i)
+  }
   else if(hit('x'))leafAction('pin');
   else if(hit('a'))leafAction('show');
   else if(hit('rb'))leafAction('full');
@@ -18015,11 +18131,12 @@ function paintLeaves(){
  if(!a){
   root.classList.toggle('stuck',pinned);
   if(!pinned)return;
-  const [ch,,log,inv]=panels.items,gear=ch.pin||inv.pin;
+  const [ch,,log,inv,cmp]=panels.items,gear=ch.pin||inv.pin||cmp.pin;
   const signature=JSON.stringify([area,gear&&[P.armor,P.look,P.R,P.B,P.L,P.belt,P.sack,P.cloak,P.arrows,P.shield],
-   ch.pin&&[Math.round(P.hp),G.silver],log.pin&&[G.quest,G.miller,G.pin,G.wins]]);
+   ch.pin&&Math.round(P.hp),inv.pin&&G.silver,log.pin&&[G.quest,G.miller,G.pin,G.wins]]);
   if(!root.classList.contains('folio')||signature!==panels.last){
    root.className='folio stuck';root.innerHTML=inventoryFrame(true);
+   if(cmp.pin)showComparison(root,panels.chosen||'R');
    panels.last=signature;positionLeaves()
   }
   if(ch.pin){
@@ -18171,9 +18288,36 @@ function inventoryFrame(stuck=false){
  <div class="actions"><button data-act="sort">${pad?'L3 · ':''}Sort</button><button class="placeAction" data-act="place">${pad?'RT':'Z'} · Place</button><button class="discard" data-act="drop">${pad?'R3':'G'} · Drop</button><button class="mobileView" data-act="view">Inspect</button><button data-act="close">${pad?'B':'Esc'} · Close</button></div>
  <div class="ghost" hidden></div></div></aside>`
 }
+function showComparison(root,id){
+ const item=slotItem(id),d=IT[item?.k],a=P.inspect,info=root.querySelector('.info');
+ root.querySelector('.still').innerHTML=itemArt(item?.k);
+ if(!d||a?.hold||a?.until>performance.now()||(!d.wep&&!d.bow&&!d.def)||id==='L'){
+  info.innerHTML=describeItem(id);return
+ }
+ const row=(name,n,base,unit='',less=false)=>{
+  const diff=base==null?0:+(n-base).toFixed(3);
+  const delta=diff?'<b class="'+((diff<0)===less?'gain':'loss')+'">'+(diff>0?'+':'')+diff+unit+'</b>':'';
+  return '<div>'+name+'<span>'+n+unit+'</span>'+delta+'</div>'
+ };
+ let stats='',sub=d.tip||'';
+ if(d.wep){
+  const w=d.wep,v=IT[P.R?.k]?.wep;
+  sub ||= d.two?'Two-handed weapon':'One-handed weapon';
+  stats=row('Damage',w.d,v?.d)+row('Reach',w.r,v?.r,' m')+row('Stamina cost',w.cost,v?.cost,'',true)
+ }else if(d.bow){
+  const w=d.bow,v=IT[P.B?.k]?.bow;
+  sub='Bow · '+P.arrows+' arrows';
+  stats=row('Damage',w.damage,v?.damage)+row('Range',w.range,v?.range,' m')+row('Draw time',w.draw,v?.draw,' s',true)
+ }else{
+  const prev=IT[P.armor[d.slot]],next=mobility(P,d),now=mobility(),pct=n=>Math.round(n*100);
+  sub=slots[d.slot]+' · '+massLabel(d.kg)+(sub?' · '+sub:'');
+  stats=row('Protection',d.def,prev?.def||0,'%')+row('Movement',pct(next.pace),pct(now.pace),'%')+row('Attack speed',pct(next.hands),pct(now.hands),'%')
+ }
+ info.innerHTML='<strong>'+d.n+'</strong><em>'+sub+'</em><div class="deltas">'+stats+'</div>'
+}
 function describeItem(id){
  if(id==='no-match')return '<strong>No matching items</strong><span>Try a different category or search.</span>';
- const a=P.inspect,i=slotItem(id),pad=I.dev==='pad',pack=inPack(id),belt=onBelt(id);
+ const a=P.inspect||{},i=slotItem(id),pad=I.dev==='pad',pack=inPack(id),belt=onBelt(id);
  const name=equipSlots.find(s=>s[0]===id)?.[1]||(belt?'Belt':'Backpack');
  let title=i?IT[i.k].n:name,info='Empty slot',action='';
  if(i){
@@ -18204,6 +18348,7 @@ function armorSheet(){
  root.classList.toggle('zoomed',a.preview);
  root.classList.toggle('design',!!a.edit);
  root.classList.toggle('folio',!a.preview);
+ if(!root.style.getPropertyValue('--stone'))root.style.setProperty('--stone','url('+slate()+')');
  const signature=JSON.stringify([a.preview,a.weapons,a.edit,I.dev,P.armor,P.B,P.arrows,P.shield,P.cloak,P.L,P.R,P.lit,P.hp,P.belt,P.sack,innerWidth/innerHeight<=.89]);
  const refresh=a.signature!==signature;
  if(refresh){
@@ -18226,19 +18371,20 @@ function armorSheet(){
  const focus=inPack(target)&&slotItem(target)?'p'+slotItem(target).cell:target;
  if(focus)key(focus)?.classList.add(dragging?(exchange(dragging,target,false)?'valid':'invalid'):'chosen');
  if(dragging)key(dragging)?.classList.add('moving');
- root.querySelector('.info').innerHTML=describeItem(a.id);
- if(!a.preview){
+ if(a.preview)root.querySelector('.info').innerHTML=describeItem(a.id);
+ else{
   const item=slotItem(a.id),d=IT[item?.k],btn=root.querySelector('[data-act="use"]');
-  root.querySelector('.still').innerHTML=itemArt(item?.k);
+  panels.chosen=a.id;showComparison(root,a.id);
   btn.disabled=!item;
   const toggle=onBelt(a.id)&&item?.k==='lantern'?item.on?'Douse':'Light':a.id==='L'&&item?.k==='torch'?P.lit?'Douse':'Light':'';
-  btn.textContent=(I.dev==='pad'?'A':'E')+' · '+(d?.heal?'Use':toggle||(inPack(a.id)||onBelt(a.id)?'Equip':'Stow'))
+  btn.innerHTML=commandLabel('hand',d?.heal?'Use':toggle||(inPack(a.id)||onBelt(a.id)?'Equip':'Stow'),I.dev==='pad'?'A':'E')
  }
  const zone=root.querySelector('.discard');
  zone.classList.toggle('ready',!!(inPack(a.id)&&slotItem(a.id)));
  zone.disabled=!zone.classList.contains('ready');
  root.querySelector('.placeAction').disabled=zone.disabled;
- if(I.dev!=='pad')zone.textContent=a.drag?.active&&inPack(a.id)?'Drop here':'G · Drop'
+ if(!a.preview)zone.innerHTML=commandLabel('drop',a.drag?.active&&inPack(a.id)?'Drop here':'Drop',I.dev==='pad'?'R3':'G');
+ else if(I.dev!=='pad')zone.textContent=a.drag?.active&&inPack(a.id)?'Drop here':'G · Drop'
 }
 function pointerSlot(ev,exact=false){
  const el=document.elementFromPoint(ev.clientX,ev.clientY);
@@ -18732,9 +18878,9 @@ function saveLabel(s){
 function savePanel(){
  const pad=I.dev==='pad',key=(k,p)=>'<span class="key">'+(pad?p:k)+'</span>';
  const restore=manualSave&&(manualSave.stamp!==newest?.stamp||mode==='pause');
- const save=mode==='pause'?'<button data-save="manual">'+key('S','X')+' Save game</button>':'';
- const load=restore?'<button data-save="load">'+key('R','Y')+' Load manual save <small>'+saveLabel(manualSave)+'</small></button>':'';
- const fresh=mode!=='pause'&&newest?'<button data-save="new">'+key('N','LB')+' Begin a new journey</button>':'';
+ const save=mode==='pause'?'<button data-save="manual">'+seal('quill')+'Save '+key('S','X')+'</button>':'';
+ const load=restore?'<button data-save="load">'+seal('book')+'Load save '+key('R','Y')+'<small>'+saveLabel(manualSave)+'</small></button>':'';
+ const fresh=mode!=='pause'&&newest?'<button data-save="new">'+seal('map')+'New journey '+key('N','LB')+'</button>':'';
  return '<div class="saves">'+save+load+fresh+'<div class="saveStatus">'+(saveNotice||(mode==='pause'?'Your manual save is kept separately.':''))+'</div></div>'
 }
 function menuAction(key){
@@ -18833,10 +18979,10 @@ function startGame(fresh=false,capture=true){
 function moreMenus(paused=false){
  const pad=I.dev==='pad';
  const shortcut=k=>paused?'<span class="key">'+k+'</span>':'';
- return '<nav class="extras"><button class="guide">'+shortcut(pad?'D-pad →':'F1')+'Controls</button>'+
-  '<button data-prefs="1">'+shortcut(pad?'R3':'O')+'Display &amp; sound</button>'+
+ return '<nav class="extras"><button class="guide">'+seal('book')+'Controls '+shortcut(pad?'D-pad →':'F1')+'</button>'+
+  '<button data-prefs="1" title="Display and sound">'+seal('sun')+'Settings '+shortcut(pad?'R3':'O')+'</button>'+
   '<button data-feedback title="Ctrl+F1">'+shortcut('Ctrl+F1')+'Feedback</button>'+
-  '<button data-editor title="F2">'+shortcut('F2')+'World editor</button></nav>'
+  '<button data-editor title="F2">'+seal('map')+'Editor '+shortcut('F2')+'</button></nav>'
 }
 function drawMenu(){
  const el=$('menu');
